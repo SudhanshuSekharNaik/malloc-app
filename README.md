@@ -74,7 +74,7 @@ Choices worth explaining:
 | Data | Postgres on Neon when hosted, SQLite on your computer |
 | Frontend | Plain HTML, CSS and JavaScript with no build step. Light and dark themes |
 | Optional local models | Faster-Whisper for voice, BLIP for images, MiniLM for ranking memories, BERT for resume and spam checks |
-| Tests | 336 pytest tests, run by GitHub Actions on every push |
+| Tests | 343 pytest tests, run by GitHub Actions on every push |
 
 ## Run it yourself
 
@@ -101,12 +101,13 @@ Open http://127.0.0.1:8000. There is no daily limit on your own computer. The AP
 |:--|:--|
 | Run the tests | `pip install pytest`, then `python -m pytest -q` |
 | See which job sites can be read right now | `python -m app.check_sites` |
+| Measure how often it agrees with you | `python -m app.accuracy --help` |
 
 Hosting is covered in [DEPLOYMENT.md](DEPLOYMENT.md), and every setting is explained in [.env.example](.env.example), including Gmail sending.
 
 ## Known limits
 
-- **Accuracy is not measured yet.** The next step is to label real jobs by hand and publish how often malloc() agrees.
+- **Accuracy is not measured yet.** `app/accuracy.py` collects real jobs, lets you label them first, then compares. The result will be published here.
 - **The AI still writes the chat messages.** Scores and quotes are checked by code, but a sentence around them can be wrong.
 - **Resume checks cover skills and numbers, not every claim.** Read each draft before you send it.
 - **No accounts.** Your data belongs to one browser. You can delete all of it from *Your data*.

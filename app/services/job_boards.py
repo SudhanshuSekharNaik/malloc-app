@@ -172,18 +172,18 @@ def _for_experienced(title: str) -> bool:
     return bool(SENIOR.search(title) or EXPERIENCED.search(title)) or bool(years and int(years[1]) >= 2)
 
 
-def _shortlist(openings: list[Opening]) -> list[Opening]:
+def _shortlist(openings: list[Opening], limit: int) -> list[Opening]:
     """The best few from each company first, then the rest in order."""
     first, rest, seen = [], [], {}
     for opening in openings:
         seen[opening.company] = seen.get(opening.company, 0) + 1
         (first if seen[opening.company] <= MAX_PER_COMPANY else rest).append(opening)
-    return (first + rest)[:MAX_RESULTS]
+    return (first + rest)[:limit]
 
 
 def search_openings(
     boards: list[Board], keywords: list[str], locations: list[str], exclude: list[str],
-    client: Optional[httpx.Client] = None, level: Literal["fresher", "any"] = "any",
+    client: Optional[httpx.Client] = None, level: Literal["fresher", "any"] = "any", limit: int = MAX_RESULTS,
 ) -> SearchResult:
     """Filters openings by title, place and level. The best matches come first, then the newest."""
     own_client = client is None
@@ -213,7 +213,7 @@ def search_openings(
     for _, opening in ranked:
         unique.setdefault((opening.company, opening.title.lower(), opening.location), opening)
     return SearchResult(
-        openings=_shortlist(list(unique.values())), matched=len(unique),
+        openings=_shortlist(list(unique.values()), limit), matched=len(unique),
         companies_read=sum(isinstance(found, list) for found in results),
         companies_failed=[b.name for b, found in zip(boards, results) if not isinstance(found, list)],
     )
