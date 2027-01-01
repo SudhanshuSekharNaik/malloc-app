@@ -6,7 +6,7 @@
   const row = (title, details, kind = "", label = "") => `
     <div class="item"><div><h4>${escapeHtml(title)}</h4>${details}</div>${label ? `<span class="tag ${kind}">${escapeHtml(label)}</span>` : ""}</div>`;
   const card = (title, body) => `<section class="result"><h3>${escapeHtml(title)}</h3>${body}</section>`;
-  const more = (title, body) => `<details><summary>${escapeHtml(title)}</summary>${body}</details>`;
+  const more = (title, body, open = false) => `<details ${open ? "open" : ""}><summary>${escapeHtml(title)}</summary>${body}</details>`;
   // `shown` is what the chat displays, so nobody has to read job IDs or long links.
   const ask = (label, message, shown = label, kind = "") =>
     `<button type="button" class="button small ${kind}" data-ask="${attr(message)}" data-shown="${attr(shown)}">${escapeHtml(label)}</button>`;
@@ -45,9 +45,11 @@
         ${r.liveness ? `<p><span class="tag ${OPEN[r.liveness.status][0]}">${OPEN[r.liveness.status][1]}</span> ${escapeHtml(r.liveness.evidence)}</p>` : ""}
         ${r.dealbreakers.map((d) => row(d.reason, line(`Job says: "${d.job_quote}"`) + (d.preference ? line(`You said: "${d.preference}"`) : ""), "fail", "Dealbreaker")).join("")}
         ${r.scam_flags.map((f) => row("Scam warning sign", line(f), "warn", "Check")).join("")}
-        ${evidence ? more(`Evidence (${r.requirements.length})`, evidence) : ""}
-        ${closed || r.decision === "skip" ? actions(link(r.job_url, "Open job")) : actions(link(r.job_url, "Open job"), ...next)}
-        ${!closed && r.decision === "skip" ? more("Apply anyway", actions(...next)) : ""}`);
+        ${evidence ? more(`Evidence (${r.requirements.length})`, evidence, r.sample) : ""}
+        ${r.sample ? more("Sample resume", `<p class="said">${escapeHtml(r.sample_resume)}</p>`) + more("Sample job post", `<p class="said">${escapeHtml(r.sample_post)}</p>`)
+          + actions(`<button type="button" class="button small primary" onclick="switchTab('tab-matcher')">Add your resume</button>`) : ""}
+        ${r.sample ? "" : closed || r.decision === "skip" ? actions(link(r.job_url, "Open job")) : actions(link(r.job_url, "Open job"), ...next)}
+        ${!r.sample && !closed && r.decision === "skip" ? more("Apply anyway", actions(...next)) : ""}`);
     };
 
   const openings = (list) => list.map((o) => row(`${o.title}, ${o.company}`,
@@ -57,6 +59,7 @@
 
   const CARDS = {
     check_job: (r) => jobCard(r),
+    sample_job: (r) => jobCard(r),
     score_jobs: (r) => r.jobs.map(jobCard).join("")
       + (r.could_not_read.length ? card("Could not read", r.could_not_read.map((u) => link(u, u)).join("<br>") + line("Open these and paste the description here.")) : ""),
     find_jobs(r) {

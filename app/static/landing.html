@@ -11,8 +11,8 @@
     try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
   <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
-  <link rel="stylesheet" href="/static/style.css?v=5.0.0"/>
-  <link rel="stylesheet" href="/static/landing.css?v=5.0.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=5.1.0"/>
+  <link rel="stylesheet" href="/static/landing.css?v=5.1.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
 </head>
 <body class="landing">
@@ -36,16 +36,21 @@
           <input id="ask" type="text" autocomplete="off" placeholder="Paste a job link"/>
           <button class="button primary" type="submit">Check this job</button>
         </form>
-        <p class="muted small-text">Free. No sign-up.</p>
+        <p class="under-form"><button type="button" class="link" id="try-sample">Try a sample job</button><span class="muted">Free, no sign-up</span></p>
       </div>
 
       <div class="memory-scene" role="img" aria-label="Example. Facts about a job seeker fill blocks in a grid. Next to them, an AI Engineer job is marked Apply, 4.6 out of 5.">
         <div class="heap big" id="hero-heap" aria-hidden="true"></div>
         <div class="hero-job" aria-hidden="true">
-          <p class="muted small-text">Example</p>
+          <p class="muted">Example</p>
           <h3>AI Engineer, Kaveri Labs</h3>
           <div class="verdict apply"><b>Apply</b><span><span class="meter"><i style="--s:0;--f:1"></i><i style="--s:1;--f:1"></i><i style="--s:2;--f:1"></i><i style="--s:3;--f:1"></i><i style="--s:4;--f:.6"></i></span>4.6 out of 5</span></div>
-          <p>Bengaluru, freshers welcome, needs Python and FastAPI.</p>
+          <ul>
+            <li style="--s:0">Needs Python and FastAPI</li>
+            <li style="--s:1">Open to freshers</li>
+            <li style="--s:2">AI engineering role</li>
+            <li style="--s:3">In Bengaluru</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -118,7 +123,7 @@
 
     <section class="end">
       <h2>Got a job link open in another tab?</h2>
-      <a class="button primary" href="/app">Open malloc()</a>
+      <p class="end-actions"><button type="button" class="button" data-sample>Try a sample job</button><a class="button primary" href="/app">Open malloc()</a></p>
     </section>
   </main>
 
@@ -126,6 +131,6 @@
     <p>Built by <a href="https://github.com/SudhanshuSekharNaik" target="_blank" rel="noopener">Sudhanshu Sekhar Naik</a></p>
     <p>Company list by <a href="https://github.com/career-ops-hq/career-ops" target="_blank" rel="noopener">career-ops</a>, CC BY 4.0</p>
   </footer>
-  <script src="/static/landing.js?v=5.0.0"></script>
+  <script src="/static/landing.js?v=5.1.0"></script>
 </body>
 </html>

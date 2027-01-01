@@ -224,6 +224,10 @@ document.addEventListener("DOMContentLoaded", () => {
     dom.chatInput.value = firstMessage;
     dom.chatForm.requestSubmit();
   }
+  if (sessionStorage.getItem("malloc_sample")) {
+    sessionStorage.removeItem("malloc_sample");
+    trySampleJob();
+  }
 
   // Poll health and due follow-ups periodically
   setInterval(checkHealth, 30000);
@@ -451,6 +455,29 @@ function setupChatHandlers() {
   });
 }
 
+// Scores a made-up resume and job with the real pipeline. Nothing is saved.
+async function trySampleJob() {
+  const sendButton = document.getElementById("btn-send");
+  if (sendButton.disabled) return;
+  sendButton.disabled = true;
+  appendMessage("user", "Check the sample job");
+  const typingId = showTypingIndicator();
+  window.ui.setBusy(true);
+  try {
+    const resp = await fetch("/sample-job", { method: "POST" });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.detail || "The sample could not be checked. Try again.");
+    removeTypingIndicator(typingId);
+    appendMessage("assistant", "This is a made-up resume and job, scored the same way yours will be.", [{ ok: true, action: "sample_job", result: data }]);
+  } catch (err) {
+    removeTypingIndicator(typingId);
+    appendMessage("failed", err.message);
+  } finally {
+    window.ui.setBusy(false);
+    sendButton.disabled = false;
+  }
+}
+
 function useSuggestion(text) {
   dom.chatInput.value = text;
   dom.chatInput.focus();
@@ -507,6 +534,7 @@ function resetChatView() {
         <button type="button" onclick="switchTab('tab-matcher')"><strong>Add your resume</strong><span>Jobs are scored against it</span></button>
         <button type="button" onclick="useSuggestion('I am a fresher looking for ')"><strong>Tell me your goals</strong><span>Experience, role, city and expected salary</span></button>
         <button type="button" data-ask="/scan"><strong>Find openings</strong><span>Company career sites, Internshala and Instahyre</span></button>
+        <button type="button" onclick="trySampleJob()"><strong>Try a sample job</strong><span>See a result before adding your resume</span></button>
         <button type="button" data-ask="Which follow-ups are due?"><strong>See follow-ups</strong><span>Applications with no reply yet</span></button>
       </div>
     </div>`;
