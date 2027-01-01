@@ -31,7 +31,7 @@ MAX_PREFERENCES = 20
 MAX_WATCHED = 40
 MAX_SCORED = 5
 SHORT_ID = 8
-OPEN_STATUSES = ("applied", "interview", "no_response")
+OPEN_STATUSES = ("contacted", "applied", "interview", "no_response")
 
 
 class ActionError(Exception):
@@ -260,7 +260,7 @@ def draft(ctx: Context, args: Draft) -> dict:
     return draft_message(args.kind, ctx.job(args.job_id)[1], ctx.resume_text(), args.request)
 
 
-Status = Literal["applied", "interview", "offer", "rejected", "no_response"]
+Status = Literal["contacted", "applied", "interview", "offer", "rejected", "no_response"]
 
 
 class SaveApplication(BaseModel):

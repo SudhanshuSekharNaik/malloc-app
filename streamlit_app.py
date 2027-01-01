@@ -177,7 +177,7 @@ with jobs_tab:
     if not jobs:
         st.caption("No applications logged yet.")
 
-    STATUS_OPTIONS = ["applied", "interview", "offer", "rejected", "no_response"]
+    STATUS_OPTIONS = ["contacted", "applied", "interview", "offer", "rejected", "no_response"]
 
     for job in jobs:
         with st.expander(f"{job['company']} — {job['role_title']}  ·  {job['status']}"):

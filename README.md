@@ -8,7 +8,7 @@ a career agent that finds openings, tells you which to skip, tailors your resume
 and drafts your messages. it remembers you. you press send.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-235_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-263_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -60,6 +60,7 @@ you: "should i apply to this? <link>"
 | fill in a form | reads greenhouse's real questions, writes answers to paste, leaves unknowns to you |
 | suggest job titles | each one tied to a line of your resume |
 | read a linkedin alert | paste the email, it lists the jobs. it never visits linkedin |
+| write to a company with no opening | published contacts only, never guessed. one message and one follow-up |
 | practise an interview | five questions for that job. praise must quote your own words |
 | draft an email or letter | flags anything your resume doesn't back up |
 | track applications | saves, updates and reminds you about follow-ups |
@@ -161,7 +162,7 @@ actually act on it anyway.
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS and plain CSS, no build step, light and dark |
-| tests | `pytest` — 235 tests, run by GitHub Actions |
+| tests | `pytest` — 263 tests, run by GitHub Actions |
 
 </div>
 
@@ -172,6 +173,7 @@ actually act on it anyway.
 - **flags what it can't back up.** tech skills and numbers in a draft that aren't in your resume are highlighted for you to check
 - **never auto-sends.** every email needs your eyes on it first
 - **never blocks on a failed classifier.** if a scam-check or fit-score model chokes, you can still apply — degrade, don't block
+- **no bulk email.** one company at a time, ten a day, and it warns you if you already wrote to them
 - **keeps visitors apart.** each browser gets a private session in an HttpOnly cookie. no accounts yet, so your data doesn't follow you to another device
 - **keeps secrets on the server.** API keys come from environment variables only; Gmail tokens are encrypted in the database
 

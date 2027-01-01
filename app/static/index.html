@@ -10,7 +10,7 @@
     try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
   <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
-  <link rel="stylesheet" href="/static/style.css?v=5.1.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=5.2.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
 </head>
 <body>
@@ -34,6 +34,7 @@
       <button type="button" class="nav-item" data-tab="tab-matcher"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file-text"/></svg><span>Resume</span></button>
       <button type="button" class="nav-item" data-tab="tab-ats"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#scan-text"/></svg><span>Resume check</span></button>
       <button type="button" class="nav-item" data-tab="tab-outreach"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mail"/></svg><span>Email</span></button>
+      <button type="button" class="nav-item" data-tab="tab-reach"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#user-round-search"/></svg><span>Reach out</span></button>
       <button type="button" class="nav-item" data-tab="tab-jobs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#briefcase"/></svg><span>Applications</span><span class="count due hidden" id="jobs-due-badge">0</span></button>
       <button type="button" class="nav-item" data-tab="tab-interview"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#messages-square"/></svg><span>Interview</span></button>
       <button type="button" class="nav-item" data-tab="tab-docs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#code"/></svg><span>API</span></button>
@@ -255,6 +256,18 @@
       </div>
     </section>
 
+    <!-- Reach out -->
+    <section id="tab-reach" class="tab-pane page">
+      <header class="page-head"><div><h1>Reach out</h1><p>Write to a company directly, even when no job is posted</p></div></header>
+      <form id="reach-form" class="reach-form">
+        <label class="field"><span>Company website</span><input type="text" id="reach-website" required autocomplete="off" placeholder="acme.com"/></label>
+        <label class="field"><span>Kind of role you want</span><input type="text" id="reach-role" maxlength="120" placeholder="AI/ML Engineer"/></label>
+        <button type="submit" id="btn-reach-find" class="button primary">Find contacts</button>
+      </form>
+      <div id="reach-result" aria-live="polite"></div>
+      <div id="reach-draft" class="stack narrow" aria-live="polite"></div>
+    </section>
+
     <!-- Applications -->
     <section id="tab-jobs" class="tab-pane page">
       <header class="page-head">
@@ -273,7 +286,7 @@
         <label class="search"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"/></svg><input type="search" id="job-search-input" placeholder="Search applications" aria-label="Search applications"/></label>
         <div class="selects">
           <select id="job-status-filter" aria-label="Show">
-            <option value="all">All statuses</option><option value="applied">Applied</option><option value="interview">Interviewing</option>
+            <option value="all">All statuses</option><option value="contacted">Contacted</option><option value="applied">Applied</option><option value="interview">Interviewing</option>
             <option value="offer">Offer</option><option value="rejected">Rejected</option><option value="no_response">No response</option><option value="due">Follow-up due</option>
           </select>
           <select id="job-sort-select" aria-label="Sort by">
@@ -353,10 +366,11 @@
 
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=5.1.0"></script>
-  <script src="/static/motion.js?v=5.1.0"></script>
-  <script src="/static/app.js?v=5.1.0"></script>
-  <script src="/static/agent-cards.js?v=5.1.0"></script>
-  <script src="/static/interview.js?v=5.1.0"></script>
+  <script src="/static/chat-format.js?v=5.2.0"></script>
+  <script src="/static/motion.js?v=5.2.0"></script>
+  <script src="/static/app.js?v=5.2.0"></script>
+  <script src="/static/agent-cards.js?v=5.2.0"></script>
+  <script src="/static/interview.js?v=5.2.0"></script>
+  <script src="/static/reach.js?v=5.2.0"></script>
 </body>
 </html>

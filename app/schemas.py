@@ -59,7 +59,7 @@ class ConversationOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-JobStatus = Literal["applied", "interview", "offer", "rejected", "no_response"]
+JobStatus = Literal["contacted", "applied", "interview", "offer", "rejected", "no_response"]
 
 
 class JobApplicationCreate(BaseModel):

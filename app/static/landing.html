@@ -11,8 +11,8 @@
     try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
   <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
-  <link rel="stylesheet" href="/static/style.css?v=5.1.0"/>
-  <link rel="stylesheet" href="/static/landing.css?v=5.1.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=5.2.0"/>
+  <link rel="stylesheet" href="/static/landing.css?v=5.2.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
 </head>
 <body class="landing">
@@ -90,6 +90,15 @@
       </article>
 
       <article>
+        <div><h3>Write to companies that aren't advertising</h3>
+          <p>Give it a company's website. It finds the contacts they published, shows where each came from, and drafts a short email from your real work.</p></div>
+        <div class="demo">
+          <div class="item"><div><h4>Careers inbox</h4><p>careers@kaverilabs.example</p><p>Found on /contact</p></div><span class="tag pass">Published</span></div>
+          <div class="item"><div><h4>Founder</h4><p>Named on /about, no email published</p></div><span class="tag">Not guessed</span></div>
+        </div>
+      </article>
+
+      <article>
         <div><h3>Practise before they call</h3>
           <p>Five questions written from the job and your resume. Speak or type, and see what your answer is missing.</p></div>
         <div class="demo">
@@ -131,6 +140,6 @@
     <p>Built by <a href="https://github.com/SudhanshuSekharNaik" target="_blank" rel="noopener">Sudhanshu Sekhar Naik</a></p>
     <p>Company list by <a href="https://github.com/career-ops-hq/career-ops" target="_blank" rel="noopener">career-ops</a>, CC BY 4.0</p>
   </footer>
-  <script src="/static/landing.js?v=5.1.0"></script>
+  <script src="/static/landing.js?v=5.2.0"></script>
 </body>
 </html>

@@ -109,7 +109,7 @@ class JobApplication(Base):
     company = Column(String, nullable=False)
     role_title = Column(String, nullable=False)
     status = Column(String, nullable=False, default="applied")
-    # "applied" | "interview" | "offer" | "rejected" | "no_response"
+    # "contacted" (wrote to them, no application yet) | "applied" | "interview" | "offer" | "rejected" | "no_response"
     job_url = Column(String, nullable=True)
     notes = Column(Text, nullable=True)
     applied_date = Column(DateTime, nullable=False)
@@ -184,6 +184,20 @@ class WatchedCompany(Base):
     board = Column(String, nullable=False)
     name = Column(String, nullable=False)
     created_at = Column(DateTime, default=_now)
+
+
+class OutreachMessage(Base):
+    """A message the user sent to a company. Used to avoid repeats and to write one follow-up."""
+    __tablename__ = "outreach_messages"
+
+    id = Column(String, primary_key=True, default=_uuid)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    application_id = Column(String, nullable=False, index=True)
+    domain = Column(String, nullable=False)
+    to_email = Column(String, nullable=False)
+    subject = Column(String, nullable=False)
+    body = Column(Text, nullable=False)
+    sent_at = Column(DateTime, nullable=False)
 
 
 class UserGmailToken(Base):

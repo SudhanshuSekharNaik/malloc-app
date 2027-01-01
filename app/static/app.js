@@ -1620,7 +1620,7 @@ async function loadJobs() {
     state.dueJobs = dueJobs;
 
     window.ui.countTo(dom.statTotalJobs, jobs.length);
-    window.ui.countTo(dom.statActiveJobs, jobs.filter(j => ["applied", "interview", "no_response"].includes(j.status)).length);
+    window.ui.countTo(dom.statActiveJobs, jobs.filter(j => ["contacted", "applied", "interview", "no_response"].includes(j.status)).length);
     window.ui.countTo(dom.statOfferJobs, jobs.filter(j => j.status === "offer").length);
     window.ui.countTo(dom.statRejectedJobs, jobs.filter(j => j.status === "rejected").length);
     window.ui.countTo(dom.statDueJobs, dueJobs.length);
@@ -1687,21 +1687,22 @@ function filterAndRenderJobs() {
     return;
   }
 
-  const statuses = { applied: "Applied", interview: "Interviewing", offer: "Offer", rejected: "Rejected", no_response: "No response" };
+  const statuses = { contacted: "Contacted", applied: "Applied", interview: "Interviewing", offer: "Offer", rejected: "Rejected", no_response: "No response" };
 
   dom.jobsList.innerHTML = list.map(j => `
     <article class="job ${j.status}" id="job-card-${j.id}">
       <div><h3>${escapeHtml(j.role_title)}</h3>
-        <p>${escapeHtml(j.company)}${/^https?:/i.test(j.job_url || "") ? `, <a href="${escapeHtml(j.job_url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">job post</a>` : ""}</p>
-        <small>Applied ${formatDay(j.applied_date)}${j.follow_up_date ? `, follow up ${formatDay(j.follow_up_date)}` : ""}${j.match_score > 0 ? `, ${Math.round(j.match_score)}% fit` : ""}</small></div>
+        <p>${escapeHtml(j.company)}${/^https?:/i.test(j.job_url || "") ? `, <a href="${escapeHtml(j.job_url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">${j.status === "contacted" ? "website" : "job post"}</a>` : ""}</p>
+        <small>${j.status === "contacted" ? "Wrote" : "Applied"} ${formatDay(j.applied_date)}${j.follow_up_date ? `, follow up ${formatDay(j.follow_up_date)}` : ""}${j.match_score > 0 ? `, ${Math.round(j.match_score)}% fit` : ""}</small></div>
       <div class="acts">
+        ${j.status === "contacted" && j.follow_up_date ? `<button type="button" class="button small" data-follow-up="${j.id}">Write follow-up</button>` : ""}
         <select onchange="updateJobStatus('${j.id}', this.value)" aria-label="Status">
           ${Object.entries(statuses).map(([key, label]) => `<option value="${key}" ${j.status === key ? "selected" : ""}>${label}</option>`).join("")}
         </select>
         <button type="button" class="icon-button" onclick="deleteJob('${j.id}')" aria-label="Delete application">${icon("trash-2")}</button>
       </div>
       ${j.notes ? `<p class="full">${escapeHtml(j.notes).replace(/\n/g, "<br>")}</p>` : ""}
-      ${j.tailored_pitch ? `<details class="full"><summary>Saved pitch</summary><p id="pitch-text-${j.id}">${escapeHtml(j.tailored_pitch)}</p>
+      ${j.tailored_pitch ? `<details class="full"><summary>Saved message</summary><p id="pitch-text-${j.id}">${escapeHtml(j.tailored_pitch)}</p>
         <button type="button" class="link" onclick="copyJobPitch('${j.id}')">Copy</button></details>` : ""}
     </article>`).join("");
 }

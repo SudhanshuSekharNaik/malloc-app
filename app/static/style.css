@@ -210,6 +210,18 @@ button.cell:is(:hover, :focus-visible, .on) { background: var(--ink); }
 .stats dt { color: var(--soft); font-size: 14px; }
 .stats dd { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 
+/* Reach out */
+.reach-form { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 16px; align-items: end; margin-bottom: 40px; max-width: 860px; }
+.reach-form .button { min-height: 42px; }
+#reach-result .verdict b { font-size: 32px; }
+#reach-draft { margin-top: 48px; }
+.sub { margin: 32px 0 8px; font-size: 16px; font-weight: 600; }
+.bad { color: var(--stop); }
+.contact label { align-items: flex-start; }
+.contact input { margin-top: 3px; }
+.contact small { color: var(--soft); font-size: 14px; }
+.contact span { overflow-wrap: anywhere; }
+
 /* Resume, check and email screens */
 .dropzone { display: grid; justify-items: start; gap: 4px; padding: 28px; border: 1.5px dashed var(--soft); border-radius: 6px; cursor: pointer; }
 .dropzone .icon { width: 26px; height: 26px; margin-bottom: 8px; color: var(--pen); }
@@ -313,7 +325,8 @@ summary { cursor: pointer; color: var(--pen); font-weight: 600; width: fit-conte
   #mobile-bottom-nav { display: flex; padding-bottom: env(safe-area-inset-bottom); }
   .mobile-nav-btn { flex: 1; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 13px; color: var(--soft); }
   .mobile-nav-btn.active { color: var(--pen); font-weight: 600; }
-  .split, .split.even { grid-template-columns: minmax(0, 1fr); }
+  .split, .split.even, .reach-form { grid-template-columns: minmax(0, 1fr); }
+  .reach-form .button { justify-self: start; }
   .page { padding-top: 28px; }
   #chat-messages { padding-top: 28px; }
   .starts button { grid-template-columns: 1fr; gap: 0; }
