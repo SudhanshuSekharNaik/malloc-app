@@ -4,6 +4,7 @@
   python -m app.accuracy label                             opens a page where you label them
   python -m app.accuracy run                               lets malloc() judge the same jobs
   python -m app.accuracy report                            compares the two
+  python -m app.accuracy compare                           compares Hugging Face models too (app/model_compare.py)
 
 Label before you run, so malloc()'s answer cannot influence yours. Everything stays in the evaluation folder, which
 git ignores, because it holds your resume.
@@ -235,16 +236,32 @@ def report(folder: Path) -> None:
     print(f"Saved with every disagreement in {folder / 'report.md'}")
 
 
+def compare_models(folder: Path, fit_model: Optional[Path]) -> None:
+    from app.model_compare import compare_models as compared
+
+    if fit_model and not (fit_model / "config.json").exists():
+        raise SystemExit(f"No trained model in {fit_model}. Give the unzipped folder that holds config.json.")
+    jobs, labels, results = _jobs(folder), _load(folder / "labels.json", {}), _load(folder / "results.json", {})
+    if not labels.keys() & results.keys():
+        raise SystemExit("Nothing to compare yet. Label the jobs, then use the run step.")
+    text = compared(jobs, labels, results, (folder / "resume.txt").read_text("utf-8"), fit_model)
+    (folder / "models.md").write_text(text, "utf-8")
+    print(f"\n{text}\nSaved in {folder / 'models.md'}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.accuracy", description="Measures how often malloc() agrees with you.")
-    parser.add_argument("step", choices=["collect", "label", "run", "report"])
+    parser.add_argument("step", choices=["collect", "label", "run", "report", "compare"])
     parser.add_argument("resume", nargs="?", type=Path, help="your resume, only for collect")
     parser.add_argument("--folder", type=Path, default=Path("evaluation"))
+    parser.add_argument("--fit-model", type=Path, help="folder of your trained classifier, only for compare")
     args = parser.parse_args()
     if args.step == "collect":
         if not args.resume:
             parser.error('collect needs your resume: python -m app.accuracy collect "C:/path/to/resume.pdf"')
         collect(args.folder, args.resume)
+    elif args.step == "compare":
+        compare_models(args.folder, args.fit_model)
     else:
         {"label": label, "run": run, "report": report}[args.step](args.folder)
 

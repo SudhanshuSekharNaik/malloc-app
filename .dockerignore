@@ -16,3 +16,5 @@ htmlcov/
 *.sqlite3
 .DS_Store
 evaluation*/
+malloc-fit-model*
+notebooks/
