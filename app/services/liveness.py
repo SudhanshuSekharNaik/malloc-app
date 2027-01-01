@@ -15,12 +15,12 @@ import logging
 import re
 from datetime import date, datetime, timezone
 from typing import Literal, Optional
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import httpx
 from pydantic import BaseModel
 
-from app.services.board_registry import known_board
+from app.services.board_registry import known_board, registry
 from app.services.safe_fetch import fetch_public_page
 from app.services.scraper import USER_AGENT, clean_text, find_job_posting_data, parse_job_html
 from app.services.workday import read_link
@@ -74,6 +74,22 @@ def resolve_board(url: str) -> Optional[tuple[str, str]]:
     return {"jobs.lever.co": ("lever", parts[0]), "jobs.ashbyhq.com": ("ashby", parts[0])}.get(host)
 
 
+def _greenhouse_id(url: str) -> str:
+    """The job number in a link to a company's own site, such as company.com/careers?gh_jid=123."""
+    number = parse_qs(urlparse(url).query).get("gh_jid", [""])[0]
+    return number if number.isdigit() else ""
+
+
+def _greenhouse_on_own_site(url: str) -> Optional[dict]:
+    """Guesses the company's board from its web address. The answer is used only if it points back to that address."""
+    number, host = _greenhouse_id(url), (urlparse(url).hostname or "").lower()
+    for name in reversed(host.split(".")[:-1]) if number else ():
+        if ("greenhouse", name) in registry():
+            return {"board": "greenhouse", "org": name, "id": number, "own_site": host.removeprefix("www."),
+                    "api": f"https://boards-api.greenhouse.io/v1/boards/{name}/jobs/{number}"}
+    return None
+
+
 def resolve_board_api(url: str) -> Optional[dict]:
     """Maps a posting URL to a fixed-host public API URL, or None if unsupported."""
     workday = read_link(url)
@@ -97,7 +113,7 @@ def resolve_board_api(url: str) -> Optional[dict]:
         if len(parts) >= 2:
             return {"board": "ashby", "org": parts[0], "id": parts[1],
                     "api": f"https://api.ashbyhq.com/posting-api/job-board/{parts[0]}"}
-    return None
+    return _greenhouse_on_own_site(url)
 
 
 def _workday_removed(resp: httpx.Response) -> bool:
@@ -122,6 +138,8 @@ def _check_board(client: httpx.Client, target: dict) -> Optional[Liveness]:
     board, org = target["board"], target["org"]
     source = f"{board.title()} job board"
     resp = client.get(target["api"])
+    if target.get("own_site") and (resp.status_code != 200 or target["own_site"] not in str(resp.json().get("absolute_url"))):
+        return None  # the guessed board was another company's
 
     # Only Greenhouse's 404 proves removal: Lever hides some live postings from
     # its API, and an Ashby 404 is about the whole board, not this posting.
@@ -186,6 +204,9 @@ def _check_page(client: httpx.Client, url: str) -> Liveness:
                         evidence=f"The site did not let us read the page (HTTP {resp.status_code}).")
 
     page = resp.text
+    if _greenhouse_id(url) and not find_job_posting_data(page):
+        # The job is added by a script, so this text would be the company's general careers page.
+        return Liveness(status="unconfirmed", source="job page", evidence="This page loads its job with a script that we cannot run.")
     job = parse_job_html(url, page)
     details = dict(source="job page", company=job.company, role_title=job.role_title,
                    description=job.description)

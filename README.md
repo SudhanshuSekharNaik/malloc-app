@@ -19,7 +19,7 @@ An AI that is asked "rate this job out of 5" will make up a number. malloc() nev
 1. The AI pairs each requirement in the job post with a line from your resume, and quotes both.
 2. Code checks that both quotes really exist. A requirement that isn't in the post is dropped. A match that isn't in your resume becomes "missing".
 3. Code works out the score. A must-have counts three times as much as a nice-to-have, and a partial match counts half.
-4. Code picks the answer: 4.0 and above is apply, 3.0 and above is maybe, below that is skip. Closed jobs and jobs that charge a fee are always a skip.
+4. Code picks the answer: 4.0 and above is apply, 3.0 and above is maybe, below that is skip. Closed jobs and jobs that charge a fee are always a skip. So is a rule you do not meet, such as "6+ years", but only when the post really states it. Being up to two years short is a maybe.
 
 ![A result: Apply, 4.4 out of 5, with the quotes behind each match](docs/verdict.jpg)
 
@@ -74,7 +74,7 @@ Choices worth explaining:
 | Data | Postgres on Neon when hosted, SQLite on your computer |
 | Frontend | Plain HTML, CSS and JavaScript with no build step. Light and dark themes |
 | Optional local models | Faster-Whisper for voice, BLIP for images, MiniLM for ranking memories, BERT for resume and spam checks |
-| Tests | 354 pytest tests, run by GitHub Actions on every push |
+| Tests | 378 pytest tests, run by GitHub Actions on every push |
 
 ## Run it yourself
 
@@ -108,7 +108,7 @@ Hosting is covered in [DEPLOYMENT.md](DEPLOYMENT.md), and every setting is expla
 
 ## Known limits
 
-- **Accuracy is not measured yet.** `app/accuracy.py` collects real jobs, lets you label them first, then compares. The result will be published here.
+- **Accuracy is not measured yet.** `app/accuracy.py` collects real jobs, lets you label them first, then compares. A first look at 16 jobs found several mistakes, now fixed and covered in `tests/test_fair_verdicts.py`. A score on new jobs will be published here.
 - **The AI still writes the chat messages.** Scores and quotes are checked by code, but a sentence around them can be wrong.
 - **Resume checks cover skills and numbers, not every claim.** Read each draft before you send it.
 - **No accounts.** Your data belongs to one browser. You can delete all of it from *Your data*.

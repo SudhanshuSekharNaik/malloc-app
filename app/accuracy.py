@@ -152,7 +152,22 @@ def _no_answer(verdict: Verdict) -> bool:
     return verdict.headline.startswith("The AI could not score")
 
 
-def run(folder: Path) -> None:
+def _start_over(folder: Path) -> None:
+    """Forgets malloc()'s answers, and reads again the pages that used to give the wrong text."""
+    jobs = _jobs(folder)
+    for job in jobs:
+        if "gh_jid=" in job["url"]:
+            found = check_liveness(job["url"])
+            if found.description:
+                job.update(description=found.description, liveness=found.model_dump(mode="json", exclude={"description"}))
+                print(f"Read again: {job['title']}, {job['company']}")
+    _save(folder / "jobs.json", jobs)
+    (folder / "results.json").unlink(missing_ok=True)
+
+
+def run(folder: Path, again: bool = False) -> None:
+    if again:
+        _start_over(folder)
     labels, path = _load(folder / "labels.json", {}), folder / "results.json"
     results = _load(path, {})
     waiting = [job for job in _jobs(folder) if job["id"] in labels and job["id"] not in results]
@@ -254,6 +269,7 @@ def main() -> None:
     parser.add_argument("step", choices=["collect", "label", "run", "report", "compare"])
     parser.add_argument("resume", nargs="?", type=Path, help="your resume, only for collect")
     parser.add_argument("--folder", type=Path, default=Path("evaluation"))
+    parser.add_argument("--again", action="store_true", help="with run: judge every labelled job again, after the app has changed")
     parser.add_argument("--fit-model", type=Path, help="folder of your trained classifier, only for compare")
     args = parser.parse_args()
     if args.step == "collect":
@@ -263,7 +279,7 @@ def main() -> None:
     elif args.step == "compare":
         compare_models(args.folder, args.fit_model)
     else:
-        {"label": label, "run": run, "report": report}[args.step](args.folder)
+        {"label": label, "run": lambda f: run(f, args.again), "report": report}[args.step](args.folder)
 
 
 if __name__ == "__main__":

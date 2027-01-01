@@ -52,6 +52,11 @@ Rules:
 - When the posting lists alternatives ("X, Y or Z"), one of them is enough for "met".
 - A tool can prove a skill: for example, YOLO shows object detection. Quote the tool.
 - "met" and "partial" need a resume_quote that directly supports them. Otherwise use "missing".
+- List only what the employer asks of the applicant. What the company builds, its product and its benefits are not requirements.
+- Leave out what a resume cannot show, such as communication, attitude, languages spoken, willingness to travel or salary.
+- The job_quote of a dealbreaker must itself state the rule. If the posting states no such rule, there is no dealbreaker.
+- Something preferred is NOT a dealbreaker. Computer science, information technology and similar degrees count as the same.
+- Write each reason to the candidate as "you".
 - A dealbreaker is either a hard eligibility rule the resume clearly fails (required years, degree,
   graduation batch, work authorisation), with preference_id null, or a direct conflict with a listed
   candidate preference, with that preference's number. A missing skill is NOT a dealbreaker.
@@ -72,6 +77,7 @@ class Dealbreaker(BaseModel):
     job_quote: str
     preference_id: Optional[int] = None
     preference: Optional[str] = None
+    close: bool = False  # a small gap in experience: worth a try when the rest fits
 
 
 class Verdict(BaseModel):
@@ -137,6 +143,43 @@ def _valid_items(model, items) -> list:
     return valid
 
 
+YEARS = re.compile(r"(\d+)\s*(?:\+|(?:-|–|—|to)\s*\d+\s*\+?)?\s*(?:years?|yrs?|yoe)\b", re.IGNORECASE)
+HARD_RULE = re.compile(
+    r"\byears?\b|\byrs?\b|\byoe\b|degree|bachelor|master'?s|ph\.?\s?d|doctora|diploma|\bb\.?\s?(?:tech|e|sc)\b|\bm\.?\s?(?:tech|sc)\b|\b(?:mba|bca|mca)\b"
+    r"|graduat|computer science|\b(?:iit|nit|iiit)s?\b|\bbatch\b|\b20[2-3]\d\b|final[- ]year|\bvisa\b|work permit|authori[sz]ed|authori[sz]ation"
+    r"|citizen|clearance|licen[cs]e", re.IGNORECASE)
+PREFERRED = re.compile(r"\bprefer|nice[- ]to[- ]have|\ba plus\b|\bbonus\b|\bideally\b|desirable", re.IGNORECASE)
+COMPUTING_DEGREE = re.compile(r"information technology|computer (?:science|engineering|applications)|software engineering|\bcse\b", re.IGNORECASE)
+NOT_ONLY_A_SUBJECT = re.compile(r"ph\.?\s?d|doctora|master|\bm\.?\s?(?:tech|sc)\b|\b(?:iit|nit|iiit)s?\b|\bbatch\b|\b20[2-3]\d\b|years?|yrs?", re.IGNORECASE)
+CANNOT_BE_SHOWN = re.compile(
+    r"communicat|presentation|interpersonal|willing|\btravel|relocat|fluen|\b(?:english|hindi)\b|work from|\boffice\b|salary|comfortable|passion|attitude"
+    r"|team player|self[- ]motivat|notice period|availab|engagement|\bfull[- ]time\b", re.IGNORECASE)
+SMALL_GAP = 2  # years
+
+
+def years_asked(text: str) -> Optional[int]:
+    """The fewest years a text accepts: 3 for "3-6 years, 2 of them with LLMs". None when it names no number."""
+    return max((int(years) for years in YEARS.findall(text)), default=None)
+
+
+def _states_a_rule(item: Dealbreaker, resume_text: str) -> bool:
+    """A model once quoted real words that named no rule at all, and a 4.6 match became a skip."""
+    quote = item.job_quote
+    if not HARD_RULE.search(quote) or PREFERRED.search(quote) or years_asked(quote) == 0:
+        return False
+    same_field = COMPUTING_DEGREE.search(quote) and COMPUTING_DEGREE.search(resume_text)
+    return not same_field or bool(NOT_ONLY_A_SUBJECT.search(quote))
+
+
+def _without_unfair_items(requirements: list[Requirement], dealbreakers: list[Dealbreaker]) -> list[Requirement]:
+    """Leaves out what a resume cannot show, and years of experience when a dealbreaker already covers them."""
+    years_covered = any(years_asked(d.job_quote) for d in dealbreakers)
+    fair = [r for r in requirements
+            if not (r.status == "missing" and CANNOT_BE_SHOWN.search(r.requirement))
+            and not (years_covered and years_asked(r.job_quote))]
+    return fair if len(fair) >= MIN_REQUIREMENTS else requirements
+
+
 def verify_evidence(
     data: dict, job_text: str, resume_text: str, preferences: list[str]
 ) -> tuple[list[Requirement], list[Dealbreaker]]:
@@ -160,8 +203,12 @@ def verify_evidence(
             if not 1 <= item.preference_id <= len(preferences):
                 continue
             item.preference = preferences[item.preference_id - 1]
+        elif not _states_a_rule(item, resume_text):
+            logger.info("Dropped a dealbreaker whose quote states no rule: %s", item.reason)
+            continue
+        item.close = item.preference is None and (years_asked(item.job_quote) or SMALL_GAP + 1) <= SMALL_GAP
         dealbreakers.append(item)
-    return requirements, dealbreakers
+    return _without_unfair_items(requirements, dealbreakers), dealbreakers
 
 
 def calculate_score(requirements: list[Requirement]) -> Optional[float]:
@@ -204,14 +251,17 @@ def asks_for_money(job_text: str) -> bool:
 
 
 def _decide(score, dealbreakers, scam_flags) -> tuple[str, str]:
-    if dealbreakers:
-        return "skip", dealbreakers[0].reason
+    hard = [d for d in dealbreakers if not d.close]
+    if hard:
+        return "skip", hard[0].reason
     if score is None:
         return "unknown", "The posting does not state enough clear requirements to score."
     if score < MAYBE_SCORE:
         return "skip", "Your resume does not show enough of what this job asks for."
     if scam_flags:
         return "maybe", "The fit looks reasonable, but check the scam warning signs first."
+    if dealbreakers:
+        return "maybe", "Your skills fit, but the job asks for a little more experience than you have. Worth a try."
     if score < APPLY_SCORE:
         return "maybe", "Partial fit. Apply only if you can close the gaps below."
     return "apply", "Strong fit, backed by evidence in your resume."

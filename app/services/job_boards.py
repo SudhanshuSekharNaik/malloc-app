@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Literal, Optional, Union
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import BaseModel, Field
@@ -106,7 +107,11 @@ def _is_new(posted: Optional[datetime]) -> bool:
 
 def _read_opening(board: Board, job: dict) -> Opening:
     if board.ats == "greenhouse":
-        fields = dict(title=job["title"], url=job["absolute_url"], location=(job.get("location") or {}).get("name"),
+        url = job["absolute_url"]
+        if not (urlparse(url).hostname or "").endswith("greenhouse.io") and job.get("id"):
+            # A company's own page often loads the job with a script, so its text cannot be read there.
+            url = f"https://job-boards.greenhouse.io/{board.board}/jobs/{job['id']}"
+        fields = dict(title=job["title"], url=url, location=(job.get("location") or {}).get("name"),
                       posted=_when(job.get("first_published")))
     elif board.ats == "lever":
         fields = dict(title=job["text"], url=job["hostedUrl"], location=(job.get("categories") or {}).get("location"),

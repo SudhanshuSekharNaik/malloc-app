@@ -43,7 +43,7 @@
       return card(jobName(r), `
         <div class="verdict ${r.decision}"><b>${DECISIONS[r.decision]}</b>${r.score === null ? "" : meter(r.score)}${line(r.headline)}</div>
         ${r.liveness ? `<p><span class="tag ${OPEN[r.liveness.status][0]}">${OPEN[r.liveness.status][1]}</span> ${escapeHtml(r.liveness.evidence)}</p>` : ""}
-        ${r.dealbreakers.map((d) => row(d.reason, line(`Job says: "${d.job_quote}"`) + (d.preference ? line(`You said: "${d.preference}"`) : ""), "fail", "Dealbreaker")).join("")}
+        ${r.dealbreakers.map((d) => row(d.reason, line(`Job says: "${d.job_quote}"`) + (d.preference ? line(`You said: "${d.preference}"`) : ""), d.close ? "warn" : "fail", d.close ? "Small gap" : "Dealbreaker")).join("")}
         ${r.scam_flags.map((f) => row("Scam warning sign", line(f), "warn", "Check")).join("")}
         ${evidence ? more(`Evidence (${r.requirements.length})`, evidence, r.sample) : ""}
         ${r.sample ? more("Sample resume", `<p class="said">${escapeHtml(r.sample_resume)}</p>`) + more("Sample job post", `<p class="said">${escapeHtml(r.sample_post)}</p>`)
