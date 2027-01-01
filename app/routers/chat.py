@@ -5,17 +5,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.llm import CHAT_SYSTEM_PROMPT, call_llm, LLMError
+from app.llm import LLMError
 from app.memory_extraction import extract_memory, ExtractionError
 from app.memory_retrieval import format_memories, get_relevant_memories
 from app.models import User, Conversation, Message, Memory
 from app.ownership import get_current_user, get_owned
 from app.schemas import ChatRequest, ChatResponse, ConversationOut
+from app.services.agent import run_agent
+from app.services.agent_actions import Context
 
 logger = logging.getLogger("memora.chat")
 router = APIRouter(prefix="/chat", tags=["chat"])
 
-MAX_REPLY_TOKENS = 2048
+MAX_PERSONAL_MESSAGE = 1500
 
 
 @router.post("", response_model=ChatResponse)
@@ -31,12 +33,9 @@ def chat(
     asked_at = datetime.now(timezone.utc)
 
     known_facts = format_memories(get_relevant_memories(db, user, payload.message))
-    system = CHAT_SYSTEM_PROMPT
-    if known_facts:
-        system += f"\n\nKnown facts about the user (if two conflict, the later date is right):\n{known_facts}"
-
+    asked_before = [m["content"] for m in history[:-1] if m["role"] == "user"]
     try:
-        reply_text = call_llm(history, system=system, max_tokens=MAX_REPLY_TOKENS)
+        answer = run_agent(Context(db, user, payload.message, asked_before), history, known_facts)
     except LLMError as exc:
         logger.error("Chat request failed: %s", exc)
         raise HTTPException(status_code=502, detail="The assistant is temporarily unavailable") from exc
@@ -47,12 +46,13 @@ def chat(
         db.add(conversation)
         db.flush()
     db.add(Message(conversation_id=conversation.id, role="user", content=payload.message, created_at=asked_at))
-    db.add(Message(conversation_id=conversation.id, role="assistant", content=reply_text))
+    db.add(Message(conversation_id=conversation.id, role="assistant", content=answer.text))
     db.commit()
 
-    _try_extract_and_store_memory(db, user, conversation, payload.message, reply_text, known_facts)
+    if len(payload.message) <= MAX_PERSONAL_MESSAGE:  # a long paste is a job post, not facts about the user
+        _try_extract_and_store_memory(db, user, conversation, payload.message, answer.text, known_facts)
 
-    return ChatResponse(conversation_id=conversation.id, reply=reply_text)
+    return ChatResponse(conversation_id=conversation.id, reply=answer.text, steps=answer.steps)
 
 
 def _try_extract_and_store_memory(

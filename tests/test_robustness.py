@@ -36,14 +36,14 @@ def test_new_visitor_is_not_blocked_while_a_chat_waits_for_the_llm():
         statuses.append(TestClient(app).get("/memories").status_code)
         return "ok"
 
-    with patch("app.routers.chat.call_llm", side_effect=slow_llm), \
+    with patch("app.services.agent.call_llm", side_effect=slow_llm), \
          patch("app.routers.chat.extract_memory", return_value=IGNORE):
         assert TestClient(app).post("/chat", json={"message": "hi"}).status_code == 200
     assert statuses == [200]
 
 
 def test_failed_chat_leaves_nothing_behind():
-    with patch("app.routers.chat.call_llm", side_effect=LLMError("down")):
+    with patch("app.services.agent.call_llm", side_effect=LLMError("down")):
         assert TestClient(app).post("/chat", json={"message": "hi"}).status_code == 502
     with SessionLocal() as db:
         assert db.query(Conversation).count() == 0

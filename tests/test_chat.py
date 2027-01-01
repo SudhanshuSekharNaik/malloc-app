@@ -48,7 +48,7 @@ def test_api_info():
 
 
 @patch("app.routers.chat.extract_memory", return_value=IGNORE_RESULT)
-@patch("app.routers.chat.call_llm", return_value="Hi there!")
+@patch("app.services.agent.call_llm", return_value="Hi there!")
 def test_chat_creates_conversation(mock_llm, mock_extract):
     resp = client.post("/chat", json={"message": "hello"})
     assert resp.status_code == 200
@@ -59,7 +59,7 @@ def test_chat_creates_conversation(mock_llm, mock_extract):
 
 
 @patch("app.routers.chat.extract_memory", return_value=IGNORE_RESULT)
-@patch("app.routers.chat.call_llm", return_value="second reply")
+@patch("app.services.agent.call_llm", return_value="second reply")
 def test_chat_continues_conversation(mock_llm, mock_extract):
     first = client.post("/chat", json={"message": "first"})
     conv_id = first.json()["conversation_id"]
@@ -85,7 +85,7 @@ def test_chat_unknown_conversation_returns_404():
     assert resp.status_code == 404
 
 
-@patch("app.routers.chat.call_llm", side_effect=LLMError("simulated outage"))
+@patch("app.services.agent.call_llm", side_effect=LLMError("simulated outage"))
 def test_chat_llm_failure_returns_502(mock_llm):
     resp = client.post("/chat", json={"message": "hello"})
     assert resp.status_code == 502
@@ -99,7 +99,7 @@ def test_get_missing_conversation_404():
 
 
 @patch("app.routers.chat.extract_memory")
-@patch("app.routers.chat.call_llm", return_value="Got it, noted.")
+@patch("app.services.agent.call_llm", return_value="Got it, noted.")
 def test_chat_store_action_creates_memory(mock_llm, mock_extract):
     mock_extract.return_value = MemoryExtraction(
         action="STORE",
@@ -122,7 +122,7 @@ def test_chat_store_action_creates_memory(mock_llm, mock_extract):
 
 
 @patch("app.routers.chat.extract_memory", return_value=IGNORE_RESULT)
-@patch("app.routers.chat.call_llm", return_value="Enjoy!")
+@patch("app.services.agent.call_llm", return_value="Enjoy!")
 def test_chat_ignore_action_stores_nothing(mock_llm, mock_extract):
     resp = client.post("/chat", json={"message": "I'm drinking coffee"})
     assert resp.status_code == 200
@@ -133,7 +133,7 @@ def test_chat_ignore_action_stores_nothing(mock_llm, mock_extract):
 
 
 @patch("app.routers.chat.extract_memory", side_effect=ExtractionError("simulated extraction failure"))
-@patch("app.routers.chat.call_llm", return_value="Sure, here you go.")
+@patch("app.services.agent.call_llm", return_value="Sure, here you go.")
 def test_chat_succeeds_even_if_extraction_fails(mock_llm, mock_extract):
     """The core rule: a broken extractor must never break the chat response."""
     resp = client.post("/chat", json={"message": "anything"})
@@ -148,7 +148,7 @@ def test_memories_empty_for_unknown_user():
 
 
 @patch("app.routers.chat.extract_memory")
-@patch("app.routers.chat.call_llm", return_value="Noted.")
+@patch("app.services.agent.call_llm", return_value="Noted.")
 def test_edit_and_delete_memory(mock_llm, mock_extract):
     mock_extract.return_value = MemoryExtraction(
         action="STORE",

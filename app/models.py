@@ -10,7 +10,7 @@ never the raw conversation.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, ForeignKey, Float, Boolean
+from sqlalchemy import Boolean, Column, Float, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from app.crypto import EncryptedText
@@ -160,6 +160,19 @@ class JobMatch(Base):
     created_at = Column(DateTime, default=_now)
 
     user = relationship("User")
+
+
+class WatchedCompany(Base):
+    """A company whose job board the agent searches for this user."""
+    __tablename__ = "watched_companies"
+    __table_args__ = (UniqueConstraint("user_id", "ats", "board"),)
+
+    id = Column(String, primary_key=True, default=_uuid)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    ats = Column(String, nullable=False)  # "greenhouse" | "lever" | "ashby"
+    board = Column(String, nullable=False)
+    name = Column(String, nullable=False)
+    created_at = Column(DateTime, default=_now)
 
 
 class UserGmailToken(Base):

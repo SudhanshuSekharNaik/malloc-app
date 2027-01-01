@@ -158,41 +158,6 @@ def test_hallucinated_rewrite_is_dropped(mock_rewrite):
         assert "$5m" not in r.suggested.lower()
 
 
-@patch("app.services.resume_editor.rewrite_bullets")
-def test_suggest_edits_endpoints(mock_rewrite):
-    mock_rewrite.side_effect = lambda bullets, jd: ["Architected high-throughput backend microservices handling 25k req/min with FastAPI."] * len(bullets)
-    # Save resume first
-    client.post("/matcher/save-resume", json={
-        "resume_text": SAMPLE_RESUME_WITH_EVIDENCE
-    })
-    
-    # 1. Test POST /matcher/suggest-edits
-    resp = client.post("/matcher/suggest-edits", json={
-        "job_description": SAMPLE_JOB_DESC,
-        "company": "Enterprise Corp"
-    })
-    assert resp.status_code == 200
-    data = resp.json()
-    assert "suggestions" in data
-    assert len(data["suggestions"]) >= 1
-
-    # 2. Test alias POST /api/resume/suggest-edits
-    resp_alias = client.post("/api/resume/suggest-edits", json={
-        "job_description": SAMPLE_JOB_DESC
-    })
-    assert resp_alias.status_code == 200
-    data_alias = resp_alias.json()
-    assert "suggestions" in data_alias
-
-
-def test_suggest_edits_empty_inputs():
-    resp = client.post("/matcher/suggest-edits", json={
-        "resume_text": "",
-        "job_description": SAMPLE_JOB_DESC
-    })
-    assert resp.status_code == 400
-
-
 def test_no_rewrites_when_the_ai_is_unavailable():
     with patch("app.services.resume_editor.call_llm", side_effect=LLMError("down")):
         result = generate_resume_edits(SAMPLE_RESUME_WITH_EVIDENCE, SAMPLE_JOB_DESC)

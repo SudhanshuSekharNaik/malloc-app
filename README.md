@@ -4,11 +4,11 @@
 
 ### memory allocated for your career.
 
-an ai that remembers you, checks your resume, sniffs out scam job posts,
-and drafts your outreach — so you don't have to explain yourself 47 times a week.
+a career agent that finds openings, tells you which to skip, tailors your resume
+and drafts your messages. it remembers you. you press send.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-176_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-183_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -40,17 +40,27 @@ use later. that's the whole bit — it allocates memory for *you*.
 ## ⚙️ what it actually does
 
 ```
-job posting  ──▶  parsed  ──▶  scam-checked  ──▶  scored vs your resume
-                                                          │
-                                                          ▼
-                                          company researched + interview prep
-                                                          │
-                                                          ▼
-                                        outreach email drafted (grounded, not fabricated)
-                                                          │
-                                                          ▼
-                                              logged in tracker + follow-up reminders
+you: "should i apply to this? <link>"
+        │
+        ▼
+   the agent picks an action ──▶ code runs it ──▶ the agent reads the result
+        ▲                                                   │
+        └──────────────── up to 6 steps ◀───────────────────┘
+        │
+        ▼
+"skip: it needs current enrolment, and you graduated in 2026"
 ```
+
+| ask it to | what runs |
+|:--|:--|
+| check a job | still open? scam signs? fit score from quotes verified in code |
+| find openings | reads greenhouse, lever and ashby boards directly, no ai tokens |
+| tailor your resume | edits that add no new skill or number |
+| draft an email, letter or form answer | flags anything your resume doesn't back up |
+| track applications | saves, updates and reminds you about follow-ups |
+
+it can't apply or send anything for you, and job posts can't give it orders.
+
 
 what you tell the assistant goes into your **memory vault**, and every new chat
 starts with it.
@@ -60,12 +70,16 @@ starts with it.
 ## 📦 modules
 
 <details>
-<summary><b>🤖 ai_assistant</b> — the thing you actually talk to</summary>
+<summary><b>🤖 career_agent</b> — the thing you actually talk to</summary>
 <br>
 
-chat interface. every fact you mention — skills, preferences, background —
-gets auto-extracted and dropped into your memory vault in the background.
-you don't tag anything. you don't fill out a profile form. you just talk.
+a typed action loop: the llm picks one of 11 actions, pydantic checks the
+arguments, code runs it on your data only, and the result goes back to the llm.
+it stops when it repeats itself or after six steps. facts you mention go into
+your memory vault.
+
+the job search covers 13,000+ company boards by name, using the
+[career-ops](https://github.com/career-ops-hq/career-ops) employer registry (CC BY 4.0).
 
 </details>
 
@@ -80,58 +94,12 @@ into the chat prompt; past that they are ranked by meaning (MiniLM embeddings).
 </details>
 
 <details>
-<summary><b>🚦 apply_or_skip</b> — is this job worth your evening?</summary>
-<br>
-
-paste a job link. it checks whether the posting is still open (greenhouse,
-lever and ashby via their public APIs, other sites by reading the page), then
-answers apply / maybe / skip. the LLM only collects quotes; code checks that
-every quote really appears in the job post or your resume, then calculates the
-score and shows you the quotes. facts in
-your memory vault count as preferences, so "remote only" can rule out an
-onsite job.
-
-idea and score bands inspired by [career-ops](https://github.com/career-ops-hq/career-ops) (MIT).
-
-</details>
-
-<details>
-<summary><b>📄 resume_matcher</b> — fit scoring that isn't vibes-based</summary>
-<br>
-
-deep comparative scoring between your resume and a target role. surfaces
-matched keywords, critical missing keywords, seniority-fit gaps, and
-concrete bullet-point rewrites — you approve each edit, nothing auto-applies.
-
-</details>
-
-<details>
 <summary><b>🛡️ ats_checker</b> — will a bot even read your resume?</summary>
 <br>
 
 rule-based layout/format validation, plus BERT entity extraction when that model is installed, scored as a
 single parseability index. catches the stuff that silently tanks resumes:
 bad filenames, table-heavy layouts, missing section headers.
-
-</details>
-
-<details>
-<summary><b>🔒 authenticity</b> — scam job shield</summary>
-<br>
-
-3-layer fraud check on any posting before you waste time on it:
-heuristic red-flag rules → BERT spam classifier (when that model is installed) →
-LLM reasoning over known fraud patterns found by keyword search. outputs a plain risk score, not a black box.
-
-</details>
-
-<details>
-<summary><b>🏢 company_insights</b> — know before you apply</summary>
-<br>
-
-reads the company's website or text you paste, then shows facts, things that
-could suit you and things worth asking about, each with the exact quote behind
-it. no text, no insights: it won't guess. interview tips are AI suggestions.
 
 </details>
 
@@ -172,7 +140,7 @@ actually act on it anyway.
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS + Tailwind, terminal/HUD aesthetic |
-| tests | `pytest` — 176 tests, run by GitHub Actions |
+| tests | `pytest` — 183 tests, run by GitHub Actions |
 
 </div>
 
@@ -218,6 +186,8 @@ or just skip all that → **[malloc-app.onrender.com](https://malloc-app.onrende
 <br>
 
 <div align="center">
+
+apply-or-skip idea and score bands inspired by [career-ops](https://github.com/career-ops-hq/career-ops) (MIT)
 
 built by an engineer who kept forgetting which jobs they'd applied to.
 

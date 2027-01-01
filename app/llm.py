@@ -23,15 +23,6 @@ from app.config import settings
 
 logger = logging.getLogger("memora.llm")
 
-CHAT_SYSTEM_PROMPT = (
-    "You are malloc(), a helpful personal career assistant. "
-    "Facts the user shared in earlier chats are listed below when there are any. "
-    "Use them when they help, and do not claim to remember anything that is not listed. "
-    "Match the length of your reply to the message. When the user only shares a fact, acknowledge it in one or two "
-    "sentences. Otherwise stay under 200 words unless they ask for detail. Use tables only for comparisons."
-)
-
-
 class LLMError(RuntimeError):
     """Raised when the LLM call fails after retries are exhausted."""
 
@@ -167,18 +158,16 @@ def _call_anthropic(history: list[dict], model: str | None, system: str, max_tok
 
 
 def call_llm(
-    history: list[dict], model: str | None = None, system: str | None = None, max_tokens: int = 1024
+    history: list[dict], model: str | None = None, system: str = "", max_tokens: int = 1024
 ) -> str:
     """
     history: list of {"role": "user"|"assistant", "content": str}, oldest first.
-    system: optional system prompt override (defaults to the chat persona).
+    system: the system prompt.
             Memory extraction passes its own extraction-specific prompt.
     Returns the assistant's reply text.
     Raises LLMError on failure - callers turn this into an HTTP 502 (chat)
     or log-and-skip (extraction - see app/memory_extraction.py).
     """
-    system = system or CHAT_SYSTEM_PROMPT
-
     if settings.llm_provider == "groq":
         return _call_groq(history, model, system, max_tokens)
     elif settings.llm_provider == "anthropic":

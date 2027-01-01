@@ -7,12 +7,8 @@ from unittest.mock import patch
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
-from app.database import Base, SessionLocal, engine
 from app.llm import LLMError
-from app.main import app
-from app.models import Memory
 from app.services.job_verdict import judge_job, quote_in, verify_evidence
 from app.services.liveness import Liveness, check_liveness, resolve_board_api
 
@@ -21,13 +17,6 @@ JOB = (
     "Experience with Kubernetes is required. PyTorch is a plus. Full-time onsite in Pune."
 )
 RESUME = "Built FastAPI services in Python. Trained PyTorch vision models."
-
-
-@pytest.fixture(autouse=True)
-def reset_db():
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
-    yield
 
 
 def web(handler):
@@ -269,28 +258,3 @@ def test_llm_failure_gives_no_fake_score(llm):
     with patch("app.services.job_verdict.call_llm", **llm):
         verdict = judge_job(JOB, RESUME, [])
     assert (verdict.decision, verdict.score) == ("unknown", None)
-
-
-# --- Endpoint ---------------------------------------------------------------
-
-def test_endpoint_sends_only_this_users_memories(login):
-    other, me = TestClient(app), TestClient(app)
-    with SessionLocal() as db:
-        for visitor, fact in ((other, "Wants night shifts"), (me, "Wants remote roles")):
-            db.add(Memory(user_id=login(visitor, db).id, memory_type="semantic", content=fact,
-                          importance=0.9, confidence=0.9))
-        db.commit()
-
-    reply = json.dumps({"requirements": GOOD, "dealbreakers": []})
-    with patch("app.services.job_verdict.call_llm", return_value=reply) as llm:
-        resp = me.post("/api/verdict", json={"job_text": JOB, "resume_text": RESUME})
-    assert resp.status_code == 200
-    assert resp.json()["decision"] == "apply"
-    prompt = llm.call_args.args[0][0]["content"]
-    assert "Wants remote roles" in prompt
-    assert "Wants night shifts" not in prompt
-
-
-@pytest.mark.parametrize("body", [{"resume_text": RESUME}, {"job_text": JOB}])
-def test_endpoint_needs_a_job_and_a_resume(body):
-    assert TestClient(app).post("/verdict", json=body).status_code == 400

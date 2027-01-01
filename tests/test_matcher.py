@@ -8,7 +8,9 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.database import Base, engine
+from app.llm import LLMError
 from app.main import app
+from app.services.job_matcher import NotAJobError, analyze_resume_vs_job
 from app.services.scraper import parse_job_html
 from app.services.resume_parser import extract_resume_text
 
@@ -126,27 +128,9 @@ def test_upload_resume_file():
 
 
 @patch("app.services.job_matcher.call_llm", return_value=MOCK_MATCH_JSON)
-def test_analyze_match_endpoint(mock_llm):
-    # First save resume
-    client.post("/matcher/save-resume", json={
-        "resume_text": SAMPLE_RESUME_TEXT
-    })
-
-    # Run analysis
-    resp = client.post("/matcher/analyze", json={
-        "job_description": "We need a Senior AI Backend Engineer proficient in Python and FastAPI.",
-        "company": "TechNova",
-        "role_title": "Senior AI Backend Engineer"
-    })
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["match_score"] == 88
-    assert data["verdict"] == "Strong Match"
-    assert "Python" in data["skills_matched"]
-    assert "Kubernetes" in data["missing_skills"]
-    assert len(data["recommendations"]) > 0
-    assert len(data["tailored_pitch"]) > 10
-    mock_llm.assert_called_once()
+def test_resume_is_compared_with_a_job(mock_llm):
+    result = analyze_resume_vs_job(SAMPLE_RESUME_TEXT, "We need a Python and FastAPI engineer.")
+    assert "Kubernetes" in result.missing_skills
 
 
 def test_multi_resume_management():
@@ -186,21 +170,10 @@ def test_multi_resume_management():
     assert len(list_resp2.json()) == 1
 
 
-def test_heuristic_fallback_matcher_without_api_key():
-    # Without mock_llm, calls fallback heuristic matcher if key unconfigured
-    resp = client.post("/matcher/analyze", json={
-        "resume_text": "Senior Python and FastAPI backend engineer with Docker and PostgreSQL.",
-        "job_description": "We are seeking a Python engineer experienced with FastAPI, Docker, PostgreSQL, and Kubernetes.",
-        "company": "NextGen Systems",
-        "role_title": "Senior Backend Engineer"
-    })
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["match_score"] >= 50
-    assert "Python" in data["skills_matched"]
-    assert "FastAPI" in data["skills_matched"]
-    assert "Kubernetes" in data["missing_skills"]
-    assert len(data["tailored_pitch"]) > 10
+def test_skills_are_compared_without_an_api_key():
+    with patch("app.services.job_matcher.call_llm", side_effect=LLMError("GROQ_API_KEY is not configured")):
+        result = analyze_resume_vs_job(SAMPLE_RESUME_TEXT, "Python engineer with FastAPI, Docker and Kubernetes.")
+    assert "Kubernetes" in result.missing_skills and "FastAPI" in result.skills_matched
 
 
 SEARCH_PAGE = """<title>Search Jobs | Acme</title><meta property="og:site_name" content="Acme"><main>Careers Expand Menu
@@ -221,9 +194,6 @@ def test_structured_job_data_is_preferred_over_the_page():
     assert scraped.description == "Build LLM agents in Python and deploy them with Docker for clients."
 
 
-@pytest.mark.parametrize("path", ["/matcher/analyze", "/matcher/suggest-edits"])
-def test_text_without_a_job_gets_no_score(path):
-    with patch("app.services.job_matcher.call_llm", return_value='{"is_job": false}'):
-        resp = client.post(path, json={"resume_text": SAMPLE_RESUME_TEXT, "job_description": "Search jobs. Clear search."})
-    assert resp.status_code == 422
-    assert "no job description" in resp.json()["detail"]
+def test_text_without_a_job_gets_no_score():
+    with patch("app.services.job_matcher.call_llm", return_value='{"is_job": false}'), pytest.raises(NotAJobError):
+        analyze_resume_vs_job(SAMPLE_RESUME_TEXT, "Search jobs. Clear search.")

@@ -22,10 +22,7 @@ const state = {
   dueJobs: [],
   activeJobFilter: "all",
   activeJobSort: "newest",
-  lastMatchResult: null,
   lastAtsResult: null,
-  suggestedEdits: [],
-  lastInsightsResult: null,
   outreachParsedJD: null,
   outreachSelectedRole: null,
   outreachDraft: null,
@@ -76,13 +73,6 @@ const dom = {
   countEpisodicMemories: document.getElementById("count-episodic-memories"),
   
   // Matcher
-  matcherJobUrl: document.getElementById("matcher-job-url"),
-  btnFetchJob: document.getElementById("btn-fetch-job"),
-  fetchBtnText: document.getElementById("fetch-btn-text"),
-  matcherBotWarning: document.getElementById("matcher-bot-warning"),
-  matcherCompany: document.getElementById("matcher-company"),
-  matcherRole: document.getElementById("matcher-role"),
-  matcherJdText: document.getElementById("matcher-jd-text"),
   resumeSelectPicker: document.getElementById("resume-select-picker"),
   btnDeleteActiveResume: document.getElementById("btn-delete-active-resume"),
   resumeDropzone: document.getElementById("resume-dropzone"),
@@ -90,31 +80,8 @@ const dom = {
   resumeTitleInput: document.getElementById("resume-title-input"),
   matcherResumeText: document.getElementById("matcher-resume-text"),
   btnSaveResume: document.getElementById("btn-save-resume"),
-  btnRunMatch: document.getElementById("btn-run-match"),
-  matcherEmptyState: document.getElementById("matcher-empty-state"),
-  matcherLoadingState: document.getElementById("matcher-loading-state"),
-  matcherResultsView: document.getElementById("matcher-results-view"),
-  matchScoreVal: document.getElementById("match-score-val"),
-  gaugeCircle: document.getElementById("gauge-circle"),
-  matchVerdictPill: document.getElementById("match-verdict-pill"),
-  matchTargetRole: document.getElementById("match-target-role"),
-  matchTargetCompany: document.getElementById("match-target-company"),
-  matchSummaryText: document.getElementById("match-summary-text"),
-  matchStrengthsList: document.getElementById("match-strengths-list"),
-  matchExperienceFit: document.getElementById("match-experience-fit"),
-  skillsMatchedTags: document.getElementById("skills-matched-tags"),
-  skillsMissingTags: document.getElementById("skills-missing-tags"),
-  matchRecommendationsList: document.getElementById("match-recommendations-list"),
-  matchPitchText: document.getElementById("match-pitch-text"),
-  btnCopyPitch: document.getElementById("btn-copy-pitch"),
-  btnAddMatchedToTracker: document.getElementById("btn-add-matched-to-tracker"),
   
   // Suggested Resume Edits
-  btnGenerateEdits: document.getElementById("btn-generate-edits"),
-  btnGenerateEditsText: document.getElementById("btn-generate-edits-text"),
-  editsLoadingState: document.getElementById("edits-loading-state"),
-  editsEmptyState: document.getElementById("edits-empty-state"),
-  editsListContainer: document.getElementById("edits-list-container"),
 
   // ATS Checker
   atsResumeSelectPicker: document.getElementById("ats-resume-select-picker"),
@@ -135,45 +102,8 @@ const dom = {
   atsRecommendationsList: document.getElementById("ats-recommendations-list"),
 
   // Authenticity Checker
-  authJobUrl: document.getElementById("auth-job-url"),
-  btnAuthFetchJob: document.getElementById("btn-auth-fetch-job"),
-  authFetchBtnText: document.getElementById("auth-fetch-btn-text"),
-  authBotWarning: document.getElementById("auth-bot-warning"),
-  authCompanyInput: document.getElementById("auth-company-input"),
-  authRoleInput: document.getElementById("auth-role-input"),
-  authJobText: document.getElementById("auth-job-text"),
-  btnRunAuthenticity: document.getElementById("btn-run-authenticity"),
-  authBtnLabel: document.getElementById("auth-btn-label"),
-  btnAuthPresetSafe: document.getElementById("btn-auth-preset-safe"),
-  btnAuthPresetScam: document.getElementById("btn-auth-preset-scam"),
-  btnMatcherCheckAuth: document.getElementById("btn-matcher-check-auth"),
-  authEmptyState: document.getElementById("auth-empty-state"),
-  authLoadingState: document.getElementById("auth-loading-state"),
-  authLoadingTitle: document.getElementById("auth-loading-title"),
-  authLoadingSubtitle: document.getElementById("auth-loading-subtitle"),
-  authResultsView: document.getElementById("auth-results-view"),
-  authRiskHero: document.getElementById("auth-risk-hero"),
-  authRiskPill: document.getElementById("auth-risk-pill"),
-  authRiskScore: document.getElementById("auth-risk-score"),
-  authRiskSummary: document.getElementById("auth-risk-summary"),
-  authL1Counts: document.getElementById("auth-l1-counts"),
-  authLayer1List: document.getElementById("auth-layer1-list"),
-  authLayer2Content: document.getElementById("auth-layer2-content"),
-  authLayer3Content: document.getElementById("auth-layer3-content"),
 
   // Company Insights
-  insightCompanyInput: document.getElementById("insight-company-input"),
-  insightUrlInput: document.getElementById("insight-url-input"),
-  insightRoleInput: document.getElementById("insight-role-input"),
-  insightAboutInput: document.getElementById("insight-about-input"),
-  btnRunInsights: document.getElementById("btn-run-insights"),
-  insightBtnLabel: document.getElementById("insight-btn-label"),
-  btnInsightPresetStripe: document.getElementById("btn-insight-preset-stripe"),
-  btnInsightPresetStartup: document.getElementById("btn-insight-preset-startup"),
-  btnMatcherInspectInsights: document.getElementById("btn-matcher-inspect-insights"),
-  insightEmptyState: document.getElementById("insight-empty-state"),
-  insightLoadingState: document.getElementById("insight-loading-state"),
-  insightResultsView: document.getElementById("insight-results-view"),
 
   // Jobs Tracker
   jobsAlertBanner: document.getElementById("jobs-alert-banner"),
@@ -264,7 +194,6 @@ const dom = {
   outreachResultTimestamp: document.getElementById("outreach-result-timestamp"),
   outreachResultRecipient: document.getElementById("outreach-result-recipient"),
   btnOutreachGotoTracker: document.getElementById("btn-outreach-goto-tracker"),
-  btnMatcherApplyEmail: document.getElementById("btn-matcher-apply-email"),
   
   // Toast
   toastContainer: document.getElementById("toast-container")
@@ -281,10 +210,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupVoiceAndMedia();
   setupMemoryVaultHandlers();
   setupMatcherHandlers();
-  setupSuggestedEditsHandlers();
   setupAtsCheckerHandlers();
-  setupAuthenticityHandlers();
-  setupCompanyInsightsHandlers();
   setupOutreachHandlers();
   setupJobHandlers();
   checkHealth();
@@ -388,11 +314,8 @@ function switchTab(tabId) {
   const tabTitles = {
         "tab-chat": { title: "TERMINAL_SESSION", subtitle: "// System initialized. Active memory extraction online." },
     "tab-memory": { title: "MEMORY_VAULT_SYS", subtitle: "// Persistent structured extractions. Synthesized knowledge base." },
-    "tab-verdict": { title: "APPLY_OR_SKIP_SYS", subtitle: "// Live-posting check & evidence-verified fit score" },
-    "tab-matcher": { title: "RESUME_MATCHER_SYS", subtitle: "// Deep comparative technical fit & outreach composition" },
+    "tab-matcher": { title: "RESUME", subtitle: "// Used by the agent to judge jobs and write drafts" },
     "tab-ats": { title: "ATS_PARSEABILITY_AUDIT", subtitle: "// Can hiring software read your resume?" },
-    "tab-authenticity": { title: "JOB_AUTHENTICITY_AUDIT", subtitle: "// Rule checks + AI review against known scam patterns" },
-    "tab-insights": { title: "COMPANY_INSIGHTS_SYS", subtitle: "// Facts from the company's own text, with quotes" },
     "tab-outreach": { title: "APPLY_VIA_EMAIL_SYS", subtitle: "// Informal JD extraction, resume-grounded drafting, fabrication audit & Gmail sender" },
     "tab-jobs": { title: "JOB_TRACKER_SYS", subtitle: "// Monitoring active engagements & follow-up timelines" },
     "tab-docs": { title: "API_SWAGGER_EXPLORER", subtitle: "// FastAPI OpenAPI interactive documentation" }
@@ -454,6 +377,7 @@ function setupChatHandlers() {
     e.preventDefault();
     const text = dom.chatInput.value.trim();
     if (!text && !state.selectedImageFile) return;
+    if (document.getElementById("btn-send").disabled) return;  // one request at a time
 
     let messageToSend = text;
     dom.chatInput.value = "";
@@ -473,6 +397,8 @@ function setupChatHandlers() {
 
     appendMessage("user", messageToSend);
     const typingId = showTypingIndicator();
+    const sendButton = document.getElementById("btn-send");
+    sendButton.disabled = true;
 
     try {
       const resp = await fetch("/chat", {
@@ -505,7 +431,8 @@ function setupChatHandlers() {
             state.conversationId = data.conversation_id;
             localStorage.setItem("memora_conv_id", data.conversation_id);
             renderUserInfo();
-            appendMessage("assistant", data.reply);
+            appendMessage("assistant", data.reply, data.steps);
+            loadJobs();
             setTimeout(loadMemories, 2500);
             return;
           }
@@ -518,7 +445,8 @@ function setupChatHandlers() {
       localStorage.setItem("memora_conv_id", data.conversation_id);
       renderUserInfo();
 
-      appendMessage("assistant", data.reply);
+      appendMessage("assistant", data.reply, data.steps);
+            loadJobs();
 
       // Auto-refresh memories in background after chat turn
       setTimeout(loadMemories, 2500);
@@ -527,6 +455,8 @@ function setupChatHandlers() {
       removeTypingIndicator(typingId);
       appendMessage("assistant", `⚠️ Error: ${err.message}`);
       showToast(err.message, "error");
+    } finally {
+      sendButton.disabled = false;
     }
   });
 }
@@ -537,28 +467,19 @@ function useSuggestion(text) {
 }
 window.useSuggestion = useSuggestion;
 
-function updateDynamicSuggestionChips(memories) {
+const SUGGESTION_CHIPS = `
+  <button class="suggestion-chip" onclick="useSuggestion('Find AI engineer jobs for me')">🔎 Find jobs</button>
+  <button class="suggestion-chip" onclick="useSuggestion('Should I apply to this job? ')">🚦 Check a job</button>
+  <button class="suggestion-chip" onclick="useSuggestion('Which follow-ups are due?')">⏰ Follow-ups due</button>
+`;
+
+function updateDynamicSuggestionChips() {
   if (!dom.chatSuggestions) return;
 
-  if (!memories || memories.length === 0) {
-    dom.chatSuggestions.innerHTML = `
-      <button class="suggestion-chip" onclick="useSuggestion('I am a Senior Software Engineer specializing in Python and FastAPI.')">💼 Set career profile</button>
-      <button class="suggestion-chip" onclick="useSuggestion('My favorite language is Rust and I love building distributed systems.')">🦀 Set preferences</button>
-      <button class="suggestion-chip" onclick="useSuggestion('What do you know about me so far?')">🔍 Test memory retrieval</button>
-    `;
-    return;
-  }
-
-  const chips = [
-    `<button class="suggestion-chip" onclick="useSuggestion('Based on my background, what career paths or roles best suit me?')">🎯 Suggest matching roles</button>`,
-    `<button class="suggestion-chip" onclick="useSuggestion('What specific skills and preferences do you remember about me?')">🧠 What do you know about me?</button>`,
-    `<button class="suggestion-chip" onclick="useSuggestion('Help me draft a compelling intro pitch highlighting my key strengths.')">📝 Draft personal pitch</button>`
-  ];
-
-  dom.chatSuggestions.innerHTML = chips.join("");
+  dom.chatSuggestions.innerHTML = SUGGESTION_CHIPS;
 }
 
-function appendMessage(role, content) {
+function appendMessage(role, content, steps = []) {
   const msgEl = document.createElement("div");
   msgEl.className = `w-full my-4 flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
   
@@ -601,6 +522,7 @@ function appendMessage(role, content) {
     `;
   }
 
+  if (role !== "user") msgEl.querySelector(".chat-markdown").after(renderAgentSteps(steps));
   dom.chatMessages.appendChild(msgEl);
   dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
 }
@@ -622,7 +544,7 @@ function showTypingIndicator() {
         </div>
         <div class="border border-outline-variant bg-surface-container p-3 font-label-mono text-[11px] text-primary flex items-center gap-2 w-fit tech-card">
           <span class="w-1.5 h-3.5 bg-primary shadow-[0_0_5px_#f2afff] animate-pulse inline-block"></span>
-          <span>&gt; Querying Memory Vault & Processing Input...</span>
+          <span>Working on it. Checking a job can take up to a minute.</span>
         </div>
       </div>
     </div>
@@ -650,16 +572,12 @@ function resetChatView() {
         </div>
         
         <p class="text-[13.5px] text-slate-300 leading-relaxed">
-          Hello! I'm your AI career partner with persistent long-term memory. Talk with me, record voice messages, or upload documents. Everything you share is securely retained and indexed.
+          New chat. I still remember what you told me before. Paste a job link, or ask me to find openings.
         </p>
 
         <div class="pt-2 border-t border-white/[0.06]">
           <p class="text-[11px] font-medium text-slate-400 mb-2 uppercase tracking-wide font-mono">Suggested Quick Prompts</p>
-          <div class="flex flex-wrap gap-2" id="chat-suggestion-chips">
-            <button class="suggestion-chip" onclick="useSuggestion('I am a Senior Software Engineer specializing in Python and FastAPI.')">💼 Set career profile</button>
-            <button class="suggestion-chip" onclick="useSuggestion('My favorite language is Rust and I love building distributed systems.')">🦀 Set preferences</button>
-            <button class="suggestion-chip" onclick="useSuggestion('What do you know about me so far?')">🔍 Test memory retrieval</button>
-          </div>
+          <div class="flex flex-wrap gap-2" id="chat-suggestion-chips">${SUGGESTION_CHIPS}</div>
         </div>
       </div>
     </div>
@@ -987,52 +905,6 @@ window.deleteMemory = async function(id) {
 // Multi-Resume Management & Job Matcher
 // ============================================================================
 function setupMatcherHandlers() {
-  // 1. Fetch Job from URL
-  dom.btnFetchJob.addEventListener("click", async () => {
-    const url = dom.matcherJobUrl.value.trim();
-    if (!url) {
-      showToast("Please enter a valid job posting URL", "error");
-      dom.matcherJobUrl.focus();
-      return;
-    }
-
-    dom.fetchBtnText.textContent = "⏳ Fetching...";
-    dom.btnFetchJob.disabled = true;
-    dom.matcherBotWarning.classList.add("hidden");
-
-    try {
-      const resp = await fetch("/matcher/fetch-job", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url })
-      });
-
-      if (!resp.ok) throw new Error("Failed to fetch job details");
-
-      const data = await resp.json();
-      dom.matcherCompany.value = data.company;
-      dom.matcherRole.value = data.role_title;
-      
-      if (data.description) {
-        dom.matcherJdText.value = data.description;
-      }
-
-      if (!data.success) {
-        dom.matcherJdText.value = "";
-        dom.matcherBotWarning.classList.remove("hidden");
-        showToast(data.message, "warning");
-      } else {
-        showToast("Job extracted successfully!", "success");
-      }
-    } catch (err) {
-      dom.matcherBotWarning.classList.remove("hidden");
-      showToast(`Fetch notice: ${err.message}. Please paste job description manually.`, "warning");
-    } finally {
-      dom.fetchBtnText.textContent = "⚡ Fetch Job";
-      dom.btnFetchJob.disabled = false;
-    }
-  });
-
   // 2. Multi-Resume Selector & Drag and Drop
   dom.resumeSelectPicker.addEventListener("change", () => {
     const selectedId = dom.resumeSelectPicker.value;
@@ -1120,292 +992,8 @@ function setupMatcherHandlers() {
     }
   });
 
-  // 4. Run Match & Score Analysis
-  dom.btnRunMatch.addEventListener("click", async () => {
-    const jdText = dom.matcherJdText.value.trim();
-    const resumeText = dom.matcherResumeText.value.trim();
 
-    if (!jdText) {
-      showToast("Please provide a job posting URL or description", "error");
-      dom.matcherJdText.focus();
-      return;
-    }
-
-    if (!resumeText) {
-      showToast("Please upload your resume or paste resume text", "error");
-      dom.matcherResumeText.focus();
-      return;
-    }
-
-    // Show loading state
-    dom.matcherEmptyState.classList.add("hidden");
-    dom.matcherResultsView.classList.add("hidden");
-    dom.matcherLoadingState.classList.remove("hidden");
-    dom.btnRunMatch.disabled = true;
-
-    try {
-      const resp = await fetch("/matcher/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          resume_text: resumeText,
-          job_description: jdText,
-          job_url: dom.matcherJobUrl.value.trim() || null,
-          company: dom.matcherCompany.value.trim() || null,
-          role_title: dom.matcherRole.value.trim() || null
-        })
-      });
-
-      if (!resp.ok) {
-        const errorData = await resp.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Analysis failed");
-      }
-
-      const result = await resp.json();
-      state.lastMatchResult = result;
-      renderMatchResults(result);
-      showToast(`Match analysis complete: ${result.match_score}% fit!`, "success");
-
-      // Also trigger Suggested Edits generation in the edits panel
-      fetchSuggestedEdits(false);
-
-    } catch (err) {
-      showToast(`Matching notice: ${err.message}`, "error");
-      dom.matcherLoadingState.classList.add("hidden");
-      dom.matcherEmptyState.classList.remove("hidden");
-    } finally {
-      dom.btnRunMatch.disabled = false;
-    }
-  });
-
-  // 5. Copy Pitch Button
-  dom.btnCopyPitch.addEventListener("click", () => {
-    if (state.lastMatchResult && state.lastMatchResult.tailored_pitch) {
-      navigator.clipboard.writeText(state.lastMatchResult.tailored_pitch);
-      showToast("Outreach pitch copied to clipboard!", "success");
-    }
-  });
-
-  // 6. Add Matched Job to Tracker
-  dom.btnAddMatchedToTracker.addEventListener("click", async () => {
-    if (!state.lastMatchResult) return;
-
-    const res = state.lastMatchResult;
-    const company = res.company || dom.matcherCompany.value.trim() || "Target Company";
-    const role = res.role_title || dom.matcherRole.value.trim() || "Target Role";
-    const notes = `Key Strengths:\n- ${(res.key_strengths || []).join('\n- ')}`;
-
-    try {
-      const resp = await fetch("/jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          company: company,
-          role_title: role,
-          job_url: dom.matcherJobUrl.value.trim() || null,
-          match_score: res.match_score,
-          tailored_pitch: res.tailored_pitch,
-          follow_up_days: 7,
-          notes: notes
-        })
-      });
-
-      if (!resp.ok) throw new Error("Failed to add to Job Tracker");
-      showToast(`Added ${company} — ${role} to Job Tracker!`, "success");
-      loadJobs();
-      switchTab("tab-jobs");
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  });
 }
-
-// ============================================================================
-// Suggested Resume Edits Handlers
-// ============================================================================
-function setupSuggestedEditsHandlers() {
-  if (dom.btnGenerateEdits) {
-    dom.btnGenerateEdits.addEventListener("click", () => {
-      fetchSuggestedEdits(true);
-    });
-  }
-}
-
-async function fetchSuggestedEdits(showToastNotification = true) {
-  const resumeText = dom.matcherResumeText.value.trim();
-  const jdText = dom.matcherJdText.value.trim();
-
-  if (!jdText) {
-    if (showToastNotification) showToast("Please fetch or paste a target job description", "error");
-    dom.matcherJdText.focus();
-    return;
-  }
-
-  if (!resumeText) {
-    if (showToastNotification) showToast("Please provide or upload your resume text", "error");
-    dom.matcherResumeText.focus();
-    return;
-  }
-
-  if (dom.editsEmptyState) dom.editsEmptyState.classList.add("hidden");
-  if (dom.editsListContainer) dom.editsListContainer.classList.add("hidden");
-  if (dom.editsLoadingState) dom.editsLoadingState.classList.remove("hidden");
-  if (dom.btnGenerateEdits) dom.btnGenerateEdits.disabled = true;
-  if (dom.btnGenerateEditsText) dom.btnGenerateEditsText.textContent = "SYNTHESIZING...";
-
-  try {
-    const resp = await fetch("/matcher/suggest-edits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        resume_text: resumeText,
-        job_description: jdText,
-        company: dom.matcherCompany.value.trim() || null,
-        role_title: dom.matcherRole.value.trim() || null
-      })
-    });
-
-    if (!resp.ok) {
-      const err = await resp.json().catch(() => ({}));
-      throw new Error(err.detail || "Failed to generate edit suggestions");
-    }
-
-    const data = await resp.json();
-    state.suggestedEdits = data.suggestions || [];
-    renderSuggestedEdits(state.suggestedEdits);
-
-    if (showToastNotification) {
-      if (state.suggestedEdits.length > 0) {
-        showToast(`Generated ${state.suggestedEdits.length} tailored edit suggestions!`, "success");
-      } else {
-        showToast("Resume is already well aligned with the job description!", "info");
-      }
-    }
-  } catch (err) {
-    showToast(err.message, "error");
-    if (dom.editsLoadingState) dom.editsLoadingState.classList.add("hidden");
-    if (dom.editsEmptyState) dom.editsEmptyState.classList.remove("hidden");
-  } finally {
-    if (dom.btnGenerateEdits) dom.btnGenerateEdits.disabled = false;
-    if (dom.btnGenerateEditsText) dom.btnGenerateEditsText.textContent = "GENERATE EDITS";
-  }
-}
-
-function renderSuggestedEdits(suggestions) {
-  if (!dom.editsListContainer) return;
-
-  if (dom.editsLoadingState) dom.editsLoadingState.classList.add("hidden");
-
-  if (!suggestions || suggestions.length === 0) {
-    if (dom.editsEmptyState) {
-      dom.editsEmptyState.innerHTML = `
-        <span class="material-symbols-outlined text-secondary text-[24px]">task_alt</span>
-        <p class="font-label-mono text-[11.5px] text-on-surface">No pending edits! All relevant skills and experience bullets are well framed.</p>
-      `;
-      dom.editsEmptyState.classList.remove("hidden");
-    }
-    dom.editsListContainer.classList.add("hidden");
-    return;
-  }
-
-  if (dom.editsEmptyState) dom.editsEmptyState.classList.add("hidden");
-  dom.editsListContainer.classList.remove("hidden");
-
-  dom.editsListContainer.innerHTML = suggestions.map((s, idx) => {
-    const isRewrite = s.type === "bullet_rewrite";
-    const typeLabel = isRewrite ? "BULLET REWRITE" : "KEYWORD GAP";
-    const badgeClass = isRewrite ? "edit-type-rewrite" : "edit-type-keyword";
-
-    return `
-      <div class="edit-suggestion-card ${s.flagged_for_review ? 'flagged' : ''}" id="edit-card-${idx}">
-        <div class="edit-card-header">
-          <div class="flex items-center gap-2">
-            <span class="edit-type-badge ${badgeClass}">${typeLabel}</span>
-            <span class="font-label-mono text-[11px] text-on-surface font-bold">// ${escapeHtml(s.section)}</span>
-          </div>
-          ${s.flagged_for_review ? `
-            <span class="font-label-mono text-[10px] text-warning flex items-center gap-1 font-bold">
-              <span class="material-symbols-outlined text-[14px]">warning</span>
-              <span>VERIFY DETAILS</span>
-            </span>
-          ` : ''}
-        </div>
-
-        <div class="diff-box">
-          ${s.original ? `
-            <div class="diff-original">
-              ${escapeHtml(s.original)}
-            </div>
-          ` : ''}
-          <div class="diff-suggested ${!isRewrite ? 'keyword-suggestion' : ''}">
-            ${escapeHtml(s.suggested)}
-          </div>
-        </div>
-
-        <div class="diff-reason">
-          💡 ${escapeHtml(s.reason)}
-        </div>
-
-        ${s.flagged_for_review && s.warning_message ? `
-          <div class="edit-guardrail-warning">
-            <span class="material-symbols-outlined text-[15px]">info</span>
-            <span>⚠️ ${escapeHtml(s.warning_message)}</span>
-          </div>
-        ` : ''}
-
-        <div class="edit-actions-row">
-          <button type="button" class="btn-dismiss-edit" onclick="dismissSuggestion(${idx})">Dismiss</button>
-          <button type="button" class="btn-accept-edit" onclick="acceptSuggestion(${idx})">
-            <span class="material-symbols-outlined text-[14px]">check</span>
-            <span>Accept Edit</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-window.acceptSuggestion = function(index) {
-  const s = state.suggestedEdits[index];
-  if (!s) return;
-
-  const currentResume = dom.matcherResumeText.value;
-
-  if (s.type === "bullet_rewrite" && s.original) {
-    if (currentResume.includes(s.original)) {
-      dom.matcherResumeText.value = currentResume.replace(s.original, s.suggested);
-      showToast("Applied rewrite to resume editor!", "success");
-    } else {
-      dom.matcherResumeText.value += `\n- ${s.suggested}`;
-      showToast("Appended optimized bullet to resume editor!", "info");
-    }
-  } else if (s.type === "missing_keyword") {
-    const skillMatch = s.suggested.match(/Add '([^']+)'/i);
-    const skillToAdd = skillMatch ? skillMatch[1] : s.suggested;
-
-    const skillsHeaderRegex = /(SKILLS[\s\S]*?:)/i;
-    if (skillsHeaderRegex.test(currentResume)) {
-      dom.matcherResumeText.value = currentResume.replace(skillsHeaderRegex, `$1\n- ${skillToAdd}`);
-      showToast(`Added '${skillToAdd}' to Skills section!`, "success");
-    } else {
-      dom.matcherResumeText.value = `SKILLS:\n- ${skillToAdd}\n\n` + currentResume;
-      showToast(`Added '${skillToAdd}' to resume!`, "success");
-    }
-  } else {
-    dom.matcherResumeText.value += `\n- ${s.suggested}`;
-    showToast("Applied edit suggestion to resume!", "success");
-  }
-
-  // Remove accepted suggestion from list
-  state.suggestedEdits.splice(index, 1);
-  renderSuggestedEdits(state.suggestedEdits);
-};
-
-window.dismissSuggestion = function(index) {
-  state.suggestedEdits.splice(index, 1);
-  renderSuggestedEdits(state.suggestedEdits);
-  showToast("Dismissed suggestion", "info");
-};
 
 // ============================================================================
 // ATS Checker Handlers
@@ -1630,458 +1218,6 @@ function formatCheckTitle(name) {
 }
 
 // ============================================================================
-// Job Authenticity Checker
-// ============================================================================
-const AUTH_PRESET_SAFE = {
-  company: "Stripe",
-  role_title: "Senior Backend Engineer - Platform",
-  url: "https://stripe.com/jobs/senior-backend-engineer",
-  text: `Senior Backend Engineer - Core Payments Platform\nStripe (careers@stripe.com)\nLocation: San Francisco, CA (Hybrid)\n\nAbout the Role:\nWe are seeking an experienced Backend Engineer to scale our distributed core transaction systems. You will build highly available APIs, design resilient PostgreSQL architectures, and collaborate across global engineering teams.\n\nQualifications:\n- 5+ years of experience with Python, Go, or Ruby in production systems.\n- Deep understanding of distributed transactions, event-driven architectures, and database scalability.\n- Strong communication skills and a passion for engineering craft.\n\nCompensation & Benefits:\nBase Salary: $175,000 - $215,000 + Equity + Full Health/Dental/Vision + 401(k) Matching.`
-};
-
-const AUTH_PRESET_SCAM = {
-  company: "Apex Global Remote",
-  role_title: "Work From Home Data Entry Specialist",
-  url: "http://bit.ly/urgent-remote-entry-392",
-  text: `URGENT WORK FROM HOME DATA ENTRY ASSISTANT - EARN $4500 A WEEK NO EXPERIENCE NEEDED!!!!\n\nWe are urgently hiring 20 remote data assistants immediately today. No interview or background required.\n\nTo apply, you MUST message our HR Manager on Telegram: @hiring_officer_apex or email apex-hiring-desk@gmail.com.\n\nWe will mail you a $3200 equipment check upfront to purchase certified home office hardware from our approved vendor. You must send your bank account routing details for initial direct deposit setup.\n\nA $45 administrative onboarding processing fee is required upfront before starting.`
-};
-
-function setupAuthenticityHandlers() {
-  if (!dom.btnRunAuthenticity) return;
-
-  // Preset buttons
-  if (dom.btnAuthPresetSafe) {
-    dom.btnAuthPresetSafe.addEventListener("click", () => {
-      dom.authCompanyInput.value = AUTH_PRESET_SAFE.company;
-      dom.authRoleInput.value = AUTH_PRESET_SAFE.role_title;
-      dom.authJobUrl.value = AUTH_PRESET_SAFE.url;
-      dom.authJobText.value = AUTH_PRESET_SAFE.text;
-      showToast("Loaded Legitimate Tech Role preset", "info");
-    });
-  }
-
-  if (dom.btnAuthPresetScam) {
-    dom.btnAuthPresetScam.addEventListener("click", () => {
-      dom.authCompanyInput.value = AUTH_PRESET_SCAM.company;
-      dom.authRoleInput.value = AUTH_PRESET_SCAM.role_title;
-      dom.authJobUrl.value = AUTH_PRESET_SCAM.url;
-      dom.authJobText.value = AUTH_PRESET_SCAM.text;
-      showToast("Loaded Known Scam Pattern preset", "info");
-    });
-  }
-
-  // Cross-tab button from Resume Matcher
-  if (dom.btnMatcherCheckAuth) {
-    dom.btnMatcherCheckAuth.addEventListener("click", () => {
-      const url = dom.matcherJobUrl.value.trim();
-      const text = dom.matcherJobText.value.trim();
-      const comp = dom.matcherCompany.value.trim();
-      const role = dom.matcherRole.value.trim();
-
-      if (!url && !text) {
-        showToast("Please enter a Job URL or paste description text first", "warning");
-        return;
-      }
-
-      dom.authJobUrl.value = url;
-      dom.authJobText.value = text;
-      if (comp) dom.authCompanyInput.value = comp;
-      if (role) dom.authRoleInput.value = role;
-
-      switchTab("tab-authenticity");
-      runAuthenticityAudit();
-    });
-  }
-
-  // URL Fetching
-  if (dom.btnAuthFetchJob) {
-    dom.btnAuthFetchJob.addEventListener("click", async () => {
-      const url = (dom.authJobUrl.value || "").trim();
-      if (!url) {
-        showToast("Please enter a valid Job URL", "warning");
-        return;
-      }
-
-      dom.authFetchBtnText.textContent = "⌛ FETCHING...";
-      dom.btnAuthFetchJob.disabled = true;
-      if (dom.authBotWarning) dom.authBotWarning.classList.add("hidden");
-
-      try {
-        const resp = await fetch("/matcher/fetch-job", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: url })
-        });
-
-        if (!resp.ok) {
-          const err = await resp.json().catch(() => ({}));
-          throw new Error(err.detail || "Failed to fetch job posting");
-        }
-
-        const data = await resp.json();
-        if (data.company && !dom.authCompanyInput.value) dom.authCompanyInput.value = data.company;
-        if (data.role_title && !dom.authRoleInput.value) dom.authRoleInput.value = data.role_title;
-        if (data.description) dom.authJobText.value = data.description;
-
-        if (!data.success && dom.authBotWarning) {
-          dom.authBotWarning.classList.remove("hidden");
-          dom.authBotWarning.textContent = `⚠️ ${data.message}`;
-          showToast("Protected site. Please verify or paste description manually.", "warning");
-        } else {
-          showToast(`Extracted ${data.description ? data.description.length : 0} characters!`, "success");
-        }
-      } catch (err) {
-        showToast(err.message, "error");
-        if (dom.authBotWarning) {
-          dom.authBotWarning.classList.remove("hidden");
-          dom.authBotWarning.textContent = `⚠️ ${err.message}`;
-        }
-      } finally {
-        dom.authFetchBtnText.textContent = "⚡ FETCH";
-        dom.btnAuthFetchJob.disabled = false;
-      }
-    });
-  }
-
-  // Run Audit
-  dom.btnRunAuthenticity.addEventListener("click", runAuthenticityAudit);
-}
-
-async function runAuthenticityAudit() {
-  const url = (dom.authJobUrl.value || "").trim();
-  const jobText = (dom.authJobText.value || "").trim();
-  const company = (dom.authCompanyInput.value || "").trim();
-  const roleTitle = (dom.authRoleInput.value || "").trim();
-
-  if (!url && !jobText) {
-    showToast("Please enter a Job URL or paste the job description text", "warning");
-    return;
-  }
-
-  dom.authEmptyState.classList.add("hidden");
-  dom.authResultsView.classList.add("hidden");
-  dom.authLoadingState.classList.remove("hidden");
-  dom.btnRunAuthenticity.disabled = true;
-  dom.authBtnLabel.textContent = "AUDITING_LEGITIMACY...";
-
-  try {
-    const payload = {
-      url: url || null,
-      job_text: jobText || null,
-      company: company || null,
-      role_title: roleTitle || null
-    };
-
-    const resp = await fetch("/authenticity/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-
-    if (!resp.ok) {
-      const err = await resp.json().catch(() => ({}));
-      throw new Error(err.detail || "Authenticity audit failed");
-    }
-
-    const data = await resp.json();
-    renderAuthenticityReport(data);
-    showToast(`Authenticity assessment complete: ${data.verdict_label}`, data.risk_level === "high" ? "error" : data.risk_level === "medium" ? "warning" : "success");
-  } catch (err) {
-    showToast(err.message, "error");
-    dom.authLoadingState.classList.add("hidden");
-    dom.authEmptyState.classList.remove("hidden");
-  } finally {
-    dom.btnRunAuthenticity.disabled = false;
-    dom.authBtnLabel.textContent = "RUN AUTHENTICITY AUDIT";
-  }
-}
-
-function renderAuthenticityReport(res) {
-  dom.authLoadingState.classList.add("hidden");
-  dom.authEmptyState.classList.add("hidden");
-  dom.authResultsView.classList.remove("hidden");
-
-  // Hero Card Styling
-  dom.authRiskHero.className = "bg-surface-container border p-6 tech-card flex flex-col items-center justify-center text-center gap-3";
-  if (res.risk_level === "high") {
-    dom.authRiskHero.classList.add("risk-high-hero", "glow-error");
-  } else if (res.risk_level === "medium") {
-    dom.authRiskHero.classList.add("risk-medium-hero");
-  } else {
-    dom.authRiskHero.classList.add("risk-low-hero", "glow-secondary");
-  }
-
-  dom.authRiskPill.textContent = res.verdict_label.toUpperCase();
-  dom.authRiskScore.innerHTML = `${res.risk_score}<span class="text-[20px] text-on-surface-variant font-label-mono ml-1">/ 100 RISK INDEX</span>`;
-  dom.authRiskSummary.textContent = res.summary;
-
-  // Layer 1: Rule Heuristics
-  const l1Checks = res.layer1_heuristics || [];
-  dom.authL1Counts.textContent = `${l1Checks.length} checks evaluated (${res.red_flags_count} flags, ${res.warnings_count} warnings)`;
-  dom.authLayer1List.innerHTML = l1Checks.map(c => {
-    const badgeCls = c.status === "pass" ? "status-pass" : c.status === "warn" ? "status-warn" : c.status === "fail" ? "status-fail" : "status-unavailable";
-    const badgeText = c.status === "pass" ? "✓ PASS" : c.status === "warn" ? "⚠️ WARN" : c.status === "fail" ? "✗ FAIL" : "⚙️ UNAVAILABLE";
-    const title = formatCheckTitle(c.name);
-
-    return `
-      <div class="auth-check-row">
-        <div class="auth-check-main">
-          <span class="auth-check-title">${escapeHtml(title)}</span>
-          <span class="auth-check-detail">${escapeHtml(c.detail)}</span>
-          ${c.evidence ? `<span class="auth-evidence-quote">Matched Evidence: "${escapeHtml(c.evidence)}"</span>` : ''}
-        </div>
-        <span class="ats-status-badge ${badgeCls}">${badgeText}</span>
-      </div>
-    `;
-  }).join("");
-
-  // The optional classifier only runs where it is installed.
-  const l2 = res.layer2_classifier || {};
-  dom.authLayer2Content.parentElement.classList.toggle("hidden", l2.status !== "completed");
-  if (l2.status === "completed") {
-    const isFake = l2.predicted_label === "Fake Job";
-    const badgeCls = isFake ? "status-fail" : "status-pass";
-    const confPct = Math.round((l2.confidence || 0) * 100);
-
-    dom.authLayer2Content.innerHTML = `
-      <div class="auth-check-row">
-        <div class="auth-check-main">
-          <span class="auth-check-title">Model: ${escapeHtml(l2.model_name)}</span>
-          <span class="auth-check-detail">${escapeHtml(l2.detail)}</span>
-          <div class="w-full h-1.5 bg-surface-container-highest mt-2 rounded-full overflow-hidden">
-            <div class="h-full ${isFake ? 'bg-error' : 'bg-secondary'}" style="width: ${confPct}%"></div>
-          </div>
-        </div>
-        <div class="flex flex-col items-end gap-1">
-          <span class="ats-status-badge ${badgeCls}">${escapeHtml(l2.predicted_label)}</span>
-          <span class="font-label-mono text-[10px] text-on-surface-variant">${confPct}% conf</span>
-        </div>
-      </div>
-      <div class="auth-limitations-box">
-        <strong>Documented Model Caveats:</strong> ${escapeHtml(l2.limitations_note || '')}
-      </div>
-    `;
-  } else {
-    dom.authLayer2Content.innerHTML = `
-      <div class="auth-check-row">
-        <div class="auth-check-main">
-          <span class="auth-check-title">ML Classifier Signal</span>
-          <span class="auth-check-detail">${escapeHtml(l2.detail || 'Model evaluation unavailable. Fallback to Layer 1 & 3.')}</span>
-        </div>
-        <span class="ats-status-badge status-unavailable">⚙️ UNAVAILABLE</span>
-      </div>
-    `;
-  }
-
-  // AI review
-  const l3 = res.layer3_llm_reasoning || {};
-  if (l3.status === "completed") {
-    const patterns = l3.matched_patterns || [];
-    const patternCards = patterns.length > 0
-      ? patterns.map(p => `
-          <div class="auth-pattern-card">
-            <div class="flex justify-between items-center">
-              <span class="font-label-mono text-[11px] text-primary font-bold">⚠️ ${escapeHtml(p.pattern)}</span>
-            </div>
-            <div class="font-label-mono text-[11px] text-error bg-error/10 p-2 border border-error/20">
-              Evidence Quote: "${escapeHtml(p.evidence)}"
-            </div>
-            <p class="font-label-mono text-[11px] text-on-surface-variant">${escapeHtml(p.explanation)}</p>
-          </div>
-        `).join("")
-      : `<div class="p-3 bg-secondary/5 border border-secondary/20 text-secondary font-label-mono text-[11px]">
-          ✓ None of these scam patterns were found in the text.
-        </div>`;
-
-    dom.authLayer3Content.innerHTML = `
-      <div class="space-y-2.5">
-        <div class="font-label-mono text-[11px] text-on-surface-variant flex justify-between">
-          <span>Compared with <strong>${l3.retrieved_patterns_count} known scam patterns</strong></span>
-          <span class="text-primary font-bold">LLM Risk: ${(l3.risk_level || 'low').toUpperCase()}</span>
-        </div>
-        <p class="font-label-mono text-[12px] text-on-surface bg-surface-container-low p-3 border border-outline-variant/40">
-          ${escapeHtml(l3.reasoning_summary)}
-        </p>
-        <div class="space-y-2 mt-2">
-          ${patternCards}
-        </div>
-      </div>
-    `;
-  } else {
-    dom.authLayer3Content.innerHTML = `
-      <div class="auth-check-row">
-        <div class="auth-check-main">
-          <span class="auth-check-title">AI review</span>
-          <span class="auth-check-detail">${escapeHtml(l3.reasoning_summary || 'LLM reasoning layer unavailable. Decision based on Layer 1 & 2 signals.')}</span>
-        </div>
-        <span class="ats-status-badge status-unavailable">⚙️ UNAVAILABLE</span>
-      </div>
-    `;
-  }
-}
-
-// ============================================================================
-// Company Insights Handlers & Rendering
-// ============================================================================
-const INSIGHT_PRESET_STRIPE = {
-  company: "Stripe",
-  url: "https://stripe.com",
-  role: "Staff Backend Engineer",
-  about: "Stripe is a financial infrastructure platform for businesses. Millions of companies—from the world’s largest enterprises to the most ambitious startups—use Stripe to accept payments, grow their revenue, and accelerate new business opportunities. Founded in 2010 with over 7,000 employees globally."
-};
-
-const INSIGHT_PRESET_STARTUP = {
-  company: "Venture Stealth Robotics",
-  url: "https://stealthrobotics.ai",
-  role: "Senior Motion Planning Engineer",
-  about: "Venture Stealth Robotics is an early stage seed funded robotics startup developing autonomous manipulation software. Founded in 2023 by ex-DeepMind researchers, we are a fast-moving team of 14 engineers based in San Francisco building next-generation warehouse logistics robots."
-};
-
-function setupCompanyInsightsHandlers() {
-  if (!dom.btnRunInsights) return;
-
-  // Preset buttons
-  if (dom.btnInsightPresetStripe) {
-    dom.btnInsightPresetStripe.addEventListener("click", () => {
-      dom.insightCompanyInput.value = INSIGHT_PRESET_STRIPE.company;
-      dom.insightUrlInput.value = INSIGHT_PRESET_STRIPE.url;
-      dom.insightRoleInput.value = INSIGHT_PRESET_STRIPE.role;
-      dom.insightAboutInput.value = INSIGHT_PRESET_STRIPE.about;
-      fetchCompanyInsights();
-    });
-  }
-
-  if (dom.btnInsightPresetStartup) {
-    dom.btnInsightPresetStartup.addEventListener("click", () => {
-      dom.insightCompanyInput.value = INSIGHT_PRESET_STARTUP.company;
-      dom.insightUrlInput.value = INSIGHT_PRESET_STARTUP.url;
-      dom.insightRoleInput.value = INSIGHT_PRESET_STARTUP.role;
-      dom.insightAboutInput.value = INSIGHT_PRESET_STARTUP.about;
-      fetchCompanyInsights();
-    });
-  }
-
-  // If user edits company name manually, clear stale preset URLs that do not match
-  if (dom.insightCompanyInput) {
-    dom.insightCompanyInput.addEventListener("input", () => {
-      const comp = dom.insightCompanyInput.value.toLowerCase().trim();
-      const currUrl = (dom.insightUrlInput.value || "").toLowerCase().trim();
-      if (currUrl && !currUrl.includes(comp) && (currUrl.includes("stripe.com") || currUrl.includes("stealthrobotics.ai"))) {
-        dom.insightUrlInput.value = "";
-      }
-    });
-  }
-
-  // Inspect insights from matcher result card
-  if (dom.btnMatcherInspectInsights) {
-    dom.btnMatcherInspectInsights.addEventListener("click", () => {
-      const comp = dom.matcherCompany.value.trim() || (state.lastMatchResult && state.lastMatchResult.company) || "Target Company";
-      const role = dom.matcherRole.value.trim() || (state.lastMatchResult && state.lastMatchResult.role_title) || "";
-      const jd = dom.matcherJdText.value.trim() || "";
-
-      dom.insightCompanyInput.value = comp;
-      dom.insightRoleInput.value = role;
-      dom.insightAboutInput.value = jd;
-      dom.insightUrlInput.value = "";  // the job link is not the company website
-
-      switchTab("tab-insights");
-      fetchCompanyInsights();
-    });
-  }
-
-  // Run Insights Button
-  dom.btnRunInsights.addEventListener("click", () => {
-    fetchCompanyInsights();
-  });
-}
-
-async function fetchCompanyInsights() {
-  const company = (dom.insightCompanyInput.value || "").trim();
-  const url = (dom.insightUrlInput.value || "").trim();
-  const role = (dom.insightRoleInput.value || "").trim();
-  const about = (dom.insightAboutInput.value || "").trim();
-
-  if (!company) {
-    showToast("Please enter a company name to analyze", "warning");
-    dom.insightCompanyInput.focus();
-    return;
-  }
-
-  dom.insightEmptyState.classList.add("hidden");
-  dom.insightResultsView.classList.add("hidden");
-  dom.insightLoadingState.classList.remove("hidden");
-  dom.btnRunInsights.disabled = true;
-  dom.insightBtnLabel.textContent = "READING...";
-
-  try {
-    const payload = {
-      company: company,
-      company_url: url || null,
-      role_title: role || null,
-      about_text: about || null
-    };
-
-    const resp = await fetch("/insights/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-
-    if (!resp.ok) {
-      const err = await resp.json().catch(() => ({}));
-      throw new Error(err.detail || "Failed to generate company insights");
-    }
-
-    const data = await resp.json();
-    state.lastInsightsResult = data;
-    renderCompanyInsights(data);
-    showToast(`Read ${data.sources.join(" and ")}`, "success");
-  } catch (err) {
-    showToast(err.message, "error");
-    dom.insightLoadingState.classList.add("hidden");
-    dom.insightEmptyState.classList.remove("hidden");
-  } finally {
-    dom.btnRunInsights.disabled = false;
-    dom.insightBtnLabel.textContent = "GENERATE COMPANY INTELLIGENCE";
-  }
-}
-
-function renderCompanyInsights(data) {
-  dom.insightLoadingState.classList.add("hidden");
-  dom.insightEmptyState.classList.add("hidden");
-
-  const card = (title, body) => `
-    <div class="bg-surface-container border border-outline-variant p-5 tech-card space-y-3">
-      <h3 class="font-label-mono text-[11px] text-primary uppercase">// ${title}</h3>${body}
-    </div>`;
-  const quoted = (title, quote) => `
-    <div class="auth-check-row"><div class="auth-check-main">
-      <span class="auth-check-title">${escapeHtml(title)}</span>
-      <span class="auth-check-detail">"${escapeHtml(quote)}"</span>
-    </div></div>`;
-  const quotedCard = (title, items, empty) => card(title, items.join("") || `<p class="auth-check-detail">${empty}</p>`);
-  const list = (title, items) => items.length
-    ? `<div><h4 class="auth-check-title">${title}</h4><ul class="list-disc list-inside auth-check-detail space-y-1 mt-2">${items.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul></div>`
-    : "";
-  const prep = data.interview;
-  const prepLists = list("Revise", prep.focus_areas) + list("Ask them", prep.questions_to_ask) + list("Tips", prep.prep_tips);
-
-  dom.insightResultsView.innerHTML = `
-    <div>
-      <p class="text-[24px] font-display-lg text-primary font-bold">${escapeHtml(data.company)}</p>
-      <p class="auth-check-detail">Taken only from ${escapeHtml(data.sources.join(" and "))}. Companies describe themselves favourably, so check reviews too.</p>
-      ${data.warning ? `<p class="text-warning text-[12px] mt-2">${escapeHtml(data.warning)}</p>` : ""}
-    </div>
-    ${quotedCard("Facts", data.facts.map((f) => quoted(`${f.label}: ${f.value}`, f.quote)), "The text states no clear facts.")}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      ${quotedCard("Could suit you", data.positives.map((p) => quoted(p.point, p.quote)), "Nothing specific in the text.")}
-      ${quotedCard("Worth asking about", data.concerns.map((p) => quoted(p.point, p.quote)), "Nothing stands out in the text.")}
-    </div>
-    ${prepLists ? card("Interview prep: AI suggestions, not the company's real process", `<div class="grid grid-cols-1 md:grid-cols-3 gap-6">${prepLists}</div>`) : ""}`;
-  dom.insightResultsView.classList.remove("hidden");
-}
-
-// ============================================================================
 // Apply via Email (Outreach) Handlers & Rendering
 // ============================================================================
 const OUTREACH_RAYO_EXAMPLE = `🏢 Company: Rayo Innovations Pvt. Ltd.
@@ -2203,28 +1339,6 @@ function setupOutreachHandlers() {
   if (dom.btnOutreachGotoTracker) {
     dom.btnOutreachGotoTracker.addEventListener("click", () => {
       switchTab("tab-jobs");
-    });
-  }
-
-  // Matcher shortcut
-  if (dom.btnMatcherApplyEmail) {
-    dom.btnMatcherApplyEmail.addEventListener("click", () => {
-      const comp = dom.matcherCompany.value.trim() || (state.lastMatchResult && state.lastMatchResult.company) || "";
-      const role = dom.matcherRole.value.trim() || (state.lastMatchResult && state.lastMatchResult.role_title) || "";
-      const jd = dom.matcherJdText.value.trim() || "";
-      const url = dom.matcherJobUrl.value.trim() || "";
-
-      let formattedText = jd;
-      if (comp || role) {
-        formattedText = `🏢 Company: ${comp || 'Company'}\n💼 Open Positions:\n* ${role || 'Role'}\n\n${jd}`.trim();
-      }
-
-      dom.outreachJdText.value = formattedText;
-      dom.outreachUrlInput.value = url;
-
-      switchTab("tab-outreach");
-      showToast("Transferred matched JD to Apply via Email", "info");
-      parseOutreachJD();
     });
   }
 
@@ -2637,59 +1751,6 @@ async function loadResumes() {
   }
 }
 
-function renderMatchResults(res) {
-  dom.matcherLoadingState.classList.add("hidden");
-  dom.matcherEmptyState.classList.add("hidden");
-  dom.matcherResultsView.classList.remove("hidden");
-
-  // Score Number & Class
-  dom.matchScoreVal.innerHTML = `${res.match_score}<span class="text-[32px] text-primary/70">%</span>`;
-  if (dom.gaugeCircle) {
-    dom.gaugeCircle.className = "gauge-circle";
-    if (res.match_score >= 80) dom.gaugeCircle.classList.add("score-strong");
-    else if (res.match_score >= 65) dom.gaugeCircle.classList.add("score-good");
-    else if (res.match_score >= 50) dom.gaugeCircle.classList.add("score-moderate");
-    else dom.gaugeCircle.classList.add("score-low");
-  }
-
-  // Verdict Pill
-  dom.matchVerdictPill.textContent = res.verdict.toUpperCase();
-  dom.matchVerdictPill.className = "px-4 py-1.5 border border-secondary text-secondary font-label-mono text-[11px] uppercase tracking-widest glow-secondary bg-secondary/10";
-  if (res.match_score < 50) {
-    dom.matchVerdictPill.className = "px-4 py-1.5 border border-error text-error font-label-mono text-[11px] uppercase tracking-widest glow-error bg-error/10";
-  }
-
-  // Meta & Summary
-  dom.matchTargetRole.textContent = res.role_title || "Job Position";
-  dom.matchTargetCompany.textContent = res.company || "Target Company";
-  dom.matchSummaryText.textContent = res.summary;
-
-  // Strengths
-  dom.matchStrengthsList.innerHTML = (res.key_strengths || [])
-    .map(s => `<li>${escapeHtml(s)}</li>`)
-    .join("");
-
-  // Experience fit
-  dom.matchExperienceFit.innerHTML = `<strong>Experience Fit:</strong> ${escapeHtml(res.experience_fit || 'Matches criteria')}`;
-
-  // Matched Skills Tags
-  dom.skillsMatchedTags.innerHTML = (res.skills_matched || []).length > 0
-    ? res.skills_matched.map(s => `<span class="skill-tag skill-tag-matched">✓ ${escapeHtml(s)}</span>`).join("")
-    : '<span class="text-muted" style="font-size:12px;">No direct skill matches identified</span>';
-
-  // Missing Skills Tags
-  dom.skillsMissingTags.innerHTML = (res.missing_skills || []).length > 0
-    ? res.missing_skills.map(s => `<span class="skill-tag skill-tag-missing">✗ ${escapeHtml(s)}</span>`).join("")
-    : '<span class="text-muted" style="font-size:12px;">No critical skill gaps detected!</span>';
-
-  // Recommendations
-  dom.matchRecommendationsList.innerHTML = (res.recommendations || [])
-    .map(r => `<li>${escapeHtml(r)}</li>`)
-    .join("");
-
-  // Tailored Pitch
-  dom.matchPitchText.textContent = `"${res.tailored_pitch || 'I am excited to apply for this role...'}"`;
-}
 
 // ============================================================================
 // Job Application Tracker

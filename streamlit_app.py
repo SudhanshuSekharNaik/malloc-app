@@ -67,7 +67,7 @@ with st.sidebar:
                 st.session_state.api_url = custom_url
                 st.rerun()
 
-chat_tab, insights_tab, jobs_tab = st.tabs(["💬 Chat", "🏢 Company Insights", "📋 Job Tracker"])
+chat_tab, jobs_tab = st.tabs(["💬 Career agent", "📋 Job Tracker"])
 
 # ---------------------------------------------------------------- Chat tab
 with chat_tab:
@@ -93,12 +93,18 @@ with chat_tab:
                         "conversation_id": st.session_state.conversation_id,
                         "message": prompt,
                     },
-                    timeout=30,
+                    timeout=180,
                 )
                 resp.raise_for_status()
                 data = resp.json()
                 st.session_state.conversation_id = data["conversation_id"]
                 reply = data["reply"]
+                for step in data["steps"]:  # the agent's reply does not repeat long results
+                    if step["action"] == "draft_message" and step["ok"]:
+                        reply += f"\n\n---\n\n**{step['result']['subject']}**\n\n{step['result']['text']}"
+                    elif step["ok"]:
+                        with st.expander(step["action"].replace("_", " ").capitalize()):
+                            st.json(step["result"])
             except requests.exceptions.ConnectionError:
                 reply = "Can't reach the malloc() backend. Is `uvicorn app.main:app --reload` running?"
             except requests.exceptions.HTTPError as exc:
@@ -109,75 +115,6 @@ with chat_tab:
         st.session_state.messages.append({"role": "assistant", "content": reply})
 
 # ------------------------------------------------------------ Job Tracker tab
-# ---------------------------------------------------------------- Company Insights tab
-with insights_tab:
-    st.subheader("🏢 Company Insights Engine")
-    st.caption("Zero-Shot Size Classification (BART) + 62-Industry Tagging + Culture Sentiment Scoring (SST-2)")
-
-    c1, c2 = st.columns(2)
-    insight_comp = c1.text_input("Company Name", value="Stripe", key="st_insight_comp")
-    insight_role = c2.text_input("Target Role (Optional)", value="Staff Backend Engineer", key="st_insight_role")
-    insight_about = st.text_area("About / Company Description / Job Post Snippets", value="Stripe is a financial infrastructure platform for businesses. Founded in 2010 with over 7,000 employees globally.", rows=3, key="st_insight_about")
-
-    if st.button("Generate Company Intelligence", key="st_btn_run_insights", type="primary"):
-        with st.spinner("Synthesizing company intelligence via transformers pipelines..."):
-            try:
-                resp = st.session_state.http.post(
-                    f"{API_URL}/insights/analyze",
-                    json={
-                        "company": insight_comp,
-                        "role_title": insight_role or None,
-                        "about_text": insight_about or None,
-                    },
-                    timeout=30
-                )
-                if resp.status_code == 200:
-                    data = resp.json()
-                    st.success(f"Generated intelligence profile for **{data['company']}**")
-
-                    col_a, col_b = st.columns(2)
-                    with col_a:
-                        st.markdown("### 🏷️ Classification & Size")
-                        cls = data.get("classification", {})
-                        st.metric("Company Size", cls.get("label", "N/A"), f"Confidence: {int((cls.get('confidence', 0))*100)}%")
-                        if cls.get("industry"):
-                            st.info(f"**Industry:** {cls.get('industry')} ({int((cls.get('industry_confidence', 0))*100)}% conf)")
-                        if cls.get("disagreement_flag"):
-                            st.warning("⚠️ **Signal Disagreement:** Classifier prediction conflicts with numeric facts.")
-
-                        facts = cls.get("facts", {})
-                        st.write(f"- **Estimated Employees:** {facts.get('employee_count_estimate', 'unknown')}")
-                        st.write(f"- **Founded Year:** {facts.get('founded_year', 'unknown')}")
-
-                    with col_b:
-                        st.markdown("### 💬 Culture & Sentiment")
-                        cult = data.get("culture_synthesis", {})
-                        sent = cult.get("sentiment_breakdown", {})
-                        st.metric("Sentiment Score", f"{sent.get('positive_count', 0)} Pos / {sent.get('negative_count', 0)} Neg", f"{int((sent.get('positive_count', 0) / (sent.get('total', 1) or 1))*100)}% Positive")
-
-                        st.markdown("**Praised Aspects:**")
-                        for p in cult.get("praised_aspects", []):
-                            st.markdown(f"- {p}")
-                        st.markdown("**Criticized Aspects:**")
-                        for c in cult.get("criticized_aspects", []):
-                            st.markdown(f"- {c}")
-
-                    st.markdown("### 🎯 Interview Preparation Blueprint")
-                    inter = data.get("interview_insights", {})
-                    i1, i2 = st.columns(2)
-                    with i1:
-                        st.markdown("**Key Focus Areas:**")
-                        for f in inter.get("focus_areas", []):
-                            st.markdown(f"- `{f}`")
-                    with i2:
-                        st.markdown("**Preparation Tips:**")
-                        for t in inter.get("prep_tips", []):
-                            st.markdown(f"- {t}")
-                else:
-                    st.error(f"Error: {resp.text}")
-            except Exception as e:
-                st.error(f"Failed to connect: {e}")
-
 # ---------------------------------------------------------------- Job Tracker tab
 with jobs_tab:
 

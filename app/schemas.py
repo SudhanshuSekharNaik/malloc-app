@@ -4,16 +4,23 @@ from typing import Optional, Literal, Any, List, Dict
 from pydantic import BaseModel, Field
 
 
+class Step(BaseModel):
+    action: str
+    result: dict
+    ok: bool = True
+
+
 class ChatRequest(BaseModel):
     conversation_id: Optional[str] = Field(
         None, description="Existing conversation to continue. Omit to start a new one."
     )
-    message: str = Field(..., min_length=1, max_length=8000)
+    message: str = Field(..., min_length=1, max_length=20000)
 
 
 class ChatResponse(BaseModel):
     conversation_id: str
     reply: str
+    steps: list[Step] = []  # actions the agent ran, for the app to show
 
 
 class MessageOut(BaseModel):
@@ -115,42 +122,6 @@ class ResumeOut(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
-
-
-class SuggestEditsRequest(BaseModel):
-    resume_text: Optional[str] = None
-    job_description: str
-    company: Optional[str] = None
-    role_title: Optional[str] = None
-
-
-class ResumeEditSuggestionOut(BaseModel):
-    type: str  # "bullet_rewrite" | "missing_keyword" | "grammar_fix"
-    section: str
-    original: Optional[str] = None
-    suggested: str
-    reason: str
-    flagged_for_review: bool = False
-    warning_message: Optional[str] = None
-
-
-class SuggestEditsOut(BaseModel):
-    suggestions: list[ResumeEditSuggestionOut]
-    unavailable_layers: list[str] = []
-
-
-# ============================================================================
-# Company Insights Models
-# ============================================================================
-
-class CompanyInsightsRequest(BaseModel):
-    company: Optional[str] = None
-    company_name: Optional[str] = None
-    company_url: Optional[str] = None
-    url: Optional[str] = None
-    about_text: Optional[str] = None
-    role_title: Optional[str] = None
-    role_hint: Optional[str] = None
 
 
 class CompanyFact(BaseModel):

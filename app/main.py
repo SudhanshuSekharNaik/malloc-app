@@ -1,15 +1,15 @@
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Depends
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.config import settings
 from app.database import Base, engine
-from app.ownership import ensure_session, get_current_user
-from app.routers import chat, media, memories, jobs, matcher, ats, authenticity, insights, outreach, session, verdict
+from app.ownership import ensure_session
+from app.routers import chat, media, memories, jobs, matcher, ats, outreach, session
 
 logging.basicConfig(level=logging.INFO)
 
@@ -49,38 +49,10 @@ app.include_router(matcher.router)
 app.include_router(matcher.router, prefix="/api")
 app.include_router(ats.router)
 app.include_router(ats.router, prefix="/api")
-app.include_router(authenticity.router)
-app.include_router(authenticity.router, prefix="/api")
-app.include_router(insights.router)
-app.include_router(insights.router, prefix="/api")
 app.include_router(outreach.router)
 app.include_router(outreach.router, prefix="/api")
 app.include_router(session.router)
 app.include_router(session.router, prefix="/api")
-app.include_router(verdict.router)
-app.include_router(verdict.router, prefix="/api")
-
-# Aliases for authenticity checker
-@app.post("/api/jobs/authenticity-check", response_model=authenticity.AuthenticityReport, tags=["authenticity"])
-@app.post("/api/authenticity/check", response_model=authenticity.AuthenticityReport, tags=["authenticity"])
-def api_authenticity_check(payload: authenticity.AuthenticityCheckRequest):
-    return authenticity.check_authenticity(payload)
-
-# Alias for /api/resume/suggest-edits
-@app.post("/api/resume/suggest-edits", response_model=matcher.SuggestEditsOut, tags=["matcher"])
-def api_suggest_edits(
-    payload: matcher.SuggestEditsRequest, user=Depends(get_current_user), db=Depends(matcher.get_db)
-):
-    return matcher.suggest_resume_edits(payload, user, db)
-
-# Aliases for company insights
-@app.post("/api/company/insights", response_model=insights.CompanyInsightsOut, tags=["insights"])
-@app.post("/api/insights/company", response_model=insights.CompanyInsightsOut, tags=["insights"])
-def api_company_insights(payload: insights.CompanyInsightsRequest):
-    return insights.analyze_company(payload)
-
-
-
 
 @app.get("/")
 def root(request: Request):

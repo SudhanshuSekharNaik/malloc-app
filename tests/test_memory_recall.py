@@ -28,7 +28,7 @@ def reset_db():
 
 def say(client, message, extracted=IGNORE):
     """Sends a message in a new conversation and returns the system prompt the LLM got."""
-    with patch("app.routers.chat.call_llm", return_value="ok") as llm, \
+    with patch("app.services.agent.call_llm", return_value="ok") as llm, \
          patch("app.routers.chat.extract_memory", return_value=extracted):
         assert client.post("/chat", json={"message": message}).status_code == 200
     return llm.call_args.kwargs["system"]

@@ -2,13 +2,9 @@
 import json
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+import pytest
 
-from app.llm import LLMError
-from app.main import app
-from app.services.company_insights import check_url_company_alignment
-
-client = TestClient(app)
+from app.services.company_insights import NoCompanyTextError, check_url_company_alignment, get_company_insights
 
 ABOUT = (
     "Acme Robotics was founded in 2021 in Pune. We build warehouse robots used by 40 retailers. "
@@ -27,45 +23,28 @@ REPLY = {
 }
 
 
-def ask(path="/insights/analyze", reply=REPLY, **body):
-    with patch("app.services.company_insights.call_llm", return_value=json.dumps(reply)) as llm:
-        return client.post(path, json=body), llm
+def ask(company, about=None, reply=REPLY):
+    with patch("app.services.company_insights.call_llm", return_value=json.dumps(reply)):
+        return get_company_insights(company, about_text=about)
 
 
 def test_only_facts_found_in_the_text_are_shown():
-    resp, _ = ask(company="Acme Robotics", about_text=ABOUT)
-    data = resp.json()
-    assert [f["value"] for f in data["facts"]] == ["2021"]
-    assert [p["point"] for p in data["positives"]] == ["Ownership"]
-    assert [p["point"] for p in data["concerns"]] == ["Changing goals"]
-    assert data["sources"] == ["the text you pasted"]
+    found = ask("Acme Robotics", ABOUT)
+    assert [f.value for f in found.facts] == ["2021"]
+    assert [p.point for p in found.positives] == ["Ownership"]
+    assert [p.point for p in found.concerns] == ["Changing goals"]
+    assert found.sources == ["the text you pasted"]
 
 
 def test_company_without_any_text_gets_no_insights():
-    resp, llm = ask(company="Unknown Company")
-    assert resp.status_code == 422
-    llm.assert_not_called()
+    with pytest.raises(NoCompanyTextError):
+        ask("Unknown Company")
 
 
 def test_domain_typed_as_the_name_is_read_as_the_website():
     with patch("app.services.company_insights.fetch_company_web_data", return_value=(ABOUT, [], None)) as fetch:
-        resp, _ = ask(company="acme.ai")
+        assert ask("acme.ai").sources == ["acme.ai"]
     fetch.assert_called_once_with("acme.ai", "acme.ai")
-    assert resp.json()["sources"] == ["acme.ai"]
-
-
-def test_alias_endpoint_works():
-    resp, _ = ask("/api/company/insights", company="Acme", about_text=ABOUT)
-    assert resp.status_code == 200
-
-
-def test_ai_failure_is_reported():
-    with patch("app.services.company_insights.call_llm", side_effect=LLMError("down")):
-        assert client.post("/insights/analyze", json={"company": "Acme", "about_text": ABOUT}).status_code == 502
-
-
-def test_empty_company_raises_400():
-    assert client.post("/insights/analyze", json={"company": ""}).status_code == 400
 
 
 def test_url_alignment_and_mismatch_detection():

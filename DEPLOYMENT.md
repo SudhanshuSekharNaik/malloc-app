@@ -26,6 +26,7 @@ Interactive API Documentation is available at **`http://localhost:8000/docs`**.
 | `GROQ_API_KEY` | *(Required if groq)* | Get free key at [console.groq.com/keys](https://console.groq.com/keys) |
 | `GROQ_MODEL` | `groq/compound-mini` | Groq LLM model name |
 | `ANTHROPIC_API_KEY` | *(Optional)* | Anthropic API key |
+| `AGENT_MODEL` | `openai/gpt-oss-120b` | Model that runs the career agent |
 | `DATABASE_URL` | `sqlite:///./memora.db` | Use a hosted Postgres URL in production |
 | `SEMANTIC_MEMORY` | `true` | Set `false` on small servers |
 | `TOKEN_ENCRYPTION_KEY` | *(Optional)* | Needed for Gmail sending, see `.env.example` |
@@ -101,7 +102,7 @@ This gives you an instant, secure public `https://*.trycloudflare.com` URL.
 ## 🎯 Architecture Summary
 
 - **`GET /`**: Serves the modern glassmorphic web application (Chat, Voice, Memory Vault, Job Tracker).
-- **`POST /chat`**: AI Assistant turn with automatic background memory extraction.
+- **`POST /chat`**: One turn with the career agent, with memory extraction.
 - **`GET /memories`**: Retrieves active extracted user memories.
 - **`POST /media/transcribe`**: Transcribes audio recordings using faster-whisper.
 - **`POST /media/caption`**: Captions uploaded images using Salesforce BLIP.

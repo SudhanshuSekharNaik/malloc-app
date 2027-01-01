@@ -7,8 +7,16 @@ os.environ["TOKEN_ENCRYPTION_KEY"] = "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MD
 
 import pytest
 
+from app.config import settings
 from app.models import User
 from app.ownership import SESSION_COOKIE, external_id_for
+
+# A developer's .env may hold real keys. Tests must not use them or spend their quota.
+settings.groq_api_key = settings.anthropic_api_key = ""
+settings.llm_provider = "groq"
+settings.agent_model = "openai/gpt-oss-120b"
+settings.semantic_memory = True
+os.environ.pop("GROQ_API_KEY", None)
 
 
 @pytest.fixture

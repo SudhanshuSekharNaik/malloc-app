@@ -23,7 +23,7 @@ def alice():
     """A visitor with a conversation, a memory, a resume and a job."""
     client = TestClient(app)
     fact = MemoryExtraction(action="STORE", memory_type="semantic", content="Alice fact")
-    with patch("app.routers.chat.call_llm", return_value="ok"), \
+    with patch("app.services.agent.call_llm", return_value="ok"), \
          patch("app.routers.chat.extract_memory", return_value=fact):
         client.conversation_id = client.post("/chat", json={"message": "hi"}).json()["conversation_id"]
     client.resume_id = client.post("/matcher/save-resume", json={"resume_text": "Alice resume"}).json()["id"]

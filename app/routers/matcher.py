@@ -1,59 +1,25 @@
-"""
-Resume vs. Job Description Matcher Router.
-
-Provides endpoints for:
-- Fetching & extracting job postings from URLs (LinkedIn, Greenhouse, Lever, etc.)
-- Uploading & parsing resume files (PDF, TXT)
-- Master resume persistence per user
-- AI Comparative scoring & analysis
-"""
+"""Upload, save, list and delete the user's resumes."""
 import logging
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User, UserResume, JobMatch
+from app.models import User, UserResume
 from app.ownership import get_current_user, get_owned, get_primary_resume
-from app.services.scraper import fetch_job_from_url, ScrapedJob
+from app.schemas import ResumeOut
 from app.services.resume_parser import extract_resume_text, ResumeParseError
-from app.services.job_matcher import analyze_resume_vs_job, MatchAnalysisResult, MatcherError, NotAJobError
 
 logger = logging.getLogger("memora.matcher.router")
 router = APIRouter(prefix="/matcher", tags=["matcher"])
 
-
-class FetchJobRequest(BaseModel):
-    url: str
-
-
-class AnalyzeRequest(BaseModel):
-    resume_text: Optional[str] = None
-    job_description: str
-    job_url: Optional[str] = None
-    company: Optional[str] = None
-    role_title: Optional[str] = None
-
-
-from app.schemas import ResumeCreate, ResumeOut
 
 class SaveResumeRequest(BaseModel):
     title: str = "Master Resume"
     resume_text: str
     file_name: Optional[str] = "manual_entry.txt"
     is_primary: bool = False
-
-
-@router.post("/fetch-job", response_model=ScrapedJob)
-def fetch_job(payload: FetchJobRequest):
-    """
-    Fetches job details from a given URL.
-    """
-    url = payload.url.strip()
-    if not url:
-        raise HTTPException(status_code=400, detail="URL cannot be empty")
-    return fetch_job_from_url(url)
 
 
 @router.get("/resumes", response_model=list[ResumeOut])
@@ -167,81 +133,4 @@ def get_user_resume(user: User = Depends(get_current_user), db: Session = Depend
         "updated_at": user_resume.updated_at
     }
 
-
-@router.post("/analyze", response_model=MatchAnalysisResult)
-def analyze_match(payload: AnalyzeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """
-    Compares candidate resume against job description and generates a match score + actionable breakdown.
-    """
-    resume_text = payload.resume_text
-    if not resume_text or not resume_text.strip():
-        user_resume = get_primary_resume(db, user)
-        if not user_resume or not user_resume.resume_text.strip():
-            raise HTTPException(
-                status_code=400,
-                detail="No resume provided and no saved resume found. Please upload or paste your resume."
-            )
-        resume_text = user_resume.resume_text
-
-    try:
-        result = analyze_resume_vs_job(
-            resume_text=resume_text,
-            job_description=payload.job_description,
-            company_hint=payload.company,
-            role_hint=payload.role_title
-        )
-    except NotAJobError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except MatcherError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-    # Persist match record
-    match_record = JobMatch(
-        user_id=user.id,
-        job_url=payload.job_url,
-        company=result.company or payload.company,
-        role_title=result.role_title or payload.role_title,
-        job_description=payload.job_description[:4000],
-        match_score=float(result.match_score),
-        verdict=result.verdict,
-        analysis_json=result.model_dump_json()
-    )
-    db.add(match_record)
-    db.commit()
-
-    return result
-
-
-from app.schemas import SuggestEditsRequest, SuggestEditsOut
-from app.services.resume_editor import generate_resume_edits
-
-@router.post("/suggest-edits", response_model=SuggestEditsOut)
-def suggest_resume_edits(payload: SuggestEditsRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """
-    Generates actionable, opt-in resume edits (bullet rewrites, evidenced keyword surfacing, grammar polish)
-    with strict programmatic fabrication validation.
-    """
-    resume_text = payload.resume_text
-    if not resume_text or not resume_text.strip():
-        user_resume = get_primary_resume(db, user)
-        if not user_resume or not user_resume.resume_text.strip():
-            raise HTTPException(
-                status_code=400,
-                detail="No resume provided and no saved resume found. Please upload or paste your resume."
-            )
-        resume_text = user_resume.resume_text
-
-    try:
-        result = generate_resume_edits(
-            resume_text=resume_text,
-            job_description=payload.job_description,
-            company_hint=payload.company,
-            role_hint=payload.role_title
-        )
-        return result
-    except NotAJobError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.error("Error generating resume edits: %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
 

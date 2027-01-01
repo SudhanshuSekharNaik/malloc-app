@@ -57,6 +57,18 @@ def _segments(url) -> Optional[list[str]]:
     return None
 
 
+def resolve_board(url: str) -> Optional[tuple[str, str]]:
+    """Reads the job board and company from any Greenhouse, Lever or Ashby link."""
+    parsed = urlparse(url.strip() if "//" in url else f"https://{url.strip()}")
+    parts = _segments(parsed)
+    host = (parsed.hostname or "").lower()
+    if not parts:
+        return None
+    if re.fullmatch(r"(?:job-)?boards(?:\.eu)?\.greenhouse\.io", host):
+        return "greenhouse", parts[0]
+    return {"jobs.lever.co": ("lever", parts[0]), "jobs.ashbyhq.com": ("ashby", parts[0])}.get(host)
+
+
 def resolve_board_api(url: str) -> Optional[dict]:
     """Maps a posting URL to a fixed-host public API URL, or None if unsupported."""
     parsed = urlparse(url)

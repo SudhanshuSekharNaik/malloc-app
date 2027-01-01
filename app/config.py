@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     groq_api_key: str = ""
     groq_model: str = "groq/compound-mini"
+    agent_model: str = "openai/gpt-oss-120b"  # compound models cannot follow an app's own actions
 
     # Use a hosted Postgres URL in production: free hosts wipe local SQLite files.
     database_url: str = "sqlite:///./memora.db"

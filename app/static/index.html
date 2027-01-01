@@ -50,7 +50,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="/static/style.css?v=2.9.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=3.0.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
 </head>
 
@@ -71,7 +71,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="font-display-lg text-primary uppercase tracking-tight text-[20px] leading-none text-glow-primary">MALLOC()</h1>
-            <span class="cyber-badge text-[9px] px-1.5 py-0.5">v2.4</span>
+            <span class="cyber-badge text-[9px] px-1.5 py-0.5">v3.0</span>
           </div>
           <p class="font-label-mono text-secondary text-glow-secondary mt-1.5 text-[9.5px] uppercase tracking-widest">CAREER_INTELLIGENCE</p>
         </div>
@@ -89,7 +89,7 @@
       <div class="py-2 flex flex-col overflow-y-auto no-scrollbar flex-1 nav-menu">
         <button class="nav-item active w-full text-left" data-tab="tab-chat">
           <span class="material-symbols-outlined">smart_toy</span>
-          <span class="flex-1">AI_ASSISTANT</span>
+          <span class="flex-1">CAREER_AGENT</span>
         </button>
 
         <button class="nav-item w-full text-left" data-tab="tab-memory">
@@ -98,33 +98,14 @@
           <span class="cyber-badge" id="memory-count-badge">0</span>
         </button>
 
-        <button class="nav-item w-full text-left" data-tab="tab-verdict">
-          <span class="material-symbols-outlined">rule</span>
-          <span class="flex-1">APPLY_OR_SKIP</span>
-          <span class="cyber-badge cyber-badge-cyan">NEW</span>
-        </button>
-
         <button class="nav-item w-full text-left" data-tab="tab-matcher">
           <span class="material-symbols-outlined">description</span>
-          <span class="flex-1">RESUME_MATCHER</span>
-          <span class="cyber-badge cyber-badge-cyan">AI</span>
+          <span class="flex-1">RESUME</span>
         </button>
 
         <button class="nav-item w-full text-left" data-tab="tab-ats">
           <span class="material-symbols-outlined">verified_user</span>
           <span class="flex-1">ATS_CHECKER</span>
-          <span class="cyber-badge cyber-badge-magenta">AI</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-authenticity">
-          <span class="material-symbols-outlined">security</span>
-          <span class="flex-1">AUTHENTICITY</span>
-          <span class="cyber-badge cyber-badge-cyan">AI</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-insights">
-          <span class="material-symbols-outlined">domain</span>
-          <span class="flex-1">COMPANY_INSIGHTS</span>
           <span class="cyber-badge cyber-badge-magenta">AI</span>
         </button>
 
@@ -269,7 +250,7 @@
                         <span class="font-label-mono text-[10px] text-on-surface-variant">ONLINE</span>
                       </div>
                       <div class="border border-outline-variant bg-surface-container p-4 tech-card font-body-md text-[13.5px] text-on-surface leading-relaxed">
-                        Hi! Talk with me, record voice messages, or upload image attachments. Any key skills, background facts, or preferences you mention are automatically remembered in your Long-Term Memory Vault.
+                        Paste a job link and I'll tell you whether to apply. I can also find openings, tailor your resume, draft messages and track applications. Add your resume in the RESUME tab first.
                       </div>
                     </div>
                   </div>
@@ -277,9 +258,9 @@
 
                 <!-- Quick Action Chips -->
                 <div class="quick-suggestions flex flex-wrap gap-2 pt-2" id="chat-suggestion-chips">
-                  <button class="suggestion-chip" onclick="useSuggestion('I am a Senior Backend Engineer specializing in Python, FastAPI, and distributed systems.')">💼 Set career profile</button>
-                  <button class="suggestion-chip" onclick="useSuggestion('My favorite language is Rust and I love building low-latency microservices.')">🦀 Set preferences</button>
-                  <button class="suggestion-chip" onclick="useSuggestion('What do you know about me so far from my stored memories?')">🔍 Test memory retrieval</button>
+                  <button class="suggestion-chip" onclick="useSuggestion('Find AI engineer jobs for me')">🔎 Find jobs</button>
+                  <button class="suggestion-chip" onclick="useSuggestion('Should I apply to this job? ')">🚦 Check a job</button>
+                  <button class="suggestion-chip" onclick="useSuggestion('Which follow-ups are due?')">⏰ Follow-ups due</button>
                 </div>
               </div>
 
@@ -364,14 +345,20 @@
               <div>
                 <h4 class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-wider mb-2.5">// QUICK_COMMANDS</h4>
                 <div class="flex flex-col gap-2">
-                  <button onclick="useSuggestion('Based on my background, what career paths or roles best suit me?')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /suggest_roles
+                  <button onclick="useSuggestion('Find new openings that fit me')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /find_jobs
                   </button>
-                  <button onclick="useSuggestion('Help me draft a compelling intro pitch highlighting my core technical skills.')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /draft_pitch
+                  <button onclick="useSuggestion('Should I apply to this job? ')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /check_job
                   </button>
-                  <button onclick="useSuggestion('Conduct a mock technical interview for a Senior Backend Engineer role.')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /mock_interview
+                  <button onclick="useSuggestion('Watch these companies for openings: ')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /watch_company
+                  </button>
+                  <button onclick="useSuggestion('Which follow-ups are due?')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /follow_ups
+                  </button>
+                  <button onclick="useSuggestion('What do you remember about me?')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /my_memory
                   </button>
                 </div>
               </div>
@@ -420,45 +407,20 @@
         <!-- ================================================================== -->
         <!-- Tab 3: Resume vs Job Matcher -->
         <!-- ================================================================== -->
-        <section id="tab-verdict" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <div class="border-b border-outline-variant/30 pb-4">
-              <h2 class="font-headline-lg text-headline-lg text-on-surface">APPLY_OR_SKIP</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// IS IT STILL OPEN, AND IS IT WORTH YOUR EVENING?</p>
-            </div>
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <form id="verdict-form" class="lg:col-span-5 bg-surface-container border border-outline-variant p-5 tech-card space-y-4 self-start">
-                <div>
-                  <label for="verdict-url" class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job link</label>
-                  <input type="url" id="verdict-url" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://jobs.lever.co/..."/>
-                </div>
-                <div>
-                  <label for="verdict-text" class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job description (needed if the link can't be read)</label>
-                  <textarea id="verdict-text" rows="9" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface"></textarea>
-                </div>
-                <button type="submit" id="verdict-run" class="w-full py-3 bg-primary/10 border border-primary text-primary font-label-mono text-[12px] uppercase hover:bg-primary/20 transition-all glow-primary">SHOULD I APPLY?</button>
-                <p class="font-label-mono text-[11px] text-on-surface-variant">Uses your primary resume and the preferences in your memory vault.</p>
-              </form>
-              <div id="verdict-result" class="lg:col-span-7 space-y-5" aria-live="polite">
-                <div class="bg-surface-container border border-outline-variant p-8 tech-card text-center font-label-mono text-[12px] text-on-surface-variant">Paste a job to get an answer with the evidence behind it.</div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section id="tab-matcher" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
           <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
             <div class="border-b border-outline-variant/30 pb-4">
-              <h2 class="font-headline-lg text-headline-lg text-on-surface">RESUME_MATCHER_SYS</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// DEEP COMPARATIVE TECHNICAL FIT & OUTREACH COMPOSITION</p>
+              <h2 class="font-headline-lg text-headline-lg text-on-surface">RESUME</h2>
+              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// THE AGENT USES YOUR FIRST SAVED RESUME TO JUDGE JOBS AND WRITE DRAFTS</p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
               
               <!-- Left Column: Inputs -->
-              <div class="lg:col-span-6 space-y-5">
+              <div class="lg:col-span-12 space-y-5">
                 <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                  <h3 class="font-label-mono text-label-mono text-primary uppercase mb-4">// 1. RESUME PROFILE SOURCE</h3>
+                  <h3 class="font-label-mono text-label-mono text-primary uppercase mb-4">// SAVED RESUMES</h3>
                   
                   <div class="space-y-4">
                     <div>
@@ -484,7 +446,7 @@
 
                     <div>
                       <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Resume Raw Text</label>
-                      <textarea id="matcher-resume-text" rows="6" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Resume text extracted automatically or paste here..."></textarea>
+                      <textarea id="matcher-resume-text" rows="16" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Resume text extracted automatically or paste here..."></textarea>
                     </div>
 
                     <button type="button" id="btn-save-resume" class="px-4 py-1.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] uppercase hover:bg-secondary/20 transition-all">
@@ -493,174 +455,7 @@
                   </div>
                 </div>
 
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                  <h3 class="font-label-mono text-label-mono text-secondary uppercase mb-4">// 2. TARGET JOB SPECIFICATION</h3>
-                  
-                  <div class="space-y-4">
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job URL (LinkedIn, Greenhouse, Lever)</label>
-                      <div class="flex gap-2">
-                        <input type="url" id="matcher-job-url" class="flex-1 p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://..."/>
-                        <button type="button" id="btn-fetch-job" class="px-4 py-2 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] uppercase hover:bg-secondary/20 transition-all">
-                          <span id="fetch-btn-text">⚡ FETCH</span>
-                        </button>
-                        <button type="button" id="btn-matcher-check-auth" class="px-3 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] uppercase hover:bg-primary/20 transition-all flex items-center gap-1" title="Check Authenticity">
-                          <span class="material-symbols-outlined text-[15px]">security</span>
-                          <span>AUDIT</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div id="matcher-bot-warning" class="hidden p-3 text-[11px] font-label-mono border border-warning/40 bg-warning/10 text-warning">
-                      ⚠️ Authentication required. Please paste the job description below.
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                      <div>
-                        <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Company</label>
-                        <input type="text" id="matcher-company" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Acme Corp"/>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Role Title</label>
-                        <input type="text" id="matcher-role" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Staff AI Engineer"/>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job Description Text</label>
-                      <textarea id="matcher-jd-text" rows="6" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Paste full job description requirements here..."></textarea>
-                    </div>
-
-                    <div class="flex gap-2">
-                      <button type="button" id="btn-run-match" class="flex-1 py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-2">
-                        <span class="material-symbols-outlined">bolt</span>
-                        <span>MATCH & SCORE RESUME</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 3. Suggested Resume Edits Section (Directly below 2. Target Job Specification) -->
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-secondary" id="matcher-suggested-edits-panel">
-                  <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3 mb-4">
-                    <div>
-                      <h3 class="font-label-mono text-label-mono text-secondary uppercase">// 3. SUGGESTED RESUME EDITS</h3>
-                      <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5">// AI-SUGGESTED REWRITES &amp; KEYWORD GAPS — OPT-IN &amp; REVIEW BEFORE USE</p>
-                    </div>
-                    <button type="button" id="btn-generate-edits" class="px-3 py-1.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] uppercase hover:bg-secondary/20 transition-all flex items-center gap-1">
-                      <span class="material-symbols-outlined text-[15px]">auto_fix_high</span>
-                      <span id="btn-generate-edits-text">GENERATE EDITS</span>
-                    </button>
-                  </div>
-
-                  <!-- Loading State for Edits -->
-                  <div id="edits-loading-state" class="hidden p-6 text-center space-y-3">
-                    <div class="spinner"></div>
-                    <p class="font-label-mono text-[11.5px] text-secondary">Analyzing skill gaps &amp; synthesizing targeted bullet rewrites...</p>
-                    <p class="font-label-mono text-[10px] text-on-surface-variant">Running Layer 1 Gap Analysis + Layer 2 Optimizer + Layer 3 Guardrail Validation</p>
-                  </div>
-
-                  <!-- Empty Initial State for Edits -->
-                  <div id="edits-empty-state" class="p-5 border border-dashed border-outline-variant/50 text-center space-y-2 bg-surface-container-low">
-                    <span class="material-symbols-outlined text-secondary text-[24px]">edit_note</span>
-                    <p class="font-label-mono text-[11.5px] text-on-surface-variant">
-                      Click "Generate Edits" or "Match &amp; Score Resume" to receive concrete diff rewrites and keyword placement suggestions.
-                    </p>
-                  </div>
-
-                  <!-- Edits List Container -->
-                  <div id="edits-list-container" class="space-y-4 hidden"></div>
-                </div>
-
               </div>
-
-              <!-- Right Column: Results -->
-              <div class="lg:col-span-6 space-y-5">
-                <!-- Empty State -->
-                <div id="matcher-empty-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-primary flex flex-col items-center justify-center text-center gap-4 min-h-[350px]">
-                  <span class="font-label-mono text-[11px] text-on-surface-variant uppercase tracking-widest">// READY_FOR_ANALYSIS</span>
-                  <div class="w-16 h-16 bg-background border border-primary/40 flex items-center justify-center glow-primary rounded-sm">
-                    <span class="material-symbols-outlined text-[36px] text-primary text-glow-primary">compare_arrows</span>
-                  </div>
-                  <p class="font-body-md text-[13px] text-on-surface-variant max-w-sm">
-                    Select a resume and provide a target job description to generate fit scoring, matched keywords, and tailored outreach pitches.
-                  </p>
-                </div>
-
-                <!-- Loading State -->
-                <div id="matcher-loading-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-secondary flex flex-col items-center justify-center text-center gap-4 min-h-[350px] hidden">
-                  <div class="spinner"></div>
-                  <h4 class="font-headline-lg text-[18px] text-secondary">ANALYZING_FIT_MATRIX...</h4>
-                  <p class="font-label-mono text-[11px] text-on-surface-variant">Synthesizing competencies against job requirements...</p>
-                </div>
-
-                <!-- Results View -->
-                <div id="matcher-results-view" class="space-y-5 hidden">
-                  <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-primary flex flex-col items-center justify-center text-center gap-3 relative overflow-hidden">
-                    <span class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-widest">// OVERALL_FIT_INDEX</span>
-                    <div class="font-display-lg text-[64px] leading-none text-primary text-glow-primary" id="match-score-val">
-                      --<span class="text-[32px] text-primary/70">%</span>
-                    </div>
-                    <div class="px-4 py-1.5 border border-secondary text-secondary font-label-mono text-[11px] uppercase tracking-widest glow-secondary bg-secondary/10" id="match-verdict-pill">
-                      ANALYSIS_READY
-                    </div>
-                    <h3 class="font-headline-lg text-[18px] text-on-surface mt-2" id="match-target-role">--</h3>
-                    <p class="font-label-mono text-[12px] text-on-surface-variant" id="match-target-company">--</p>
-                    <p class="font-body-md text-[12.5px] text-on-surface-variant max-w-md mt-1" id="match-summary-text"></p>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-3">// STRENGTHS_&_SENIORITY_FIT</h4>
-                    <ul class="space-y-2 font-label-mono text-[12px] text-on-surface-variant" id="match-strengths-list"></ul>
-                    <div class="mt-3 p-3 bg-surface-container-low border-l-2 border-secondary font-label-mono text-[11.5px] text-secondary" id="match-experience-fit"></div>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-4">// SKILL_EXTRACTION_ANALYSIS</h4>
-                    <div class="space-y-4">
-                      <div>
-                        <span class="font-label-mono text-[11px] text-secondary uppercase block mb-2">✓ Matched Keywords</span>
-                        <div class="flex flex-wrap gap-2" id="skills-matched-tags"></div>
-                      </div>
-                      <div>
-                        <span class="font-label-mono text-[11px] text-error uppercase block mb-2">✗ Critical Gap / Missing Keywords</span>
-                        <div class="flex flex-wrap gap-2" id="skills-missing-tags"></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-3">// TAILORING_RECOMMENDATIONS</h4>
-                    <ul class="space-y-2 font-label-mono text-[12px] text-on-surface-variant" id="match-recommendations-list"></ul>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-secondary">
-                    <div class="flex justify-between items-center mb-3">
-                      <h4 class="font-label-mono text-[11px] text-secondary uppercase">// TAILORED_OUTREACH_PITCH</h4>
-                      <button id="btn-copy-pitch" class="px-3 py-1 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[10px] uppercase hover:bg-secondary/20">
-                        📋 COPY_PITCH
-                      </button>
-                    </div>
-                    <div class="p-3 bg-surface-container-low font-body-md text-[13px] text-on-surface italic leading-relaxed" id="match-pitch-text"></div>
-                  </div>
-
-                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <button type="button" id="btn-add-matched-to-tracker" class="w-full py-3 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all glow-secondary flex items-center justify-center gap-1.5">
-                      <span class="material-symbols-outlined text-[17px]">add_task</span>
-                      <span>LOG TO TRACKER</span>
-                    </button>
-                    <button type="button" id="btn-matcher-inspect-insights" class="w-full py-3 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-1.5">
-                      <span class="material-symbols-outlined text-[17px]">domain</span>
-                      <span>INSIGHTS</span>
-                    </button>
-                    <button type="button" id="btn-matcher-apply-email" class="w-full py-3 bg-accent/10 border border-accent text-accent font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-accent/20 transition-all glow-accent flex items-center justify-center gap-1.5">
-                      <span class="material-symbols-outlined text-[17px]">send</span>
-                      <span>APPLY VIA EMAIL</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
             </div>
           </div>
         </section>
@@ -765,202 +560,10 @@
         <!-- ================================================================== -->
         <!-- Tab 5: Job Post Authenticity Checker -->
         <!-- ================================================================== -->
-        <section id="tab-authenticity" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <div class="border-b border-outline-variant/30 pb-4">
-              <h2 class="font-headline-lg text-headline-lg text-on-surface">JOB_AUTHENTICITY_AUDIT</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// RULE CHECKS + AI REVIEW AGAINST KNOWN SCAM PATTERNS</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div class="lg:col-span-5 space-y-5">
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                  <h3 class="font-label-mono text-label-mono text-primary uppercase mb-4">// 1. JOB POSTING SPECIFICATION</h3>
-                  
-                  <div class="space-y-4">
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job URL</label>
-                      <div class="flex gap-2">
-                        <input type="url" id="auth-job-url" class="flex-1 p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://..."/>
-                        <button type="button" id="btn-auth-fetch-job" class="px-4 py-2 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] uppercase hover:bg-secondary/20 transition-all">
-                          <span id="auth-fetch-btn-text">⚡ FETCH</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div id="auth-bot-warning" class="hidden p-3 text-[11px] font-label-mono border border-warning/40 bg-warning/10 text-warning">
-                      ⚠️ Could not auto-fetch page. Please paste description text below.
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                      <div>
-                        <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Company (Optional)</label>
-                        <input type="text" id="auth-company-input" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Acme Tech"/>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Role Title (Optional)</label>
-                        <input type="text" id="auth-role-input" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Senior Software Engineer"/>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job Description Raw Text</label>
-                      <textarea id="auth-job-text" rows="8" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Paste full job description text or fetch via URL above..."></textarea>
-                    </div>
-
-                    <button type="button" id="btn-run-authenticity" class="w-full py-3 bg-primary/10 border border-primary text-primary font-label-mono text-[12px] uppercase hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-2">
-                      <span class="material-symbols-outlined text-[18px]">security</span>
-                      <span id="auth-btn-label">RUN AUTHENTICITY AUDIT</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                  <h3 class="font-label-mono text-label-mono text-secondary uppercase mb-3">// PRESET TEST SCENARIOS</h3>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button type="button" id="btn-auth-preset-safe" class="p-2.5 bg-surface-container-low border border-outline-variant hover:border-secondary font-label-mono text-[11px] text-left text-on-surface-variant hover:text-secondary transition-all">
-                      <span class="text-secondary font-bold block mb-1">✓ Legitimate Tech Role</span>
-                      <span class="text-[10px] opacity-75">Corporate software engineering posting</span>
-                    </button>
-                    <button type="button" id="btn-auth-preset-scam" class="p-2.5 bg-surface-container-low border border-outline-variant hover:border-error font-label-mono text-[11px] text-left text-on-surface-variant hover:text-error transition-all">
-                      <span class="text-error font-bold block mb-1">✗ Known Scam Pattern</span>
-                      <span class="text-[10px] opacity-75">Telegram screening + equipment check</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="lg:col-span-7 space-y-5">
-                <div id="auth-empty-state" class="bg-surface-container border border-outline-variant p-8 tech-card flex flex-col items-center justify-center text-center gap-4 min-h-[420px]">
-                  <div class="w-16 h-16 border border-secondary/40 bg-secondary/10 flex items-center justify-center shadow-[0_0_15px_rgba(125,244,255,0.2)]">
-                    <span class="material-symbols-outlined text-secondary text-[36px]">verified_user</span>
-                  </div>
-                  <h3 class="font-headline-lg text-[20px] text-on-surface">AWAITING_JOB_POSTING_INPUT</h3>
-                  <p class="font-label-mono text-[12px] text-on-surface-variant max-w-md">
-                    Input a job posting URL or paste the raw description text to check it for scam warning signs.
-                  </p>
-                </div>
-
-                <div id="auth-loading-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-secondary flex flex-col items-center justify-center text-center gap-4 min-h-[420px] hidden">
-                  <div class="spinner"></div>
-                  <h4 class="font-headline-lg text-[18px] text-secondary" id="auth-loading-title">AUDITING_POSTING_LEGITIMACY...</h4>
-                  <p class="font-label-mono text-[11px] text-on-surface-variant" id="auth-loading-subtitle">
-                    Running rule checks and the AI review...
-                  </p>
-                </div>
-
-                <div id="auth-results-view" class="space-y-5 hidden">
-                  <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-primary flex flex-col items-center justify-center text-center gap-3" id="auth-risk-hero">
-                    <span class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-widest">// OVERALL_AUTHENTICITY_ASSESSMENT</span>
-                    
-                    <div class="px-5 py-2 border font-label-mono text-[13px] font-bold uppercase tracking-widest" id="auth-risk-pill">
-                      AWAITING_INPUT
-                    </div>
-
-                    <div class="font-display-lg text-[44px] leading-none text-primary mt-1" id="auth-risk-score">
-                      --<span class="text-[20px] text-on-surface-variant font-label-mono ml-1">/ 100 RISK INDEX</span>
-                    </div>
-
-                    <p class="font-body-md text-[13px] text-on-surface max-w-xl text-center mt-1" id="auth-risk-summary"></p>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <div class="flex justify-between items-center mb-3">
-                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// RULE CHECKS</h4>
-                      <span class="font-label-mono text-[11px] text-on-surface-variant" id="auth-l1-counts">6 checks evaluated</span>
-                    </div>
-                    <div class="space-y-2.5" id="auth-layer1-list"></div>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <div class="flex justify-between items-center mb-3">
-                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// SCAM CLASSIFIER MODEL</h4>
-                      <span class="cyber-badge cyber-badge-cyan">BERT-BASE</span>
-                    </div>
-                    <div class="space-y-3" id="auth-layer2-content"></div>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <div class="flex justify-between items-center mb-3">
-                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// AI REVIEW</h4>
-                      <span class="cyber-badge cyber-badge-magenta">LLM</span>
-                    </div>
-                    <div class="space-y-3" id="auth-layer3-content"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <!-- ================================================================== -->
         <!-- Tab 5: Company Insights -->
         <!-- ================================================================== -->
-        <section id="tab-insights" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <div class="border-b border-outline-variant/30 pb-4">
-              <h2 class="font-headline-lg text-headline-lg text-on-surface">COMPANY_INSIGHTS_SYS</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// FACTS FROM THE COMPANY'S OWN TEXT, WITH THE QUOTE BEHIND EACH ONE</p>
-            </div>
-
-            <!-- Preset & Search Bar -->
-            <div class="bg-surface-container border border-outline-variant p-5 tech-card space-y-4">
-              <div class="flex items-center justify-between flex-wrap gap-2">
-                <h3 class="font-label-mono text-[12px] text-primary uppercase tracking-wider">// TARGET ENTITY PROFILING</h3>
-                <div class="flex gap-2 flex-wrap">
-                  <span class="font-label-mono text-[11px] text-on-surface-variant self-center">EXAMPLES:</span>
-                  <button type="button" class="preset-btn" id="btn-insight-preset-stripe">⚡ STRIPE</button>
-                  <button type="button" class="preset-btn" id="btn-insight-preset-startup">🚀 ROBOTICS STARTUP</button>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div class="md:col-span-4">
-                  <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Company Name</label>
-                  <input type="text" id="insight-company-input" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Stripe, OpenAI, Acme Corp"/>
-                </div>
-                <div class="md:col-span-4">
-                  <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Company Website</label>
-                  <input type="url" id="insight-url-input" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://stripe.com"/>
-                </div>
-                <div class="md:col-span-4">
-                  <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Target Role Title (Optional)</label>
-                  <input type="text" id="insight-role-input" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Senior Backend Engineer"/>
-                </div>
-              </div>
-
-              <div>
-                <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Or paste its About page or a job description</label>
-                <textarea id="insight-about-input" rows="3" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Paste company overview, about page, or job description snippets..."></textarea>
-              </div>
-
-              <button type="button" id="btn-run-insights" class="w-full py-3.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all glow-secondary flex items-center justify-center gap-2">
-                <span class="material-symbols-outlined">analytics</span>
-                <span id="insight-btn-label">GENERATE COMPANY INTELLIGENCE</span>
-              </button>
-            </div>
-
-            <!-- Empty State -->
-            <div id="insight-empty-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-secondary flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
-              <span class="font-label-mono text-[11px] text-on-surface-variant uppercase tracking-widest">// READY_FOR_SYNTHESIS</span>
-              <div class="w-16 h-16 bg-background border border-secondary/40 flex items-center justify-center glow-secondary rounded-sm">
-                <span class="material-symbols-outlined text-[36px] text-secondary text-glow-secondary">domain</span>
-              </div>
-              <p class="font-body-md text-[13px] text-on-surface-variant max-w-md">
-                Add the company's website or paste some text about it. Every fact shown comes with the words it was taken from.
-              </p>
-            </div>
-
-            <!-- Loading State -->
-            <div id="insight-loading-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-secondary flex flex-col items-center justify-center text-center gap-4 min-h-[300px] hidden">
-              <div class="spinner"></div>
-              <h4 class="font-headline-lg text-[18px] text-secondary">READING_COMPANY_INFO...</h4>
-              <p class="font-label-mono text-[11px] text-on-surface-variant">Reading the source text...</p>
-            </div>
-
-            <div id="insight-results-view" class="space-y-6 hidden" aria-live="polite"></div>
-          </div>
-        </section>
 
         <!-- ================================================================== -->
         <!-- Tab: Apply via Email (Outreach) -->
@@ -1482,27 +1085,15 @@
   <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-surface-container/95 backdrop-blur-lg border-t border-outline-variant/40 flex items-center justify-around z-40 px-1 select-none shadow-[0_-4px_20px_rgba(0,0,0,0.6)]">
     <button class="mobile-nav-btn active flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-chat">
       <span class="material-symbols-outlined text-[19px]">smart_toy</span>
-      <span>AI</span>
-    </button>
-    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-verdict">
-      <span class="material-symbols-outlined text-[19px]">rule</span>
-      <span>APPLY?</span>
+      <span>AGENT</span>
     </button>
     <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-matcher">
       <span class="material-symbols-outlined text-[19px]">description</span>
-      <span>MATCH</span>
+      <span>RESUME</span>
     </button>
     <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-ats">
       <span class="material-symbols-outlined text-[19px]">verified_user</span>
       <span>ATS</span>
-    </button>
-    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-authenticity">
-      <span class="material-symbols-outlined text-[19px]">security</span>
-      <span>AUTH</span>
-    </button>
-    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-insights">
-      <span class="material-symbols-outlined text-[19px]">domain</span>
-      <span>INTEL</span>
     </button>
     <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-outreach">
       <span class="material-symbols-outlined text-[19px]">send</span>
@@ -1520,8 +1111,8 @@
   <!-- Core JavaScript -->
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=2.9.0"></script>
-  <script src="/static/app.js?v=2.9.0"></script>
-  <script src="/static/verdict.js?v=2.9.0"></script>
+  <script src="/static/chat-format.js?v=3.0.0"></script>
+  <script src="/static/app.js?v=3.0.0"></script>
+  <script src="/static/agent-cards.js?v=3.0.0"></script>
 </body>
 </html>
