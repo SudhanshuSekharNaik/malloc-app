@@ -7,7 +7,7 @@ import pytest
 
 from app.services import workday
 from app.services.board_registry import Board
-from app.services.job_boards import find_boards, search_openings
+from app.services.job_boards import _new_client, find_boards, search_openings
 from app.services.liveness import check_liveness, resolve_board_api
 
 NVIDIA = Board(ats="workday", board="nvidia/wd5/NVIDIAExternalCareerSite", name="NVIDIA")
@@ -28,6 +28,7 @@ def posting(title, number, place="Bengaluru", posted="Posted Today"):
 @pytest.fixture(autouse=True)
 def no_pause(monkeypatch):
     monkeypatch.setattr(workday, "PAUSE", 0)
+    monkeypatch.setattr(workday, "RETRY_AFTER", 0)
 
 
 def find(keywords, locations, postings, facets=FACETS, status=200):
@@ -75,9 +76,30 @@ def test_posting_age(label, new):
     assert found.openings[0].is_new is new
 
 
-def test_refusing_site_is_reported_and_asked_once():
-    found, asked = find(["AI", "ML"], ["India"], [], status=429)
-    assert found.companies_failed == ["NVIDIA"] and len(asked) == 1
+@pytest.mark.parametrize("status, tries", [(429, 2), (503, 2), (403, 1), (404, 1)])
+def test_only_a_busy_site_is_asked_again_and_only_once(status, tries):
+    found, asked = find(["AI", "ML"], ["India"], [], status=status)
+    assert found.companies_failed == ["NVIDIA"] and len(asked) == tries
+
+
+def test_search_goes_on_without_the_place_filter_when_the_site_refuses_it():
+    asked = []
+
+    def serve(request):
+        asked.append(json.loads(request.content))
+        if asked[-1]["appliedFacets"]:
+            return httpx.Response(400, json={})
+        return httpx.Response(200, json={"facets": FACETS, "jobPostings": [posting("AI Engineer", 1, "Bengaluru, India"), posting("AI Engineer", 2, "Texas")]})
+    found = search_openings([NVIDIA], ["AI"], ["India"], [], httpx.Client(transport=httpx.MockTransport(serve)))
+    assert [o.location for o in found.openings] == ["Bengaluru, India"] and asked[-1]["searchText"] == "AI India"
+
+
+def test_cookies_are_not_carried_from_one_company_to_the_next():
+    with _new_client() as client:
+        client._transport = httpx.MockTransport(lambda r: httpx.Response(200, headers={"set-cookie": "a=1; Domain=myworkdayjobs.com"}))
+        client._mounts = {}
+        client.get("https://one.wd5.myworkdayjobs.com/")
+        assert "cookie" not in client.get("https://two.wd5.myworkdayjobs.com/").request.headers
 
 
 def test_companies_are_found_by_name_or_link():

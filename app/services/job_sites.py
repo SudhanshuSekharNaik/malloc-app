@@ -1,20 +1,19 @@
 """
-Reads openings from Internshala and Instahyre, two Indian job sites.
+Reads openings from Internshala, an Indian job site, and from pasted LinkedIn alerts.
 
 Only public listing pages are read, when the user asks, a few at a time and under
-an honest name. Page formats follow career-ops' providers (MIT). Neither site
-shows posting dates, so the user must confirm that a job is still open.
+an honest name. The page format follows career-ops' provider (MIT). The site
+shows no posting dates, so the user must confirm that a job is still open.
 """
 import re
 import time
-from urllib.parse import quote, urlparse
+from urllib.parse import quote
 
 import httpx
 from bs4 import BeautifulSoup
 
 USER_AGENT = "malloc-career-agent/3.0 (personal job search; +https://github.com/SudhanshuSekharNaik/malloc-app)"
-SITES = {"internshala": "Internshala", "instahyre": "Instahyre"}
-INSTAHYRE_PAGES = 12  # 35 jobs a page
+SITES = {"internshala": "Internshala"}
 INTERNSHALA_SEARCHES = 6
 PAUSE = 0.5
 NOT_A_CITY = {"india", "remote", "anywhere", "work from home"}
@@ -45,25 +44,11 @@ def _read_internshala(client: httpx.Client, keywords: list[str], locations: list
     return list(jobs.values())
 
 
-def _read_instahyre(client: httpx.Client) -> list[dict]:
-    jobs = []
-    for page in range(INSTAHYRE_PAGES):
-        if page:
-            time.sleep(PAUSE)
-        data = client.get(f"https://www.instahyre.com/api/v1/job_search?limit=35&offset={page * 35}").raise_for_status().json()
-        for job in data["objects"]:
-            url = str(job.get("public_url") or "")
-            if job.get("title") and urlparse(url).hostname in ("www.instahyre.com", "instahyre.com"):
-                jobs.append({"title": job["title"], "company": (job.get("employer") or {}).get("company_name") or "",
-                             "location": str(job.get("locations") or "").replace("Work From Home", "Remote"), "url": url})
-        if not (data.get("meta") or {}).get("next"):
-            break
-    return jobs
-
-
 def read_site(client: httpx.Client, site: str, keywords: list[str], locations: list[str]) -> list[dict]:
     """Raises when the site cannot be read."""
-    return _read_internshala(client, keywords, locations) if site == "internshala" else _read_instahyre(client)
+    if site != "internshala":  # a site saved earlier that malloc() no longer reads
+        raise ValueError("This site is no longer supported")
+    return _read_internshala(client, keywords, locations)
 
 
 LINKEDIN_JOB = re.compile(r"https://(?:[a-z]+\.)?linkedin\.com/(?:comm/)?jobs/view/(?:[^\s/?]*-)?(\d{6,})[^\s>)\]]*")

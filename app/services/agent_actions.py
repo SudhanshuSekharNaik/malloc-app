@@ -159,7 +159,8 @@ class FindJobs(BaseModel):
     locations: list[str] = Field(default_factory=list, max_length=12,
                                  description='Include city names, such as ["India", "Bengaluru", "Bangalore", "Remote"]')
     exclude: list[str] = Field(default_factory=list, max_length=12,
-                               description='Title words to avoid, such as ["senior", "staff"] for a fresher')
+                               description='Title words to avoid, such as ["sales"]')
+    level: Literal["fresher", "any"] = Field("any", description='"fresher" for under 2 years of experience: hides senior roles')
 
 
 def _watched(ctx: Context) -> list[WatchedCompany]:
@@ -168,7 +169,7 @@ def _watched(ctx: Context) -> list[WatchedCompany]:
 
 def find_jobs(ctx: Context, args: FindJobs) -> dict:
     watched = [Board(ats=w.ats, board=w.board, name=w.name) for w in _watched(ctx)]
-    result = search_openings(watched or starter_boards(), args.keywords, args.locations, args.exclude)
+    result = search_openings(watched or starter_boards(), args.keywords, args.locations, args.exclude, level=args.level)
     checked = dict(ctx.db.query(JobMatch.job_url, JobMatch.verdict).filter(JobMatch.user_id == ctx.user.id))
     for opening in result.openings:
         opening.earlier_verdict = checked.get(opening.url, "")
@@ -193,7 +194,7 @@ def suggest_job_titles(ctx: Context, args: NoArgs) -> dict:
 
 class Companies(BaseModel):
     companies: list[str] = Field(min_length=1, max_length=10,
-                                 description="Company names or job board links. Workday career sites, Internshala and Instahyre also work")
+                                 description="Company names or job board links. Workday career sites and Internshala also work")
 
 
 def watch_companies(ctx: Context, args: Companies) -> dict:
@@ -341,7 +342,7 @@ ACTIONS: dict[str, Action] = {
     "check_job": Action(CheckJob, check_job,
                         "Judge one job: still open, scam signs, fit with the resume, apply or skip. Returns a job_id."),
     "score_jobs": Action(ScoreJobs, score_jobs, f"Judge up to {MAX_SCORED} job links at once and rank them, best first."),
-    "find_jobs": Action(FindJobs, find_jobs, "Search company job boards and career sites, Internshala and Instahyre for openings."),
+    "find_jobs": Action(FindJobs, find_jobs, "Search company job boards and career sites, and Internshala, for openings."),
     "read_job_alert": Action(NoArgs, read_job_alert, "Read the jobs in a LinkedIn alert email the user pasted."),
     "suggest_job_titles": Action(NoArgs, suggest_job_titles, "More job titles that fit the resume."),
     "watch_companies": Action(Companies, watch_companies, "Add companies to search. Only when the user asks."),

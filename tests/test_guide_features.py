@@ -169,7 +169,7 @@ def test_search_marks_jobs_that_were_already_checked(me):
                                                    "absolute_url": "https://boards.greenhouse.io/acme/jobs/1"}]})
     client = httpx.Client(transport=httpx.MockTransport(serve))
     with patch.object(agent_actions, "search_openings",
-                      lambda boards, *a: search_openings([Board(ats="greenhouse", board="acme", name="Acme")], *a, client)):
+                      lambda boards, *a, **k: search_openings([Board(ats="greenhouse", board="acme", name="Acme")], *a, client, **k)):
         assert run(me, "find_jobs", keywords=["ai"])["result"]["openings"][0]["earlier_verdict"] == "apply"
 
 
@@ -242,10 +242,7 @@ CARD = """<div class="individual_internship"><h2 class="job-internship-name"><a 
 def serve_sites(request):
     if request.url.host == "internshala.com":
         return httpx.Response(200, json={"internship_list_html": CARD})
-    return httpx.Response(200, json={"meta": {"next": None}, "objects": [
-        {"title": "Python AI Engineer", "public_url": "https://www.instahyre.com/job-1/", "locations": "Work From Home",
-         "employer": {"company_name": "Beta"}},
-        {"title": "AI Engineer", "public_url": "https://evil.com/1", "locations": "Pune"}]})
+    raise AssertionError(f"Unexpected request to {request.url}")
 
 
 def test_indian_sites_are_searched_politely(monkeypatch):
@@ -255,8 +252,38 @@ def test_indian_sites_are_searched_politely(monkeypatch):
     boards = [Board(ats=s, board=s, name=n) for s, n in job_sites.SITES.items()]
     found = search_openings(boards, ["AI engineer"], ["Bengaluru", "Remote"], [], httpx.Client(transport=transport))
     assert {(o.company, o.location, o.site) for o in found.openings} == {
-        ("Acme", "Bangalore", "Internshala"), ("Beta", "Remote", "Instahyre")}
-    assert requested[0] == "https://internshala.com/jobs_ajax/ai-engineer-jobs-in-bengaluru/" or len(requested) == 2
+        ("Acme", "Bangalore", "Internshala")}
+    assert requested[0] == "https://internshala.com/jobs_ajax/ai-engineer-jobs-in-bengaluru/"
+
+
+def test_a_site_that_is_no_longer_read_is_reported_without_a_request():
+    client = httpx.Client(transport=httpx.MockTransport(serve_sites))
+    found = search_openings([Board(ats="instahyre", board="instahyre", name="Instahyre")], ["AI"], [], [], client)
+    assert found.companies_failed == ["Instahyre"]
+
+
+def search_titles(titles, **options):
+    """Searches fake Greenhouse boards given as {company: [titles]}."""
+    def serve(request):
+        name = request.url.path.split("/")[3]
+        return httpx.Response(200, json={"jobs": [
+            {"title": t, "location": {"name": "India"}, "absolute_url": f"https://boards.greenhouse.io/{name}/jobs/{i}"}
+            for i, t in enumerate(titles[name])]})
+    boards = [Board(ats="greenhouse", board=name, name=name) for name in titles]
+    client = httpx.Client(transport=httpx.MockTransport(serve))
+    return [(o.company, o.title) for o in search_openings(boards, ["engineer"], ["India"], [], client, **options).openings]
+
+
+def test_fresher_search_hides_senior_roles_and_puts_early_ones_first():
+    titles = ["Sr Data Engineer", "LMTS - Lead AI/ML Engineer", "PRINCIPAL ENGINEER, ASIC DESIGN", "Staff Engineer", "Engineer III",
+              "Engineering Manager, Engineer Tools", "AI Engineer", "Graduate Engineer Trainee"]
+    assert search_titles({"acme": titles}, level="fresher") == [("acme", "Graduate Engineer Trainee"), ("acme", "AI Engineer")]
+    assert len(search_titles({"acme": titles})) == len(titles)
+
+
+def test_one_large_company_cannot_fill_the_list():
+    found = search_titles({"big": [f"Engineer {n}" for n in range(20)], "small": ["Engineer"]})
+    assert len(found) == 10 and ("small", "Engineer") in found[:3]
 
 
 

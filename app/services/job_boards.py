@@ -8,7 +8,8 @@ import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from http.cookiejar import CookieJar, DefaultCookiePolicy
+from typing import Literal, Optional, Union
 
 import httpx
 from pydantic import BaseModel, Field
@@ -29,17 +30,23 @@ LIST_API = {
 # Used until the user picks companies: teams that hire for AI and software in India.
 STARTER_BOARDS = [
     ("ashby", "sarvam"), ("ashby", "atlan"), ("ashby", "composio"), ("ashby", "smallest"), ("ashby", "nanonets"),
-    ("ashby", "spotdraft"), ("lever", "cred"), ("lever", "meesho"), ("lever", "mindtickle"), ("lever", "zeta"),
+    ("ashby", "spotdraft"), ("ashby", "tekion"), ("lever", "cred"), ("lever", "meesho"), ("lever", "mindtickle"), ("lever", "zeta"),
     ("lever", "hevodata"), ("greenhouse", "observeai"), ("greenhouse", "netradyne"), ("greenhouse", "groww"),
-    ("greenhouse", "inmobi"), ("greenhouse", "databricks"),
+    ("greenhouse", "inmobi"), ("greenhouse", "databricks"), ("greenhouse", "razorpaysoftwareprivatelimited"), ("greenhouse", "druva"),
+    ("greenhouse", "rubrik"), ("greenhouse", "gleanwork"),
+    ("workday", "fractal/wd1/Careers"), ("workday", "quantiphi/wd1/Careers_at_Quantiphi"), ("workday", "uniphore/wd503/Uniphore"),
+    ("workday", "postman/wd108/careers"), ("workday", "browserstack/wd3/External"),
     ("workday", "nvidia/wd5/NVIDIAExternalCareerSite"), ("workday", "adobe/wd5/external_experienced"),
-    ("workday", "salesforce/wd12/External_Career_Site"), ("workday", "cisco/wd5/Cisco_Careers"),
-    ("workday", "intel/wd1/External"), ("workday", "mastercard/wd1/CorporateCareers"), ("workday", "paypal/wd1/jobs"),
-    ("workday", "walmart/wd504/WalmartExternal"), ("workday", "hpe/wd5/ACJobSite"), ("workday", "micron/wd1/External"),
-    ("workday", "autodesk/wd1/Ext"), ("workday", "redhat/wd5/Jobs"),
+    ("workday", "salesforce/wd12/External_Career_Site"), ("workday", "cisco/wd5/Cisco_Careers"), ("workday", "intel/wd1/External"),
+    ("workday", "mastercard/wd1/CorporateCareers"), ("workday", "paypal/wd1/jobs"), ("workday", "walmart/wd504/WalmartExternal"),
+    ("workday", "hpe/wd5/ACJobSite"), ("workday", "micron/wd1/External"), ("workday", "redhat/wd5/Jobs"),
 ]
 NEW_FOR = timedelta(days=7)
 MAX_RESULTS = 10
+MAX_PER_COMPANY = 2  # so one large employer can't fill the whole list
+SENIOR = re.compile(r"\b(?:senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|architect|vp|president|chief|expert|distinguished|"
+                    r"fellow|[lps]mts|iii|iv|v)\b", re.IGNORECASE)
+EARLY = re.compile(r"\b(?:intern|internship|graduate|grad|trainee|junior|jr|fresher|freshers|apprentice|entry|associate|early career|campus|i)\b", re.IGNORECASE)
 
 
 class Opening(BaseModel):
@@ -108,22 +115,22 @@ def _read_opening(board: Board, job: dict) -> Opening:
     return Opening(company=board.name, is_new=_is_new(fields["posted"]), **fields)
 
 
-def _read_board(client: httpx.Client, board: Board, keywords: list[str], locations: list[str]) -> Optional[list[Opening]]:
-    """Returns None when the board could not be read."""
+def _read_board(client: httpx.Client, board: Board, keywords: list[str], locations: list[str], pages: int = 1) -> Union[list[Opening], Exception]:
+    """Returns the problem when the board could not be read."""
     try:
         if board.ats in SITES:
             return [Opening(**{**job, "company": job["company"] or "Company not shown"}, site=board.name)
                     for job in read_site(client, board.ats, keywords, locations)]
         if board.ats == "workday":
             return [Opening(company=board.name, is_new=_is_new(job["posted"]), **job)
-                    for job in read_workday(client, board.board, keywords, locations)]
+                    for job in read_workday(client, board.board, keywords, locations, pages)]
         resp = client.get(LIST_API[board.ats].format(board.board))
         resp.raise_for_status()
         data = resp.json()
         jobs = data if isinstance(data, list) else data["jobs"]
     except Exception as exc:
         logger.info("Could not read %s/%s: %s", board.ats, board.board, exc)
-        return None
+        return exc
     openings = []
     for job in jobs:
         try:
@@ -144,33 +151,51 @@ class SearchResult(BaseModel):
     companies_failed: list[str]
 
 
+def _new_client() -> httpx.Client:
+    """Keeps no cookies: one company's cookies can make another company's site refuse a request."""
+    no_cookies = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+    return httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}, cookies=no_cookies)
+
+
+def _shortlist(openings: list[Opening]) -> list[Opening]:
+    """The best few from each company first, then the rest in order."""
+    first, rest, seen = [], [], {}
+    for opening in openings:
+        seen[opening.company] = seen.get(opening.company, 0) + 1
+        (first if seen[opening.company] <= MAX_PER_COMPANY else rest).append(opening)
+    return (first + rest)[:MAX_RESULTS]
+
+
 def search_openings(
     boards: list[Board], keywords: list[str], locations: list[str], exclude: list[str],
-    client: Optional[httpx.Client] = None,
+    client: Optional[httpx.Client] = None, level: Literal["fresher", "any"] = "any",
 ) -> SearchResult:
-    """Filters openings by title and place. The best matches come first, then the newest."""
+    """Filters openings by title, place and level. The best matches come first, then the newest."""
     own_client = client is None
-    client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
+    client = client or _new_client()
     try:
         with ThreadPoolExecutor(max_workers=8) as pool:
-            results = list(pool.map(lambda board: _read_board(client, board, keywords, locations), boards))
+            results = list(pool.map(lambda board: _read_board(client, board, keywords, locations, 2 if level == "fresher" else 1), boards))
     finally:
         if own_client:
             client.close()
 
     ranked = []
-    for opening in (o for found in results if found for o in found):
+    for opening in (o for found in results if isinstance(found, list) for o in found):
         hits = sum(has_phrase(k, opening.title) for k in keywords)
         in_place = opening.place_confirmed or _in_place(opening, locations)
         if (keywords and not hits) or any(has_phrase(x, opening.title) for x in exclude):
             continue
+        if level == "fresher" and SENIOR.search(opening.title):
+            continue
         if locations and opening.location and not in_place:
             continue
         posted = opening.posted.timestamp() if opening.posted else 0
-        ranked.append(((hits, in_place, posted), opening))
+        early = level == "fresher" and bool(EARLY.search(opening.title))
+        ranked.append(((hits, early, in_place, posted), opening))
     ranked.sort(key=lambda item: item[0], reverse=True)
     return SearchResult(
-        openings=[opening for _, opening in ranked[:MAX_RESULTS]], matched=len(ranked),
-        companies_read=sum(found is not None for found in results),
-        companies_failed=[b.name for b, found in zip(boards, results) if found is None],
+        openings=_shortlist([opening for _, opening in ranked]), matched=len(ranked),
+        companies_read=sum(isinstance(found, list) for found in results),
+        companies_failed=[b.name for b, found in zip(boards, results) if not isinstance(found, list)],
     )

@@ -533,7 +533,7 @@ function resetChatView() {
       <div class="starts">
         <button type="button" onclick="switchTab('tab-matcher')"><strong>Add your resume</strong><span>Jobs are scored against it</span></button>
         <button type="button" onclick="useSuggestion('I am a fresher looking for ')"><strong>Tell me your goals</strong><span>Experience, role, city and expected salary</span></button>
-        <button type="button" data-ask="/scan"><strong>Find openings</strong><span>Company career sites, Internshala and Instahyre</span></button>
+        <button type="button" data-ask="/scan"><strong>Find openings</strong><span>Company career sites and Internshala</span></button>
         <button type="button" onclick="trySampleJob()"><strong>Try a sample job</strong><span>See a result before adding your resume</span></button>
         <button type="button" data-ask="Which follow-ups are due?"><strong>See follow-ups</strong><span>Applications with no reply yet</span></button>
       </div>
