@@ -14,7 +14,7 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_MODEL
-        value: groq/compound-mini
+        value: openai/gpt-oss-120b
       # A hosted Postgres URL. Render wipes local SQLite files whenever a free service sleeps.
       - key: DATABASE_URL
         sync: false

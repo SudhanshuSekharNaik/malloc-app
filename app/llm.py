@@ -2,9 +2,7 @@
 Thin LLM client wrapper.
 
 A single call_llm() function that takes message history and returns a
-reply. No tools, no agent graph yet - those come in a later stage.
-Keeping this isolated is what lets a future LangGraph agent swap in
-without touching the rest of the app.
+reply.
 
 call_llm() accepts an optional system prompt override so the same
 wrapper serves both plain chat (app/main system prompt) and memory
@@ -17,116 +15,118 @@ Two providers are supported:
 - "anthropic" - requires a funded console.anthropic.com account.
                 Switch to this later by setting LLM_PROVIDER=anthropic.
 """
+import json
 import logging
+import re
+import time
 
 from app.config import settings
 
 logger = logging.getLogger("memora.llm")
 
+# Tried in order when a model is busy, gone or gives no answer. Current list: https://console.groq.com/docs/models
+GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
+NOT_FOR_CHAT = re.compile("whisper|guard|orpheus|tts|allam|compound", re.IGNORECASE)
+MIN_REPLY_TOKENS = 800
+MAX_WAIT = 20  # seconds to wait for a busy model before giving up
+
+
 class LLMError(RuntimeError):
-    """Raised when the LLM call fails after retries are exhausted."""
+    """Raised when no model gave an answer."""
+
+
+class LLMBusyError(LLMError):
+    """Every model has reached its usage limit."""
 
 
 def _clean_llm_response(text: str) -> str:
-    """Strips reasoning/thinking tags (e.g. <think>...</think>) from output."""
-    import re
-    if "<think>" in text:
-        text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
-    return text.strip()
+    """Strips reasoning tags such as <think>...</think>."""
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
 
 
-def _call_groq(history: list[dict], model: str | None, system: str, max_tokens: int) -> str:
-    import os
-    from groq import Groq, GroqError, RateLimitError, NotFoundError, BadRequestError
+def _tool_call_as_text(name: str, arguments) -> str:
+    """Some models answer with a tool call instead of text. Turns it into the JSON that was asked for."""
+    if isinstance(arguments, str):
+        arguments = json.loads(arguments)
+    if "action" in arguments or name.split(".")[-1].lower() in ("json", "action", "reply", "response"):
+        return json.dumps(arguments)
+    return json.dumps({"action": name.split(".")[-1], "args": arguments})
 
-    api_key = (settings.groq_api_key or os.environ.get("GROQ_API_KEY", "")).strip()
 
-    if not api_key:
-        raise LLMError(
-            "GROQ_API_KEY is not configured. Get a free key at "
-            "https://console.groq.com/keys and configure it in Render Environment Variables or Settings."
-        )
-
-    client = Groq(api_key=api_key)
-    messages = [{"role": "system", "content": system}] + history
-
-    # Candidate models to try in order on failure / rate limits / 404s
-    primary = model or settings.groq_model or "groq/compound-mini"
-    candidate_models = [primary]
-    for fallback in [
-        "groq/compound-mini",
-        "groq/compound",
-        "openai/gpt-oss-120b",
-        "openai/gpt-oss-20b",
-        "llama-3.3-70b-versatile",
-        "qwen/qwen3.6-27b",
-        "llama-3.1-8b-instant",
-        "gemma2-9b-it",
-        "mixtral-8x7b-32768",
-    ]:
-        if fallback not in candidate_models:
-            candidate_models.append(fallback)
-
-    last_error = None
-    tried_models: set[str] = set()
-
-    def _execute_candidates(models_to_try: list[str]) -> str | None:
-        nonlocal last_error
-        for cand_model in models_to_try:
-            if cand_model in tried_models:
-                continue
-            tried_models.add(cand_model)
-            try:
-                response = client.chat.completions.create(
-                    model=cand_model,
-                    messages=messages,
-                    max_tokens=max_tokens,
-                )
-                content = response.choices[0].message.content
-                if content:
-                    return _clean_llm_response(content)
-            except (RateLimitError, NotFoundError, BadRequestError) as exc:
-                logger.warning("Groq API error on model %s: %s. Trying next candidate model...", cand_model, exc)
-                last_error = exc
-                continue
-            except GroqError as exc:
-                err_str = str(exc).lower()
-                if any(x in err_str for x in ["404", "not_found", "rate limit", "does not exist", "decommissioned", "400"]):
-                    logger.warning("Groq API error on model %s (%s). Trying next candidate model...", cand_model, exc)
-                    last_error = exc
-                    continue
-                logger.exception("Groq API call failed on model %s: %s", cand_model, exc)
-                last_error = exc
-                continue
-            except Exception as exc:
-                logger.warning("Unexpected error on Groq model %s: %s", cand_model, exc)
-                last_error = exc
-                continue
-        return None
-
-    result = _execute_candidates(candidate_models)
-    if result is not None:
-        return result
-
-    # Dynamic fallback: query available models from Groq API catalog
+def _rejected_tool_call(exc: Exception) -> str:
+    """Groq refuses a tool call nobody offered, but sends it back in the error."""
     try:
-        remote_models = client.models.list()
-        dynamic_candidates = []
-        for m in remote_models.data:
-            m_id = m.id
-            if m_id not in tried_models and not any(skip in m_id.lower() for skip in ["whisper", "guard", "orpheus", "safeguard"]):
-                dynamic_candidates.append(m_id)
-        if dynamic_candidates:
-            logger.info("Attempting dynamically discovered Groq models: %s", dynamic_candidates)
-            dyn_result = _execute_candidates(dynamic_candidates)
-            if dyn_result is not None:
-                return dyn_result
-    except Exception as fetch_exc:
-        logger.warning("Failed to dynamically fetch Groq models list: %s", fetch_exc)
+        call = json.loads(exc.body["error"]["failed_generation"])
+        return _tool_call_as_text(call["name"], call["arguments"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return ""
 
-    if last_error:
-        raise LLMError(f"All Groq models failed: {last_error}") from last_error
-    raise LLMError("LLM returned no text content")
+
+def _reply_tokens(messages: list[dict], wanted: int) -> int:
+    """Groq counts the reply's maximum length towards the limit per minute, so a long request gets a shorter reply."""
+    used = sum(len(m["content"]) for m in messages) // 3
+    return max(MIN_REPLY_TOKENS, min(wanted, settings.groq_tokens_per_minute - used))
+
+
+def _call_groq(history: list[dict], model: str | None, system: str, max_tokens: int, effort: str | None) -> str:
+    from groq import APIStatusError, Groq, GroqError
+
+    if not settings.groq_api_key.strip():
+        raise LLMError("GROQ_API_KEY is not configured. Get a free key at https://console.groq.com/keys")
+
+    # No automatic retries: moving to the next model is faster than waiting for a busy one.
+    client = Groq(api_key=settings.groq_api_key.strip(), max_retries=0, timeout=60)
+    messages = [{"role": "system", "content": system}] + history
+    max_tokens = _reply_tokens(messages, max_tokens)
+    problems: dict[str, str] = {}
+    waits: dict[str, float] = {}
+
+    def ask(name: str) -> str:
+        options = {"extra_body": {"reasoning_effort": effort}} if effort and "gpt-oss" in name else {}
+        try:
+            choice = client.chat.completions.create(model=name, messages=messages, max_tokens=max_tokens, **options).choices[0]
+            text = _clean_llm_response(choice.message.content or "")
+            if not text and choice.message.tool_calls:
+                call = choice.message.tool_calls[0].function
+                text = _tool_call_as_text(call.name, call.arguments)
+            if not text:
+                problems[name] = f"empty reply, finish reason {choice.finish_reason}"
+        except APIStatusError as exc:
+            text = _rejected_tool_call(exc)
+            problems[name] = str(exc)
+            if exc.status_code == 429:
+                try:
+                    waits[name] = float(exc.response.headers.get("retry-after", ""))
+                except ValueError:
+                    waits[name] = MAX_WAIT
+        except (GroqError, ValueError, TypeError) as exc:
+            text, problems[name] = "", f"{type(exc).__name__}: {exc}"
+        if not text:
+            logger.warning("Groq model %s gave no answer: %s", name, problems[name])
+        return text
+
+    names = list(dict.fromkeys([model or settings.groq_model, *GROQ_MODELS]))
+    for name in names:
+        if text := ask(name):
+            return text
+
+    if waits:
+        soonest = min(waits, key=waits.get)
+        if waits[soonest] <= MAX_WAIT:
+            time.sleep(waits[soonest])
+            if text := ask(soonest):
+                return text
+        raise LLMBusyError("Every model has reached its usage limit")
+
+    # Groq retires models often. Use whatever it offers now.
+    try:
+        offered = [m.id for m in client.models.list().data if m.id not in problems and not NOT_FOR_CHAT.search(m.id)]
+    except GroqError:
+        offered = []
+    for name in offered[:3]:
+        if text := ask(name):
+            return text
+    raise LLMError(f"No Groq model answered: {problems}")
 
 
 def _call_anthropic(history: list[dict], model: str | None, system: str, max_tokens: int) -> str:
@@ -158,18 +158,19 @@ def _call_anthropic(history: list[dict], model: str | None, system: str, max_tok
 
 
 def call_llm(
-    history: list[dict], model: str | None = None, system: str = "", max_tokens: int = 1024
+    history: list[dict], model: str | None = None, system: str = "", max_tokens: int = 1024, effort: str | None = None
 ) -> str:
     """
     history: list of {"role": "user"|"assistant", "content": str}, oldest first.
     system: the system prompt.
             Memory extraction passes its own extraction-specific prompt.
+    effort: how long the model may think first, "low", "medium" or "high". Groq only.
     Returns the assistant's reply text.
     Raises LLMError on failure - callers turn this into an HTTP 502 (chat)
     or log-and-skip (extraction - see app/memory_extraction.py).
     """
     if settings.llm_provider == "groq":
-        return _call_groq(history, model, system, max_tokens)
+        return _call_groq(history, model, system, max_tokens, effort)
     elif settings.llm_provider == "anthropic":
         return _call_anthropic(history, model, system, max_tokens)
     else:

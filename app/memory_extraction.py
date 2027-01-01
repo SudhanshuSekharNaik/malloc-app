@@ -20,6 +20,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, ValidationError
 
+from app.config import settings
 from app.llm import call_llm, LLMError
 
 logger = logging.getLogger("memora.memory_extraction")
@@ -84,6 +85,8 @@ def extract_memory(user_message: str, assistant_reply: str, known_facts: str = "
         raw = call_llm(
             history=[{"role": "user", "content": turn_text}],
             system=EXTRACTION_SYSTEM_PROMPT,
+            model=settings.memory_model if settings.llm_provider == "groq" else None,
+            effort="low",
         )
     except LLMError as exc:
         raise ExtractionError(f"LLM call failed: {exc}") from exc

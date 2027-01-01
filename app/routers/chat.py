@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.llm import LLMError
+from app.llm import LLMBusyError, LLMError
 from app.memory_extraction import extract_memory, ExtractionError
 from app.memory_retrieval import format_memories, get_relevant_memories
 from app.models import User, Conversation, Message, Memory
@@ -36,6 +36,8 @@ def chat(
     asked_before = [m["content"] for m in history[:-1] if m["role"] == "user"]
     try:
         answer = run_agent(Context(db, user, payload.message, asked_before, known_facts), history, known_facts)
+    except LLMBusyError as exc:
+        raise HTTPException(503, "The free AI limit has been reached. Try again in a few minutes.") from exc
     except LLMError as exc:
         logger.error("Chat request failed: %s", exc)
         raise HTTPException(status_code=502, detail="The assistant is temporarily unavailable") from exc

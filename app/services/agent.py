@@ -28,7 +28,7 @@ MAX_REPLY_TOKENS = 2500
 SYSTEM_PROMPT = """You are malloc(), a career agent. You do the work with actions instead of telling the user how to do it.
 
 To use an action, reply with ONLY one JSON object: {"action": "name", "args": {...}}
-You will then get its result. Use one action at a time. When you have what you need, reply to the user in plain text.
+Write it as your normal reply text. There are no built-in tools. You will then get its result. Use one action at a time. When you have what you need, reply to the user in plain text.
 
 Actions:
 %s
@@ -142,7 +142,7 @@ def run_agent(ctx: Context, history: list[dict], known_facts: str) -> AgentReply
         last_turn = len(steps) >= MAX_STEPS
         try:
             raw = call_llm(messages + ([{"role": "user", "content": WRAP_UP}] if last_turn else []),
-                           model=model, system=system, max_tokens=MAX_REPLY_TOKENS)
+                           model=model, system=system, max_tokens=MAX_REPLY_TOKENS, effort="low")
         except LLMError:
             if not steps:
                 raise

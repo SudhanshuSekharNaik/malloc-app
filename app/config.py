@@ -18,8 +18,10 @@ class Settings(BaseSettings):
     memora_model: str = "claude-sonnet-5"
 
     groq_api_key: str = ""
-    groq_model: str = "groq/compound-mini"
-    agent_model: str = "openai/gpt-oss-120b"  # compound models cannot follow an app's own actions
+    groq_model: str = "openai/gpt-oss-120b"
+    agent_model: str = "openai/gpt-oss-120b"
+    memory_model: str = "openai/gpt-oss-20b"  # each model has its own limit, so this leaves more for answers
+    groq_tokens_per_minute: int = 7500  # the free plan allows 8,000 per model
 
     # Use a hosted Postgres URL in production: free hosts wipe local SQLite files.
     database_url: str = "sqlite:///./memora.db"
