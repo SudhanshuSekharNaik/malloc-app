@@ -32,7 +32,7 @@ def reset_db():
 def test_new_visitor_is_not_blocked_while_a_chat_waits_for_the_llm():
     statuses = []
 
-    def slow_llm(history, system=None):
+    def slow_llm(history, **kwargs):
         statuses.append(TestClient(app).get("/memories").status_code)
         return "ok"
 

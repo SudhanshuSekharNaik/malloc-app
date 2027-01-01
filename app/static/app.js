@@ -617,7 +617,7 @@ function appendMessage(role, content) {
             <span class="font-label-mono text-[10px] text-on-surface-variant">${timeStr}</span>
           </div>
           <div class="border border-outline-variant bg-surface-container p-4 tech-card font-body-md text-[13.5px] text-on-surface leading-relaxed">
-            ${escapeHtml(content).replace(/\n/g, '<br>')}
+            ${formatChatReply(content)}
           </div>
         </div>
       </div>
@@ -869,6 +869,7 @@ async function loadMemories() {
 
     const data = await resp.json();
     state.memories = data;
+    document.getElementById("memory-count-card").textContent = state.memories.length;
     if (dom.memoryCountBadge) dom.memoryCountBadge.textContent = data.length;
     const sidebarVaultCount = document.getElementById("sidebar-vault-count");
     if (sidebarVaultCount) sidebarVaultCount.textContent = data.length;

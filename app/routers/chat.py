@@ -15,6 +15,8 @@ from app.schemas import ChatRequest, ChatResponse, ConversationOut
 logger = logging.getLogger("memora.chat")
 router = APIRouter(prefix="/chat", tags=["chat"])
 
+MAX_REPLY_TOKENS = 2048
+
 
 @router.post("", response_model=ChatResponse)
 def chat(
@@ -34,7 +36,7 @@ def chat(
         system += f"\n\nKnown facts about the user (if two conflict, the later date is right):\n{known_facts}"
 
     try:
-        reply_text = call_llm(history, system=system)
+        reply_text = call_llm(history, system=system, max_tokens=MAX_REPLY_TOKENS)
     except LLMError as exc:
         logger.error("Chat request failed: %s", exc)
         raise HTTPException(status_code=502, detail="The assistant is temporarily unavailable") from exc

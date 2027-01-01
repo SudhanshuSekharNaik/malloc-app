@@ -50,7 +50,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="/static/style.css?v=2.7.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=2.8.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
 </head>
 
@@ -216,13 +216,12 @@
               <!-- Telemetry Header Cards -->
               <div class="p-4 md:p-6 pb-0 grid grid-cols-2 md:grid-cols-4 gap-3 z-10 shrink-0">
                 <div class="cyber-border tech-card p-3 flex flex-col">
-                  <span class="font-label-mono text-on-surface-variant uppercase text-[10px]">Neural Sync</span>
+                  <span class="font-label-mono text-on-surface-variant uppercase text-[10px]">Memories Saved</span>
                   <div class="flex items-end gap-2 mt-1">
-                    <span class="font-headline-lg text-[18px] text-primary leading-none glow-text">98.4%</span>
-                    <span class="material-symbols-outlined text-primary text-sm mb-0.5">trending_up</span>
+                    <span class="font-headline-lg text-[18px] text-primary leading-none glow-text" id="memory-count-card">0</span>
                   </div>
                   <div class="w-full h-1 bg-surface-container mt-2">
-                    <div class="h-full bg-primary" style="width: 98.4%"></div>
+                    <div class="h-full bg-primary" style="width: 100%"></div>
                   </div>
                 </div>
 
@@ -240,7 +239,7 @@
                 <div class="cyber-border tech-card p-3 flex flex-col hidden md:flex">
                   <span class="font-label-mono text-on-surface-variant uppercase text-[10px]">Model Core</span>
                   <div class="flex items-end gap-2 mt-1">
-                    <span class="font-headline-lg text-[18px] text-primary leading-none">Groq/Llama3</span>
+                    <span class="font-headline-lg text-[18px] text-primary leading-none">Groq</span>
                   </div>
                   <div class="w-full h-1 bg-surface-container mt-2">
                     <div class="h-full bg-primary" style="width: 100%"></div>
@@ -271,7 +270,7 @@
                         <span class="font-label-mono text-[10px] text-on-surface-variant">ONLINE</span>
                       </div>
                       <div class="border border-outline-variant bg-surface-container p-4 tech-card font-body-md text-[13.5px] text-on-surface leading-relaxed">
-                        Operator, neural synchronization complete. Talk with me, record voice messages, or upload image attachments. Any key skills, background facts, or preferences you mention are automatically remembered in your Long-Term Memory Vault.
+                        Hi! Talk with me, record voice messages, or upload image attachments. Any key skills, background facts, or preferences you mention are automatically remembered in your Long-Term Memory Vault.
                       </div>
                     </div>
                   </div>
@@ -1665,7 +1664,10 @@
   <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 flex flex-col gap-2 z-50 pointer-events-none"></div>
 
   <!-- Core JavaScript -->
-  <script src="/static/app.js?v=2.7.0"></script>
-  <script src="/static/verdict.js?v=2.7.0"></script>
+  <script src="/static/vendor/marked.js?v=18.4.5"></script>
+  <script src="/static/vendor/purify.js?v=3.5.3"></script>
+  <script src="/static/chat-format.js?v=2.8.0"></script>
+  <script src="/static/app.js?v=2.8.0"></script>
+  <script src="/static/verdict.js?v=2.8.0"></script>
 </body>
 </html>
