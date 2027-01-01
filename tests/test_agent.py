@@ -12,7 +12,7 @@ from app.main import app
 from app.memory_extraction import MemoryExtraction
 from app.models import JobMatch, Memory, UserResume
 from app.services import agent_actions
-from app.services.job_boards import Board, find_boards, search_openings, starter_boards
+from app.services.job_boards import Board, find_boards, search_openings, starter_boards, Opening, SearchResult
 from app.services.job_verdict import Verdict
 from app.services.liveness import Liveness
 
@@ -195,6 +195,44 @@ def test_watched_companies_replace_the_starter_list(me):
         chat(me, "watch", act("watch_companies", companies=["Sarvam AI", "Nope Xyz"]), "ok")
         chat(me, "find again", act("find_jobs", keywords=["ai"]), "ok")
     assert [len(c.args[0]) for c in search.call_args_list] == [38, 1]
+
+
+FALSE_CLAIM = "The first opening is open, not a scam."
+
+
+def search(client, message, *replies, titles=("AI Engineer",), **options):
+    """Searches with made-up results, and a model that would make a false claim about them."""
+    found = SearchResult(openings=[Opening(company="Acme", title=t, location="Pune", url=f"https://jobs.lever.co/acme/{i}", **options)
+                                   for i, t in enumerate(titles)], matched=len(titles), companies_read=3, companies_failed=[])
+    with patch.object(agent_actions, "search_openings", return_value=found):
+        body, llm, _ = chat(client, message, *(replies or (act("find_jobs", keywords=["ai"]), FALSE_CLAIM)))
+    return body, llm
+
+
+def test_a_search_reply_is_written_by_code_with_one_ai_request(me):
+    body, llm = search(me, "Find AI jobs in Pune")
+    assert body["reply"].startswith("I found 1 opening. I have not checked any of them yet.") and llm.call_count == 1
+    assert body["steps"][0]["result"]["openings"]
+
+
+def test_the_model_cannot_describe_unchecked_openings_even_when_asked_for_more(me):
+    body, llm = search(me, "Find AI jobs and tell me which is best")
+    assert FALSE_CLAIM not in body["reply"] and llm.call_count == 2
+
+
+def test_pipeline_still_goes_on_to_score(me):
+    body, llm = search(me, "/pipeline", act("find_jobs", keywords=["ai"]), act("score_jobs", urls=[]), "Start with the first.")
+    assert [s["action"] for s in body["steps"]] == ["find_jobs", "score_jobs"] and body["reply"] == "Start with the first."
+
+
+def test_an_empty_search_lets_the_model_try_other_words(me):
+    body, llm = search(me, "Find AI jobs", act("find_jobs", keywords=["ai"]), act("find_jobs", keywords=["ml"]), "x", titles=())
+    assert body["reply"].startswith("I found no openings") and llm.call_count == 3
+
+
+def test_a_visitor_without_a_resume_is_told_to_add_one():
+    body, _ = search(TestClient(app), "Find AI jobs")
+    assert "Add your resume" in body["reply"]
 
 
 BOARDS = [Board(ats="greenhouse", board="a", name="A"), Board(ats="lever", board="b", name="B"),

@@ -55,11 +55,13 @@ def _tool_call_as_text(name: str, arguments) -> str:
 
 def _rejected_tool_call(exc: Exception) -> str:
     """Groq refuses a tool call nobody offered, but sends it back in the error."""
-    try:
-        call = json.loads(exc.body["error"]["failed_generation"])
-        return _tool_call_as_text(call["name"], call["arguments"])
-    except (AttributeError, KeyError, TypeError, ValueError):
-        return ""
+    for missing in ("", "}", "}}"):  # models sometimes forget the last brackets
+        try:
+            call = json.loads(exc.body["error"]["failed_generation"] + missing)
+            return _tool_call_as_text(call["name"], call["arguments"])
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+    return ""
 
 
 def _reply_tokens(messages: list[dict], wanted: int) -> int:

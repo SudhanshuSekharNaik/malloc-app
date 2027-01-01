@@ -59,6 +59,14 @@ def test_an_action_sent_as_a_tool_call_is_still_used(ask, answer):
     assert _requested_action(text) == ACTION and len(models) == 1
 
 
+@pytest.mark.parametrize("lost", [1, 2])
+def test_a_rejected_action_missing_its_last_brackets_is_still_used(ask, lost):
+    status, body = rejected("action", ACTION)
+    body["error"]["failed_generation"] = body["error"]["failed_generation"][:-lost]
+    text, models, _ = ask((status, body))
+    assert _requested_action(text) == ACTION and len(models) == 1
+
+
 def test_a_tool_is_offered_only_when_given(ask):
     _, _, [body] = ask(reply("ok"), tool={"name": "action", "parameters": {}})
     assert body["tools"] == [{"type": "function", "function": {"name": "action", "parameters": {}}}]

@@ -7,6 +7,7 @@ behaves the same on every model in the fallback chain.
 """
 import json
 import logging
+import re
 from typing import Optional
 
 from pydantic import BaseModel, ValidationError
@@ -46,6 +47,7 @@ How to work:
 - Before the user applies, remind them to read the resume and answers line by line. Nobody should ever pay to get a job.
 - The app shows full results under your reply, so do not repeat long lists, drafts or quotes. Say what matters.
 - You cannot apply or send messages. The user does that. Never say you did.
+- Never call a job open, safe or a good fit unless check_job or score_jobs said so. Being listed proves nothing.
 - Never invent jobs, companies, facts about the user or results. If an action fails, say so plainly.
 - Shortcuts: /scan = find_jobs. /pipeline = find_jobs, then score_jobs on the best unchecked ones. /apply = check_job if the
   link is new, then prepare_application. /pdf = make_resume. /cover = a cover letter with draft_message.
@@ -56,6 +58,9 @@ How to work:
 - Keep replies short: one or two sentences for small talk or a shared fact, under 150 words otherwise."""
 
 WRAP_UP = "You have no actions left. Reply to the user now in plain text, using the results above."
+
+# The user wants something done with the jobs after the search, so the loop goes on.
+WANTS_MORE = re.compile(r"/pipeline|\b(?:scor|rank|check|compar|evaluat|best|top|then|which|resume|cover|apply|track|save)", re.IGNORECASE)
 
 
 class AgentReply(BaseModel):
@@ -136,6 +141,26 @@ def _run(ctx: Context, request: dict) -> Step:
         return Step(action=name, ok=False, result={"error": "This action is not working right now."})
 
 
+def _after_search(ctx: Context, found: dict) -> str:
+    """Written by code: a model once called an opening "not a scam" before anything had been checked."""
+    if not found["companies_read"]:
+        return "None of the job sites could be read right now. Please try again in a few minutes."
+    openings, total = found["openings"], found["matched"]
+    if not openings:
+        return "I found no openings with those words and places. Try a broader job title or another city."
+    text = [f"I found {total} opening{'' if total == 1 else 's'}" + (f". The {len(openings)} closest matches are below." if total > len(openings) else ".")]
+    text.append("I have not checked any of them yet." if not any(o["earlier_verdict"] for o in openings)
+                else "I have not checked the ones without a result.")
+    try:
+        ctx.resume_text()
+        text.append("Press Check to see whether one is still open and fits your resume.")
+    except ActionError:
+        text.append("Add your resume, then press Check to see whether one is still open and fits you.")
+    if any("internshala.com/" in o["url"] for o in openings):
+        text.append("Internshala does not show posting dates.")
+    return " ".join(text)
+
+
 def run_agent(ctx: Context, history: list[dict], known_facts: str) -> AgentReply:
     """history ends with the user's new message. Raises LLMError only if nothing was done yet."""
     system = f"{SYSTEM_PROMPT % ACTION_LIST}\n\n{_situation(ctx, known_facts)}"
@@ -157,15 +182,19 @@ def run_agent(ctx: Context, history: list[dict], known_facts: str) -> AgentReply
             return AgentReply(text="The AI stopped before it could finish. Here is what was done so far.", steps=steps)
 
         request = _requested_action(raw)
+        searched = bool(steps) and steps[-1].ok and steps[-1].action == "find_jobs"
         if request is None:
-            return AgentReply(text=raw.strip(), steps=steps)
+            return AgentReply(text=_after_search(ctx, steps[-1].result) if searched else raw.strip(), steps=steps)
         fingerprint = json.dumps(request, sort_keys=True)
         if last_turn or fingerprint in seen:
-            return AgentReply(text="Here is what I found.", steps=steps)
+            return AgentReply(text=_after_search(ctx, steps[-1].result) if searched else "Here is what I found.", steps=steps)
         seen.add(fingerprint)
 
         step = _run(ctx, request)
         steps.append(step)
+        # An empty search goes back to the model, which can try other words.
+        if step.action == "find_jobs" and step.ok and step.result["openings"] and not WANTS_MORE.search(ctx.message):
+            return AgentReply(text=_after_search(ctx, step.result), steps=steps)
         result = json.dumps(step.result, ensure_ascii=False)[:MAX_RESULT]
         messages += [
             {"role": "assistant", "content": fingerprint},
