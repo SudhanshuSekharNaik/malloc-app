@@ -2,56 +2,52 @@
 (() => {
   const attr = (text) => escapeHtml(String(text)).replace(/"/g, "&quot;");
   const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
-  const line = (text) => `<span class="auth-check-detail">${escapeHtml(text)}</span>`;
-  const row = (title, details, badge = "", badgeText = "") => `
-    <div class="auth-check-row"><div class="auth-check-main"><span class="auth-check-title">${escapeHtml(title)}</span>${details}</div>
-    ${badge ? `<span class="ats-status-badge ${badge}">${escapeHtml(badgeText)}</span>` : ""}</div>`;
-  const card = (title, body) => `
-    <div class="bg-surface-container-low border border-outline-variant p-4 tech-card space-y-2.5">
-      <h4 class="font-label-mono text-[11px] text-primary uppercase">${escapeHtml(title)}</h4>${body}</div>`;
-  const button = (label, data) => `<button type="button" class="suggestion-chip" ${data}>${escapeHtml(label)}</button>`;
-  const ask = (label, message) => button(label, `data-ask="${attr(message)}"`);
-  const copy = (text) => button("Copy", `data-copy="${attr(text)}"`);
-  const actions = (...buttons) => `<div class="flex flex-wrap gap-2 pt-1">${buttons.join("")}</div>`;
+  const line = (text) => `<p>${escapeHtml(text)}</p>`;
+  const row = (title, details, kind = "", label = "") => `
+    <div class="item"><div><h4>${escapeHtml(title)}</h4>${details}</div>${label ? `<span class="tag ${kind}">${escapeHtml(label)}</span>` : ""}</div>`;
+  const card = (title, body) => `<section class="result"><h3>${escapeHtml(title)}</h3>${body}</section>`;
+  const more = (title, body) => `<details><summary>${escapeHtml(title)}</summary>${body}</details>`;
+  const ask = (label, message) => `<button type="button" class="button small" data-ask="${attr(message)}">${escapeHtml(label)}</button>`;
+  const copy = (text) => `<button type="button" class="button small" data-copy="${attr(text)}">Copy</button>`;
+  const actions = (...buttons) => `<div class="tools">${buttons.join("")}</div>`;
   const link = (url, label) => safeUrl(url)
-    ? `<a href="${attr(url)}" target="_blank" rel="noopener noreferrer" class="text-secondary underline text-[12px]">${escapeHtml(label)}</a>` : "";
-  const jobName = (job) => [job.role_title, job.company].filter(Boolean).join(" · ") || "This job";
+    ? `<a href="${attr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : "";
+  const jobName = (job) => [job.role_title, job.company].filter(Boolean).join(", ") || "This job";
 
-  const DECISIONS = {
-    apply: ["APPLY", "text-secondary"], maybe: ["MAYBE", "text-warning"],
-    skip: ["SKIP", "text-error"], unknown: ["CAN'T SCORE", "text-on-surface-variant"],
-  };
-  const OPEN = { active: ["status-pass", "STILL OPEN"], closed: ["status-fail", "CLOSED"], unconfirmed: ["status-warn", "NOT CONFIRMED"] };
-  const FIT = { met: "status-pass", partial: "status-warn", missing: "status-fail" };
+  const DECISIONS = { apply: "Apply", maybe: "Maybe", skip: "Skip", unknown: "Can't score this" };
+  const OPEN = { active: ["pass", "Open"], closed: ["fail", "Closed"], unconfirmed: ["warn", "Not confirmed"] };
+  const FIT = { met: ["pass", "Met"], partial: ["warn", "Partly"], missing: ["fail", "Missing"] };
+  const sentence = (text) => { const words = text.replaceAll("_", " "); return words[0].toUpperCase() + words.slice(1); };
+  // Five cells, filled to the score, in the same shape as the memory map.
+  const meter = (score) => `<span><span class="meter" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) =>
+    `<i style="--s:${i};--f:${Math.max(0, Math.min(1, score - i))}"></i>`).join("")}</span>${score.toFixed(1)} out of 5</span>`;
 
   const applications = (list) => list.length
-    ? list.map((a) => row(`${a.role_title} · ${a.company}`, line(`Applied ${a.applied}${a.follow_up ? `, follow up ${a.follow_up}` : ""}`),
-      "status-pass", a.status.replace("_", " ").toUpperCase())).join("")
+    ? list.map((a) => row(`${a.role_title}, ${a.company}`, line(`Applied ${a.applied}${a.follow_up ? `, follow up ${a.follow_up}` : ""}`),
+      "pass", sentence(a.status))).join("")
     : line("Nothing here yet.");
 
   const jobCard = (r) => {
-      const [label, color] = DECISIONS[r.decision];
       const evidence = r.requirements.map((q) => row(`${q.requirement}${q.importance === "must" ? " (must have)" : ""}`,
         line(`Job asks: "${q.job_quote}"`) + line(q.resume_quote ? `Your resume: "${q.resume_quote}"` : "Not found in your resume."),
-        FIT[q.status], q.status.toUpperCase())).join("");
+        ...FIT[q.status])).join("");
       const id = `job ${r.job_id}`;
       return card(jobName(r), `
-        <p class="text-[26px] font-bold ${color}">${label}${r.score === null ? "" : `<span class="text-[13px] text-on-surface ml-2">${r.score.toFixed(1)} / 5 fit</span>`}</p>
+        <div class="verdict ${r.decision}"><b>${DECISIONS[r.decision]}</b>${r.score === null ? "" : meter(r.score)}</div>
         ${line(r.headline)}
         ${r.liveness ? row(r.liveness.source, line(r.liveness.evidence), ...OPEN[r.liveness.status]) : ""}
-        ${r.dealbreakers.map((d) => row(d.reason, line(`Job says: "${d.job_quote}"`) + (d.preference ? line(`You said: "${d.preference}"`) : ""), "status-fail", "DEALBREAKER")).join("")}
-        ${r.scam_flags.map((f) => row("Scam warning sign", line(f), "status-warn", "CHECK")).join("")}
-        ${evidence ? `<details><summary class="cursor-pointer text-[12px] text-secondary">Evidence (${r.requirements.length})</summary><div class="space-y-2 mt-2">${evidence}</div></details>` : ""}
-        ${link(r.job_url, "Open job")}
-        ${r.liveness && r.liveness.status === "closed" ? "" : actions(
+        ${r.dealbreakers.map((d) => row(d.reason, line(`Job says: "${d.job_quote}"`) + (d.preference ? line(`You said: "${d.preference}"`) : ""), "fail", "Dealbreaker")).join("")}
+        ${r.scam_flags.map((f) => row("Scam warning sign", line(f), "warn", "Check")).join("")}
+        ${evidence ? more(`Evidence (${r.requirements.length})`, evidence) : ""}
+        ${r.liveness && r.liveness.status === "closed" ? actions(link(r.job_url, "Open job")) : actions(link(r.job_url, "Open job"),
           ask("Make resume PDF", `Make a tailored resume PDF for ${id}`), ask("Prepare the form", `Prepare my application form answers for ${id}`), ask("Draft an email", `Draft an application email for ${id}`),
           ask("I applied", `I applied to ${id}. Save it.`))}`);
     };
 
-  const openings = (list) => list.map((o) => row(`${o.title} · ${o.company}`,
-    line([o.location || "Location not stated", o.site].filter(Boolean).join(" · "))
-    + `<div class="flex flex-wrap items-center gap-3 mt-1">${link(o.url, "Open")}${o.earlier_verdict ? "" : ask("Check this one", `Check this job: ${o.url}`)}</div>`,
-    o.earlier_verdict || o.is_new ? "status-pass" : "", o.earlier_verdict ? `CHECKED: ${o.earlier_verdict.toUpperCase()}` : "NEW")).join("");
+  const openings = (list) => list.map((o) => row(`${o.title}, ${o.company}`,
+    line([o.location || "Location not stated", o.site].filter(Boolean).join(", "))
+    + `<div class="tools">${link(o.url, "Open")}${o.earlier_verdict ? "" : ask("Check this one", `Check this job: ${o.url}`)}</div>`,
+    "pass", o.earlier_verdict ? `Checked: ${o.earlier_verdict}` : o.is_new ? "New" : "")).join("");
 
   const CARDS = {
     check_job: (r) => jobCard(r),
@@ -64,27 +60,27 @@
         + (fresh.length > 1 ? actions(ask(`Score the top ${fresh.length}`, `Score these jobs: ${fresh.join(" ")}`)) : "") + failed);
     },
     read_job_alert: (r) => card(`${r.matched} jobs in this alert`, openings(r.openings)),
-    suggest_job_titles: (r) => card("Titles you could also search", r.titles.map((t) => row(t.title, line(t.why) + line(`Your resume: "${t.resume_quote}"`), "status-pass", t.kind.toUpperCase())).join("")
+    suggest_job_titles: (r) => card("Titles you could also search", r.titles.map((t) => row(t.title, line(t.why) + line(`Your resume: "${t.resume_quote}"`), "pass", sentence(t.kind))).join("")
       + (r.titles.length ? actions(ask("Search these titles", `Find jobs with these titles: ${r.titles.map((t) => t.title).join(", ")}`)) : line("No titles had clear support in your resume."))),
     research_company(r) {
       const quoted = (items, title) => items.map((i) => row(title(i), line(`"${i.quote}"`))).join("");
       return card(r.company, line(`Taken only from ${r.sources.join(" and ")}.`) + quoted(r.facts, (f) => `${f.label}: ${f.value}`)
         + quoted(r.positives, (p) => `Could suit you: ${p.point}`) + quoted(r.concerns, (c) => `Ask about: ${c.point}`));
     },
-    review_scam_risk: (r) => card(`Scam risk: ${r.risk_level}`, line(r.summary) + r.warnings.map((w) => row("Warning", line(w), "status-warn", "CHECK")).join("")),
+    review_scam_risk: (r) => card(`Scam risk: ${r.risk_level}`, line(r.summary) + r.warnings.map((w) => row("Warning", line(w), "warn", "Check")).join("")),
     make_resume: (r) => card("Your tailored resume", `
-      <a href="${attr(r.download)}" download class="suggestion-chip inline-block">Download PDF</a>
+      <div class="tools"><a href="${attr(r.download)}" download class="button primary">Download PDF</a></div>
       ${line("Read every line before you send it.")}
       ${r.rewrites_refused ? line(`Rewrites refused for adding something new: ${r.rewrites_refused}. Your own words were kept.`) : ""}
-      ${r.changes.length ? `<details><summary class="cursor-pointer text-[12px] text-secondary">What changed (${r.changes.length})</summary><div class="space-y-2 mt-2">${r.changes.map((c) => `<div class="auth-check-row"><div class="auth-check-main"><span class="auth-check-detail line-through">${escapeHtml(c.before)}</span><span class="auth-check-title">${escapeHtml(c.after)}</span></div></div>`).join("")}</div></details>` : line("No wording was changed, only the order.")}
-      ${r.left_out.length ? `<details><summary class="cursor-pointer text-[12px] text-secondary">Left out (${r.left_out.length})</summary>${r.left_out.map(line).join("")}</details>` : ""}`),
+      ${r.changes.length ? more(`What changed (${r.changes.length})`, r.changes.map((c) => `<div class="item"><div><del>${escapeHtml(c.before)}</del><p class="said">${escapeHtml(c.after)}</p></div></div>`).join("")) : line("No wording was changed, only the order.")}
+      ${r.left_out.length ? more(`Left out (${r.left_out.length})`, r.left_out.map((t) => row(t, "")).join("")) : ""}`),
     prepare_application: (r) => card(`Answers for ${r.source}`, r.answers.map((a) => row(a.question,
-      a.answer ? `<p class="whitespace-pre-wrap text-[13px] my-1">${escapeHtml(a.answer)}</p>${a.check_before_sending.map(line).join("")}${copy(a.answer)}` : line("You need to answer this one."),
-      !a.answer || a.check_before_sending.length ? "status-warn" : "", a.answer ? "CHECK" : "YOURS")).join("")
+      a.answer ? `<p class="said">${escapeHtml(a.answer)}</p>${a.check_before_sending.map(line).join("")}${copy(a.answer)}` : line("You need to answer this one."),
+      "warn", !a.answer ? "Yours to answer" : a.check_before_sending.length ? "Check" : "")).join("")
       + line("Paste these in, check them, then press Submit yourself.") + link(r.job_url, "Open the application")),
-    draft_message: (r) => card(r.kind.replace("_", " "), `${r.subject ? row("Subject", line(r.subject)) : ""}
-      <p class="whitespace-pre-wrap text-[13px]">${escapeHtml(r.text)}</p>
-      ${r.check_before_sending.map((w) => row("Check before sending", line(w), "status-warn", "CHECK")).join("")}
+    draft_message: (r) => card(sentence(r.kind), `${r.subject ? row("Subject", line(r.subject)) : ""}
+      <p class="said">${escapeHtml(r.text)}</p>
+      ${r.check_before_sending.map((w) => row("Check before sending", line(w), "warn", "Check")).join("")}
       ${actions(copy(r.subject ? `${r.subject}\n\n${r.text}` : r.text))}`),
     list_applications: (r) => card("Applications", applications(r.applications)),
     save_application: (r) => card("Saved to your tracker", applications([r])),
@@ -95,8 +91,10 @@
 
   window.renderAgentSteps = (steps) => {
     const box = document.createElement("div");
-    box.className = "space-y-3 mt-3";
+    box.className = "results arriving";
     box.innerHTML = (steps || []).map((step) => (step.ok && CARDS[step.action] ? CARDS[step.action](step.result) : "")).join("");
+    box.hidden = !box.children.length;
+    box.querySelectorAll(".result").forEach((result, i) => result.style.setProperty("--i", Math.min(i, 6)));
     return box;
   };
 

@@ -8,7 +8,7 @@ a career agent that finds openings, tells you which to skip, tailors your resume
 and drafts your messages. it remembers you. you press send.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-187_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-192_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -73,6 +73,13 @@ aadhaar, pan and your full address out of your resume.
 
 what you tell the assistant goes into your **memory vault**, and every new chat
 starts with it.
+
+<br>
+
+## 🧩 the memory map
+
+the grid beside the chat is the heap. each fact you tell it becomes a block, and
+longer facts take more cells. point at a block to read it, click to edit it.
 
 <br>
 
@@ -148,8 +155,8 @@ actually act on it anyway.
 | voice / vision | `Faster-Whisper` · `BLIP` |
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
-| frontend | vanilla JS + Tailwind, terminal/HUD aesthetic |
-| tests | `pytest` — 187 tests, run by GitHub Actions |
+| frontend | vanilla JS and plain CSS, no build step, light and dark |
+| tests | `pytest` — 192 tests, run by GitHub Actions |
 
 </div>
 
@@ -195,6 +202,9 @@ or just skip all that → **[malloc-app.onrender.com](https://malloc-app.onrende
 <br>
 
 <div align="center">
+
+animation patterns from [21st.dev](https://21st.dev) (border beam, text shimmer, theme toggler), rebuilt without React<br>
+icons by [Lucide](https://lucide.dev) (ISC), fonts Schibsted Grotesk and Spline Sans Mono (OFL)
 
 apply-or-skip idea and score bands inspired by [career-ops](https://github.com/career-ops-hq/career-ops) (MIT)
 

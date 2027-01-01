@@ -1,11 +1,12 @@
 /**
- * Memora — Intelligent Career & Memory Engine
- * Client Application Logic
+ * malloc(): what each screen does. Motion and the memory map live in motion.js.
  */
 
 // ============================================================================
 // State Management
 // ============================================================================
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#${name}"/></svg>`;
+
 const state = {
   conversationId: localStorage.getItem("memora_conv_id") || null,
   isRecording: false,
@@ -37,14 +38,11 @@ localStorage.removeItem("memora_user_id");
 // ============================================================================
 const dom = {
   // Sidebar & Navigation
-  convIdDisplay: document.getElementById("conv-id-display"),
   btnNewChat: document.getElementById("btn-new-chat"),
   btnSwitchUser: document.getElementById("btn-switch-user"),
   serverStatus: document.getElementById("server-status"),
-  navItems: document.querySelectorAll(".nav-item"),
+  navItems: document.querySelectorAll(".nav-item[data-tab]"),
   tabPanes: document.querySelectorAll(".tab-pane"),
-  currentTabTitle: document.getElementById("current-tab-title"),
-  currentTabSubtitle: document.getElementById("current-tab-subtitle"),
   memoryCountBadge: document.getElementById("memory-count-badge"),
   jobsDueBadge: document.getElementById("jobs-due-badge"),
   
@@ -52,7 +50,6 @@ const dom = {
   chatMessages: document.getElementById("chat-messages"),
   chatForm: document.getElementById("chat-form"),
   chatInput: document.getElementById("chat-input"),
-  chatSuggestions: document.getElementById("chat-suggestion-chips"),
   btnVoiceRecord: document.getElementById("btn-voice-record"),
   voiceRecordingBar: document.getElementById("voice-recording-bar"),
   recordingTimer: document.getElementById("recording-timer"),
@@ -93,7 +90,6 @@ const dom = {
   atsLoadingState: document.getElementById("ats-loading-state"),
   atsResultsView: document.getElementById("ats-results-view"),
   atsScoreVal: document.getElementById("ats-score-val"),
-  atsGaugeCircle: document.getElementById("ats-gauge-circle"),
   atsVerdictPill: document.getElementById("ats-verdict-pill"),
   atsL1Val: document.getElementById("ats-l1-val"),
   atsL2Val: document.getElementById("ats-l2-val"),
@@ -203,7 +199,6 @@ const dom = {
 // Initialization
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
-  renderUserInfo();
   setupNavigation();
   setupProfileModal();
   setupChatHandlers();
@@ -220,15 +215,13 @@ document.addEventListener("DOMContentLoaded", () => {
   loadResumes();
   loadJobs();
   checkGmailStatus();
+  resetChatView();
   switchTab("tab-chat");
   
   // Poll health and due follow-ups periodically
   setInterval(checkHealth, 30000);
 });
 
-function renderUserInfo() {
-  if (dom.convIdDisplay) dom.convIdDisplay.textContent = state.conversationId ? state.conversationId.substring(0, 8) + '...' : "(new)";
-}
 
 // ============================================================================
 // Navigation & Tabs (Desktop Sidebar + Mobile Drawer & Bottom Bar)
@@ -288,10 +281,10 @@ function setupNavigation() {
     dom.btnNewChat.addEventListener("click", () => {
       state.conversationId = null;
       localStorage.removeItem("memora_conv_id");
-      renderUserInfo();
       resetChatView();
       closeMobileSidebar();
-      showToast("Started new terminal session", "info");
+      dom.chatInput.focus();
+      switchTab("tab-chat");
     });
   }
 }
@@ -311,20 +304,10 @@ function switchTab(tabId) {
     pane.classList.toggle("active", pane.id === tabId);
   });
 
-  const tabTitles = {
-        "tab-chat": { title: "TERMINAL_SESSION", subtitle: "// System initialized. Active memory extraction online." },
-    "tab-memory": { title: "MEMORY_VAULT_SYS", subtitle: "// Persistent structured extractions. Synthesized knowledge base." },
-    "tab-matcher": { title: "RESUME", subtitle: "// Used by the agent to judge jobs and write drafts" },
-    "tab-ats": { title: "ATS_PARSEABILITY_AUDIT", subtitle: "// Can hiring software read your resume?" },
-    "tab-outreach": { title: "APPLY_VIA_EMAIL_SYS", subtitle: "// Informal JD extraction, resume-grounded drafting, fabrication audit & Gmail sender" },
-    "tab-jobs": { title: "JOB_TRACKER_SYS", subtitle: "// Monitoring active engagements & follow-up timelines" },
-    "tab-docs": { title: "API_SWAGGER_EXPLORER", subtitle: "// FastAPI OpenAPI interactive documentation" }
-  };
+  window.ui.moveMarker();
 
-  if (tabTitles[tabId]) {
-    if (dom.currentTabTitle) dom.currentTabTitle.textContent = tabTitles[tabId].title;
-    if (dom.currentTabSubtitle) dom.currentTabSubtitle.textContent = tabTitles[tabId].subtitle;
-  }
+  const apiDocs = document.getElementById("api-docs");
+  if (tabId === "tab-docs" && !apiDocs.src) apiDocs.src = "/docs";  // loaded only when opened
 
   if (tabId === "tab-memory") {
     loadMemories();
@@ -397,6 +380,7 @@ function setupChatHandlers() {
 
     appendMessage("user", messageToSend);
     const typingId = showTypingIndicator();
+    window.ui.setBusy(true);
     const sendButton = document.getElementById("btn-send");
     sendButton.disabled = true;
 
@@ -430,7 +414,6 @@ function setupChatHandlers() {
             const data = await retryResp.json();
             state.conversationId = data.conversation_id;
             localStorage.setItem("memora_conv_id", data.conversation_id);
-            renderUserInfo();
             appendMessage("assistant", data.reply, data.steps);
             loadJobs();
             setTimeout(loadMemories, 2500);
@@ -443,19 +426,18 @@ function setupChatHandlers() {
       const data = await resp.json();
       state.conversationId = data.conversation_id;
       localStorage.setItem("memora_conv_id", data.conversation_id);
-      renderUserInfo();
 
       appendMessage("assistant", data.reply, data.steps);
-            loadJobs();
+      loadJobs();
 
       // Auto-refresh memories in background after chat turn
       setTimeout(loadMemories, 2500);
 
     } catch (err) {
       removeTypingIndicator(typingId);
-      appendMessage("assistant", `⚠️ Error: ${err.message}`);
-      showToast(err.message, "error");
+      appendMessage("failed", `That didn't work: ${err.message}`);
     } finally {
+      window.ui.setBusy(false);
       sendButton.disabled = false;
     }
   });
@@ -467,89 +449,38 @@ function useSuggestion(text) {
 }
 window.useSuggestion = useSuggestion;
 
-const SUGGESTION_CHIPS = `
-  <button class="suggestion-chip" onclick="useSuggestion('Find AI engineer jobs for me')">🔎 Find jobs</button>
-  <button class="suggestion-chip" onclick="useSuggestion('Should I apply to this job? ')">🚦 Check a job</button>
-  <button class="suggestion-chip" onclick="useSuggestion('Which follow-ups are due?')">⏰ Follow-ups due</button>
-`;
-
-function updateDynamicSuggestionChips() {
-  if (!dom.chatSuggestions) return;
-
-  dom.chatSuggestions.innerHTML = SUGGESTION_CHIPS;
-}
 
 function appendMessage(role, content, steps = []) {
-  const msgEl = document.createElement("div");
-  msgEl.className = `w-full my-4 flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
-  
-  const now = new Date();
-  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  if (role === "user") {
-    msgEl.innerHTML = `
-      <div class="flex gap-3 max-w-3xl flex-row-reverse w-full">
-        <div class="w-9 h-9 border border-secondary/50 bg-secondary/10 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(125,244,255,0.2)] rounded-sm">
-          <span class="material-symbols-outlined text-secondary text-[20px]">person</span>
-        </div>
-        <div class="flex-1 flex flex-col items-end">
-          <div class="flex items-baseline gap-3 mb-1.5 flex-row-reverse">
-            <span class="font-label-mono text-[11px] font-bold text-secondary uppercase">OPERATOR</span>
-            <span class="font-label-mono text-[10px] text-on-surface-variant">${timeStr}</span>
-          </div>
-          <div class="border border-secondary/50 bg-secondary/10 text-on-surface p-4 tech-card font-body-md text-[13.5px] glow-secondary max-w-2xl leading-relaxed text-left">
-            ${escapeHtml(content).replace(/\n/g, '<br>')}
-          </div>
-        </div>
-      </div>
-    `;
+  dom.chatMessages.querySelector(".welcome")?.remove();
+  const message = document.createElement("div");
+  message.className = `msg ${role}`;
+  if (role === "assistant") {
+    message.innerHTML = formatChatReply(content);
+    message.append(renderAgentSteps(steps));
   } else {
-    msgEl.innerHTML = `
-      <div class="flex gap-3 max-w-3xl w-full">
-        <div class="w-9 h-9 border border-primary/50 bg-primary/10 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(242,175,255,0.2)] rounded-sm">
-          <span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
-        </div>
-        <div class="flex-1">
-          <div class="flex items-baseline gap-3 mb-1.5">
-            <span class="font-label-mono text-[11px] font-bold text-primary">malloc()_core</span>
-            <span class="font-label-mono text-[10px] text-on-surface-variant">${timeStr}</span>
-          </div>
-          <div class="border border-outline-variant bg-surface-container p-4 tech-card font-body-md text-[13.5px] text-on-surface leading-relaxed">
-            ${formatChatReply(content)}
-          </div>
-        </div>
-      </div>
-    `;
+    const text = document.createElement("p");
+    text.textContent = content;
+    message.append(text);
   }
-
-  if (role !== "user") msgEl.querySelector(".chat-markdown").after(renderAgentSteps(steps));
-  dom.chatMessages.appendChild(msgEl);
-  dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+  dom.chatMessages.append(message);
+  // A reply can be longer than the screen, so show where it starts, not where it ends.
+  if (role === "assistant") message.scrollIntoView({ block: "start" });
+  else dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
 }
 
 function showTypingIndicator() {
   const id = `typing-${Date.now()}`;
+  const started = Date.now();
   const el = document.createElement("div");
   el.id = id;
-  el.className = "w-full my-4 flex justify-start";
-  el.innerHTML = `
-    <div class="flex gap-3 max-w-3xl w-full">
-      <div class="w-9 h-9 border border-primary/50 bg-primary/10 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(242,175,255,0.2)] rounded-sm">
-        <span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
-      </div>
-      <div class="flex-1">
-        <div class="flex items-baseline gap-3 mb-1.5">
-          <span class="font-label-mono text-[11px] font-bold text-primary">malloc()_core</span>
-          <span class="font-label-mono text-[10px] text-primary animate-pulse uppercase">Processing...</span>
-        </div>
-        <div class="border border-outline-variant bg-surface-container p-3 font-label-mono text-[11px] text-primary flex items-center gap-2 w-fit tech-card">
-          <span class="w-1.5 h-3.5 bg-primary shadow-[0_0_5px_#f2afff] animate-pulse inline-block"></span>
-          <span>Working on it. Checking a job can take up to a minute.</span>
-        </div>
-      </div>
-    </div>
-  `;
-  dom.chatMessages.appendChild(el);
+  el.className = "msg working";
+  el.innerHTML = `<span class="shimmer">Working on it</span><time></time>`;
+  const clock = setInterval(() => {
+    if (!el.isConnected) return clearInterval(clock);
+    const seconds = Math.round((Date.now() - started) / 1000);
+    el.querySelector("time").textContent = seconds < 15 ? `${seconds}s` : `${seconds}s. Reading several job pages can take a minute or two.`;
+  }, 1000);
+  dom.chatMessages.append(el);
   dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
   return id;
 }
@@ -561,27 +492,16 @@ function removeTypingIndicator(id) {
 
 function resetChatView() {
   dom.chatMessages.innerHTML = `
-    <div class="w-full max-w-3xl my-2">
-      <div class="assistant-bubble space-y-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-            <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
-          </div>
-          <span class="text-[13px] font-semibold text-white">malloc() Assistant</span>
-          <span class="text-[10px] font-mono text-indigo-400/80 px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20">Continuous Memory</span>
-        </div>
-        
-        <p class="text-[13.5px] text-slate-300 leading-relaxed">
-          New chat. I still remember what you told me before. Paste a job link, or ask me to find openings.
-        </p>
-
-        <div class="pt-2 border-t border-white/[0.06]">
-          <p class="text-[11px] font-medium text-slate-400 mb-2 uppercase tracking-wide font-mono">Suggested Quick Prompts</p>
-          <div class="flex flex-wrap gap-2" id="chat-suggestion-chips">${SUGGESTION_CHIPS}</div>
-        </div>
+    <div class="welcome">
+      <h1>Paste a job link. Find out if it's worth your time.</h1>
+      <p>I check that the job is still open, compare it with your resume, and say apply, maybe or skip. I can find openings too.</p>
+      <div class="starts">
+        <button type="button" onclick="switchTab('tab-matcher')"><strong>Add your resume</strong><span>Needed for scores, drafts and the resume PDF</span></button>
+        <button type="button" onclick="useSuggestion('I am a fresher looking for ')"><strong>Tell me your goals</strong><span>Experience, role, city and expected salary</span></button>
+        <button type="button" data-ask="/scan"><strong>Find openings</strong><span>Company job boards, Internshala and Instahyre</span></button>
+        <button type="button" data-ask="Which follow-ups are due?"><strong>See follow-ups</strong><span>Applications that have gone quiet</span></button>
       </div>
-    </div>
-  `;
+    </div>`;
 }
 
 // ============================================================================
@@ -643,15 +563,15 @@ async function toggleVoiceRecording() {
         dom.recordingTimer.textContent = `${mins}:${remSec < 10 ? '0' : ''}${remSec}`;
       }, 1000);
 
-      showToast("Recording audio... Speak now!", "info");
+      showToast("Recording. Speak now.", "info");
     } catch (err) {
-      showToast(`Microphone access error: ${err.message}`, "error");
+      showToast(`The microphone is not available: ${err.message}`, "error");
     }
   }
 }
 
 async function processAudioTranscription(blob) {
-  showToast("Transcribing voice with Whisper...", "info");
+  showToast("Turning your recording into text", "info");
   const formData = new FormData();
   formData.append("file", blob, "recording.wav");
 
@@ -665,17 +585,17 @@ async function processAudioTranscription(blob) {
     if (data.text) {
       dom.chatInput.value = data.text;
       dom.chatInput.focus();
-      showToast("Voice transcribed successfully!", "success");
+      showToast("Recording added to your message", "success");
     }
   } catch (err) {
-    showToast(`Whisper transcription error: ${err.message}`, "error");
+    showToast(`Could not read the recording: ${err.message}`, "error");
   }
 }
 
 function handleImageSelected(file) {
   state.selectedImageFile = file;
   dom.previewContent.innerHTML = `
-    <span class="preview-tag">🖼️ Image: <strong>${escapeHtml(file.name)}</strong> (${(file.size / 1024).toFixed(1)} KB)</span>
+    <span>Image: <strong>${escapeHtml(file.name)}</strong> (${(file.size / 1024).toFixed(1)} KB)</span>
   `;
   dom.mediaPreview.classList.remove("hidden");
 }
@@ -688,7 +608,7 @@ function clearMediaPreview() {
 }
 
 async function handleImageCaptioning(file) {
-  showToast("Analyzing image with BLIP...", "info");
+  showToast("Reading the image", "info");
   const formData = new FormData();
   formData.append("file", file);
 
@@ -710,7 +630,7 @@ async function handleImageCaptioning(file) {
 function setupMemoryVaultHandlers() {
   dom.btnRefreshMemories.addEventListener("click", () => {
     loadMemories();
-    showToast("Memory Vault synced!", "info");
+    showToast("Memory refreshed", "info");
   });
 
   dom.memorySearchInput.addEventListener("input", filterAndRenderMemories);
@@ -748,7 +668,7 @@ function setupMemoryVaultHandlers() {
         });
         if (!resp.ok) throw new Error("Failed to update memory");
         dom.editMemoryModal.classList.add("hidden");
-        showToast("Memory updated successfully!", "success");
+        showToast("Memory saved", "success");
         loadMemories();
       } catch (err) {
         showToast(err.message, "error");
@@ -764,10 +684,8 @@ async function loadMemories() {
 
     const data = await resp.json();
     state.memories = data;
-    document.getElementById("memory-count-card").textContent = state.memories.length;
+    window.ui.renderHeap(data, showMemory);
     if (dom.memoryCountBadge) dom.memoryCountBadge.textContent = data.length;
-    const sidebarVaultCount = document.getElementById("sidebar-vault-count");
-    if (sidebarVaultCount) sidebarVaultCount.textContent = data.length;
 
     const semantic = data.filter(m => m.memory_type === "semantic").length;
     const episodic = data.filter(m => m.memory_type === "episodic").length;
@@ -777,7 +695,6 @@ async function loadMemories() {
     if (dom.countEpisodicMemories) dom.countEpisodicMemories.textContent = episodic;
 
     filterAndRenderMemories();
-    updateDynamicSuggestionChips(data);
   } catch (err) {
     console.error("Failed to load memories:", err);
   }
@@ -796,88 +713,36 @@ function filterAndRenderMemories() {
   }
 
   if (!list.length) {
-    dom.memoriesGrid.innerHTML = `
-      <div class="col-span-full py-12 flex items-center justify-center">
-        <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-12 gap-6">
-          <div class="md:col-span-8 bg-surface-container border border-outline-variant/50 p-8 md:p-12 flex flex-col items-center justify-center text-center tech-card glow-primary relative overflow-hidden group">
-            <div class="w-20 h-20 mb-6 bg-background border border-primary/50 flex items-center justify-center glow-primary rounded-sm">
-              <span class="material-symbols-outlined text-[42px] text-primary text-glow-primary">psychology</span>
-            </div>
-            <h3 class="font-headline-lg text-[22px] font-bold text-on-surface mb-3">${state.memories.length === 0 ? "NO_MEMORIES_EXTRACTED_YET" : "NO_MATCHING_RECORDS"}</h3>
-            <p class="font-body-md text-body-md text-on-surface-variant max-w-md mb-6">
-              ${state.memories.length === 0 ? "The Memory Vault is currently empty. As you interact with the AI Assistant or upload resumes, structured entities will be automatically indexed here." : "Try adjusting your search query or filter tags."}
-            </p>
-            <button onclick="switchTab('tab-chat')" class="px-6 py-2.5 bg-primary/10 border border-primary text-primary font-label-mono text-label-mono font-bold hover:bg-primary/20 transition-all glow-primary flex items-center gap-2">
-              <span class="material-symbols-outlined text-[18px]">terminal</span>
-              <span>INITIATE_CONVERSATION</span>
-            </button>
-          </div>
-
-          <div class="md:col-span-4 flex flex-col gap-4">
-            <div class="bg-surface-container border border-outline-variant/50 p-5 tech-card glow-secondary flex-1">
-              <div class="flex items-center gap-2 mb-3 pb-3 border-b border-outline-variant/30">
-                <span class="material-symbols-outlined text-secondary text-[18px]">memory</span>
-                <h4 class="font-label-mono text-label-mono text-secondary uppercase">SYSTEM_STATUS</h4>
-              </div>
-              <ul class="space-y-3 font-label-mono text-[11px] text-on-surface-variant">
-                <li class="flex justify-between items-center">
-                  <span>EXTRACTION_ENGINE</span>
-                  <span class="text-secondary font-bold text-glow-secondary">ONLINE</span>
-                </li>
-                <li class="flex justify-between items-center">
-                  <span>VECTOR_INDEX</span>
-                  <span class="text-primary font-bold">${state.memories.length}_ENTITIES</span>
-                </li>
-                <li class="flex justify-between items-center">
-                  <span>SYNC_LATENCY</span>
-                  <span class="text-primary font-bold">12ms</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="bg-surface-container border border-outline-variant/50 p-5 tech-card glow-primary flex-1">
-              <div class="flex items-center gap-2 mb-3 pb-3 border-b border-outline-variant/30">
-                <span class="material-symbols-outlined text-primary text-[18px]">schema</span>
-                <h4 class="font-label-mono text-label-mono text-primary uppercase text-glow-primary">EXPECTED_SCHEMA</h4>
-              </div>
-              <div class="bg-background border border-outline-variant/30 p-3 font-label-mono text-[10px] text-on-surface-variant rounded-sm">
-                <pre class="whitespace-pre-wrap text-primary/80"><code>{
-  "entity_type": "Skill",
-  "value": "Python, FastAPI",
-  "confidence": 0.98
-}</code></pre>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
+    dom.memoriesGrid.innerHTML = state.memories.length
+      ? `<p class="empty">Nothing matches. Try another word, or choose All.</p>`
+      : `<div class="empty"><p>No memories yet. Tell the agent your experience, skills, target role and city, and it keeps them here.</p>
+          <button type="button" class="button" onclick="switchTab('tab-chat')">Talk to the agent</button></div>`;
     return;
   }
 
   dom.memoriesGrid.innerHTML = list.map(m => `
-    <div class="memory-card">
-      <div class="memory-card-header">
-        <span class="memory-type-badge memory-type-${m.memory_type}">
-          <span class="material-symbols-outlined text-[14px]">${m.memory_type === 'semantic' ? 'lightbulb' : 'event'}</span>
-          <span>${m.memory_type === 'semantic' ? 'Fact / Skill' : 'Experience'}</span>
-        </span>
-        <div class="flex items-center gap-1">
-          <button class="btn-card-action" onclick="openEditMemoryModal('${m.id}')" title="Edit memory">
-            <span class="material-symbols-outlined text-[14px] text-slate-300">edit</span>
-          </button>
-          <button class="btn-card-action danger" onclick="deleteMemory('${m.id}')" title="Delete memory">
-            <span class="material-symbols-outlined text-[14px] text-rose-400">delete</span>
-          </button>
-        </div>
+    <article class="memory ${m.memory_type === "episodic" ? "episodic" : ""}" id="memory-${m.id}">
+      <div>${escapeHtml(m.content)}
+        <small>${m.memory_type === "episodic" ? "Experience" : "Fact or skill"}, importance ${Math.round((m.importance || 0.5) * 100)}%, saved ${(m.created_at || "").substring(0, 10)}</small></div>
+      <div class="acts">
+        <button type="button" class="icon-button" onclick="openEditMemoryModal('${m.id}')" aria-label="Edit memory">${icon("pencil")}</button>
+        <button type="button" class="icon-button" onclick="deleteMemory('${m.id}')" aria-label="Delete memory">${icon("trash-2")}</button>
       </div>
-      <div class="memory-content">${escapeHtml(m.content)}</div>
-      <div class="memory-meta">
-        <span>Importance: <strong class="text-indigo-300 font-mono">${Math.round((m.importance || 0.5) * 100)}%</strong></span>
-        <span>${(m.created_at || '').substring(0, 10)}</span>
-      </div>
-    </div>
-  `).join("");
+    </article>`).join("");
+  const open = document.getElementById(`memory-${state.openMemoryId}`);
+  if (open) open.classList.add("on");
+}
+
+// Opens the Memory screen at the block that was clicked in the map.
+function showMemory(id) {
+  state.activeMemoryFilter = "all";
+  dom.memorySearchInput.value = "";
+  dom.memoryFilterPills.querySelectorAll(".pill").forEach((p) => p.classList.toggle("active", p.dataset.filter === "all"));
+  switchTab("tab-memory");
+  filterAndRenderMemories();
+  const row = document.getElementById(`memory-${id}`);
+  state.openMemoryId = id;
+  if (row) { row.classList.add("on"); row.scrollIntoView({ block: "center" }); }
 }
 
 window.openEditMemoryModal = function(id) {
@@ -890,11 +755,11 @@ window.openEditMemoryModal = function(id) {
 };
 
 window.deleteMemory = async function(id) {
-  if (!confirm("Are you sure you want to remove this memory fact?")) return;
+  if (!confirm("Delete this memory? The agent will forget it.")) return;
   try {
     const resp = await fetch(`/memories/${id}`, { method: "DELETE" });
     if (!resp.ok) throw new Error("Failed to delete memory");
-    showToast("Memory removed", "info");
+    showToast("Memory deleted", "info");
     loadMemories();
   } catch (err) {
     showToast(err.message, "error");
@@ -926,12 +791,12 @@ function setupMatcherHandlers() {
 
   dom.btnDeleteActiveResume.addEventListener("click", async () => {
     if (!state.activeResumeId) return;
-    if (!confirm("Are you sure you want to delete this saved resume profile?")) return;
+    if (!confirm("Delete this resume?")) return;
 
     try {
       const resp = await fetch(`/matcher/resumes/${state.activeResumeId}`, { method: "DELETE" });
       if (!resp.ok) throw new Error("Failed to delete resume");
-      showToast("Resume profile deleted", "info");
+      showToast("Resume deleted", "info");
       loadResumes();
     } catch (err) {
       showToast(err.message, "error");
@@ -942,16 +807,16 @@ function setupMatcherHandlers() {
 
   dom.resumeDropzone.addEventListener("dragover", (e) => {
     e.preventDefault();
-    dom.resumeDropzone.style.borderColor = "var(--accent-primary)";
+    dom.resumeDropzone.classList.add("over");
   });
 
   dom.resumeDropzone.addEventListener("dragleave", () => {
-    dom.resumeDropzone.style.borderColor = "var(--border-color)";
+    dom.resumeDropzone.classList.remove("over");
   });
 
   dom.resumeDropzone.addEventListener("drop", async (e) => {
     e.preventDefault();
-    dom.resumeDropzone.style.borderColor = "var(--border-color)";
+    dom.resumeDropzone.classList.remove("over");
     if (e.dataTransfer.files.length > 0) {
       await handleResumeFileUpload(e.dataTransfer.files[0]);
     }
@@ -966,10 +831,10 @@ function setupMatcherHandlers() {
   // 3. Save Resume Button
   dom.btnSaveResume.addEventListener("click", async () => {
     const text = dom.matcherResumeText.value.trim();
-    const title = dom.resumeTitleInput.value.trim() || "Master Resume";
+    const title = dom.resumeTitleInput.value.trim() || "My resume";
 
     if (!text) {
-      showToast("Resume text is empty", "error");
+      showToast("Upload or paste your resume first", "error");
       return;
     }
 
@@ -985,7 +850,7 @@ function setupMatcherHandlers() {
       });
 
       if (!resp.ok) throw new Error("Failed to save resume");
-      showToast(`Saved resume profile "${title}"!`, "success");
+      showToast(`Saved "${title}"`, "success");
       loadResumes();
     } catch (err) {
       showToast(err.message, "error");
@@ -1022,16 +887,16 @@ function setupAtsCheckerHandlers() {
 
     dom.atsResumeDropzone.addEventListener("dragover", (e) => {
       e.preventDefault();
-      dom.atsResumeDropzone.style.borderColor = "var(--accent-primary)";
+      dom.atsResumeDropzone.classList.add("over");
     });
 
     dom.atsResumeDropzone.addEventListener("dragleave", () => {
-      dom.atsResumeDropzone.style.borderColor = "var(--border-color)";
+      dom.atsResumeDropzone.classList.remove("over");
     });
 
     dom.atsResumeDropzone.addEventListener("drop", async (e) => {
       e.preventDefault();
-      dom.atsResumeDropzone.style.borderColor = "var(--border-color)";
+      dom.atsResumeDropzone.classList.remove("over");
       if (e.dataTransfer.files.length > 0) {
         await handleAtsFileUpload(e.dataTransfer.files[0]);
       }
@@ -1050,7 +915,7 @@ function setupAtsCheckerHandlers() {
   dom.btnRunAtsCheck.addEventListener("click", async () => {
     const text = dom.atsResumeText.value.trim();
     if (!text) {
-      showToast("Please select a resume profile or upload a resume file", "error");
+      showToast("Choose or upload a resume first", "error");
       dom.atsResumeText.focus();
       return;
     }
@@ -1079,10 +944,9 @@ function setupAtsCheckerHandlers() {
       const result = await resp.json();
       state.lastAtsResult = result;
       renderAtsResults(result);
-      showToast(`ATS audit complete: ${result.overall_score}% (${result.label})`, "success");
 
     } catch (err) {
-      showToast(`ATS audit notice: ${err.message}`, "error");
+      showToast(`Could not check the resume: ${err.message}`, "error");
       dom.atsLoadingState.classList.add("hidden");
       dom.atsEmptyState.classList.remove("hidden");
     } finally {
@@ -1098,7 +962,7 @@ function atsFileName(text) {
 }
 
 async function handleAtsFileUpload(file) {
-  showToast(`Parsing resume (${file.name})...`, "info");
+  showToast(`Reading ${file.name}`, "info");
   const formData = new FormData();
   formData.append("title", file.name.replace(/\.[^/.]+$/, ""));
   formData.append("file", file);
@@ -1116,7 +980,7 @@ async function handleAtsFileUpload(file) {
 
     const data = await resp.json();
     dom.atsResumeText.value = data.resume_text;
-    showToast(`Extracted ${data.char_count} characters from resume!`, "success");
+    showToast("Resume read. Press Check resume.", "success");
     loadResumes();
   } catch (err) {
     showToast(err.message, "error");
@@ -1130,22 +994,9 @@ function renderAtsResults(res) {
   dom.atsEmptyState.classList.add("hidden");
   dom.atsResultsView.classList.remove("hidden");
 
-  // Overall Score & Gauge
-  dom.atsScoreVal.innerHTML = `${res.overall_score}<span class="text-[32px] text-primary/70">%</span>`;
-  if (dom.atsGaugeCircle) {
-    dom.atsGaugeCircle.className = "gauge-circle";
-    if (res.overall_score >= 80) dom.atsGaugeCircle.classList.add("score-strong");
-    else if (res.overall_score >= 65) dom.atsGaugeCircle.classList.add("score-good");
-    else if (res.overall_score >= 50) dom.atsGaugeCircle.classList.add("score-moderate");
-    else dom.atsGaugeCircle.classList.add("score-low");
-  }
-
-  // Verdict Pill
-  dom.atsVerdictPill.textContent = res.label.toUpperCase();
-  dom.atsVerdictPill.className = "px-4 py-1.5 border border-secondary text-secondary font-label-mono text-[11px] uppercase tracking-widest glow-secondary bg-secondary/10";
-  if (res.overall_score < 50) {
-    dom.atsVerdictPill.className = "px-4 py-1.5 border border-error text-error font-label-mono text-[11px] uppercase tracking-widest glow-error bg-error/10";
-  }
+  window.ui.countTo(dom.atsScoreVal, Math.round(res.overall_score), "%");
+  dom.atsVerdictPill.textContent = res.label;
+  dom.atsVerdictPill.classList.toggle("low", res.overall_score < 50);
 
   // Sub-scores
   dom.atsL1Val.textContent = `${res.layer1_score}%`;
@@ -1155,64 +1006,31 @@ function renderAtsResults(res) {
   dom.atsL2Val.parentElement.classList.toggle("hidden", !hasModels);
   dom.atsMlChecksList.parentElement.classList.toggle("hidden", !hasModels);
 
-  // Layer 1: Rule-Based Checks List
-  dom.atsRuleChecksList.innerHTML = (res.rule_based_checks || []).map(c => {
-    const badgeCls = c.status === "pass" ? "status-pass" : c.status === "warn" ? "status-warn" : "status-fail";
-    const badgeText = c.status === "pass" ? "✓ PASS" : c.status === "warn" ? "⚠️ WARN" : "✗ FAIL";
-    const title = formatCheckTitle(c.name);
+  const RESULT = { pass: ["pass", "Pass"], warn: ["warn", "Improve"], fail: ["fail", "Fix"] };
+  const checkRow = (c) => {
+    const [cls, label] = RESULT[c.status] || ["", "Not run"];
+    return `<div class="item"><div><h4>${escapeHtml(formatCheckTitle(c.name))}</h4><p>${escapeHtml(c.detail)}</p></div><span class="tag ${cls}">${label}</span></div>`;
+  };
+  dom.atsRuleChecksList.innerHTML = (res.rule_based_checks || []).map(checkRow).join("");
+  dom.atsMlChecksList.innerHTML = (res.ml_checks || []).map(checkRow).join("");
 
-    return `
-      <div class="ats-check-row">
-        <div class="ats-check-main">
-          <span class="ats-check-title">${escapeHtml(title)}</span>
-          <span class="ats-check-detail">${escapeHtml(c.detail)}</span>
-        </div>
-        <span class="ats-status-badge ${badgeCls}">${badgeText}</span>
-      </div>
-    `;
-  }).join("");
-
-  // Layer 2: ML Signals List
-  dom.atsMlChecksList.innerHTML = (res.ml_checks || []).map(c => {
-    const badgeCls = c.status === "pass" ? "status-pass" : c.status === "warn" ? "status-warn" : c.status === "fail" ? "status-fail" : "status-unavailable";
-    const badgeText = c.status === "pass" ? "✓ PASS" : c.status === "warn" ? "⚠️ WARN" : c.status === "fail" ? "✗ FAIL" : "⚙️ UNAVAILABLE";
-    const title = formatCheckTitle(c.name);
-
-    return `
-      <div class="ats-check-row">
-        <div class="ats-check-main">
-          <span class="ats-check-title">${escapeHtml(title)} ${c.model ? `<small class="text-muted" style="font-size:11px;font-weight:normal;">(${escapeHtml(c.model)})</small>` : ''}</span>
-          <span class="ats-check-detail">${escapeHtml(c.detail)}</span>
-        </div>
-        <span class="ats-status-badge ${badgeCls}">${badgeText}</span>
-      </div>
-    `;
-  }).join("");
-
-  // Recommendations Checklist
-  dom.atsRecommendationsList.innerHTML = (res.recommendations || []).map(r => `
-    <li>${escapeHtml(r)}</li>
-  `).join("");
+  const advice = res.recommendations || [];
+  dom.atsRecommendationsList.innerHTML = advice.map(r => `<li>${escapeHtml(r)}</li>`).join("");
+  dom.atsRecommendationsList.parentElement.classList.toggle("hidden", !advice.length);
 }
 
 function formatCheckTitle(name) {
   const map = {
-    "file_format": "File Format Compatibility",
-    "filename_conventions": "Filename Hygiene & Conventions",
-    "standard_sections": "Standard ATS Section Headers",
-    "contact_info": "Contact Information Detectability",
-    "multi_column_tables": "Single-Column Layout & Tables",
-    "resume_length": "Resume Length & Word Count",
-    "bullet_point_density": "Bullet Point Formatting & Scannability",
-    "skills_extractable": "Technical Skills Extraction",
-    "designation_extractable": "Job Title Extraction",
-    "role_coherence": "Role Classification & Domain Coherence",
-    "contact_email_domain": "Contact Email & Domain Verification",
-    "messaging_channel_screening": "Recruitment & Messaging Channels",
-    "upfront_fees_and_equipment": "Upfront Fees & Equipment Demands",
-    "unrealistic_pay_and_urgency": "Compensation & Pressure Phrasing",
-    "url_security_and_domain": "URL Protocol & Shortener Hygiene",
-    "posting_structural_quality": "Structural Hygiene & Formatting"
+    "file_format": "File type",
+    "filename_conventions": "File name",
+    "standard_sections": "Section headings",
+    "contact_info": "Contact details",
+    "multi_column_tables": "One column, no tables",
+    "resume_length": "Length",
+    "bullet_point_density": "Bullet points",
+    "skills_extractable": "Skills found",
+    "designation_extractable": "Job titles found",
+    "role_coherence": "Clear target role"
   };
   return map[name] || name.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
 }
@@ -1258,7 +1076,6 @@ function setupOutreachHandlers() {
   if (dom.btnOutreachPresetRayo) {
     dom.btnOutreachPresetRayo.addEventListener("click", () => {
       dom.outreachJdText.value = OUTREACH_RAYO_EXAMPLE;
-      showToast("Loaded Rayo Innovations example posting", "info");
       parseOutreachJD();
     });
   }
@@ -1268,10 +1085,10 @@ function setupOutreachHandlers() {
     dom.btnOutreachFetchUrl.addEventListener("click", async () => {
       const url = (dom.outreachUrlInput.value || "").trim();
       if (!url) {
-        showToast("Please enter a valid job URL to fetch", "warning");
+        showToast("Paste a job link first", "warning");
         return;
       }
-      showToast("Fetching job description from URL...", "info");
+      showToast("Reading the job page", "info");
       parseOutreachJD(url);
     });
   }
@@ -1306,7 +1123,7 @@ function setupOutreachHandlers() {
           );
         }
       } catch (err) {
-        showToast(`OAuth connection error: ${err.message}`, "error");
+        showToast(`Could not connect Gmail: ${err.message}`, "error");
       }
     });
   }
@@ -1319,11 +1136,11 @@ function setupOutreachHandlers() {
           method: "POST"
         });
         if (resp.ok) {
-          showToast("Gmail access disconnected successfully", "info");
+          showToast("Gmail disconnected", "info");
           checkGmailStatus();
         }
       } catch (err) {
-        showToast(`Disconnect error: ${err.message}`, "error");
+        showToast(`Could not disconnect: ${err.message}`, "error");
       }
     });
   }
@@ -1346,7 +1163,7 @@ function setupOutreachHandlers() {
   window.addEventListener("message", (event) => {
     if (event.data && event.data.type === "GMAIL_CONNECTED") {
       checkGmailStatus();
-      showToast(`Gmail account connected: ${event.data.email || ''}`, "success");
+      showToast(`Gmail connected: ${event.data.email || ""}`, "success");
     }
   });
 }
@@ -1358,12 +1175,12 @@ async function parseOutreachJD(urlParam = null) {
   const resumeId = resumeSelectVal !== "active" ? resumeSelectVal : (state.activeResumeId || null);
 
   if (!text && !url) {
-    showToast("Please paste job posting text or provide a JD URL", "warning");
+    showToast("Paste a job post or a link first", "warning");
     return;
   }
 
   dom.btnParseOutreach.disabled = true;
-  dom.btnParseOutreach.innerHTML = `<span class="spinner" style="width:18px;height:18px;border-width:2px;margin:0;"></span> <span>PARSING JOB DETAILS...</span>`;
+  dom.btnParseOutreach.innerHTML = "Reading job post";
 
   try {
     const resp = await fetch("/api/outreach/parse-jd", {
@@ -1420,10 +1237,10 @@ async function parseOutreachJD(urlParam = null) {
       const isRecommended = pos === parsed.recommended_role;
       return `
         <div class="role-option-card ${isSelected ? 'selected' : ''}" data-role="${escapeHtml(pos)}">
-          <label class="flex items-center gap-3 cursor-pointer w-full">
+          <label>
             <input type="radio" name="outreach_role_selection" value="${escapeHtml(pos)}" ${isSelected ? 'checked' : ''}/>
-            <span class="font-label-mono text-[12px] font-bold text-on-surface flex-1">${escapeHtml(pos)}</span>
-            ${isRecommended ? '<span class="cyber-badge cyber-badge-cyan text-[9.5px]">RECOMMENDED FIT</span>' : ''}
+            <span>${escapeHtml(pos)}</span>
+            ${isRecommended ? '<span class="tag pass">Closest to your resume</span>' : ''}
           </label>
         </div>
       `;
@@ -1445,13 +1262,13 @@ async function parseOutreachJD(urlParam = null) {
     dom.outreachStep2Empty.classList.add("hidden");
     dom.outreachStep2Content.classList.remove("hidden");
     setOutreachStep(2);
-    showToast(`Extracted ${positions.length} position(s) from posting`, "success");
+    showToast(positions.length === 1 ? "Found 1 role" : `Found ${positions.length} roles`, "success");
 
   } catch (err) {
     showToast(err.message, "error");
   } finally {
     dom.btnParseOutreach.disabled = false;
-    dom.btnParseOutreach.innerHTML = `<span class="material-symbols-outlined text-[18px]">document_scanner</span> <span>PARSE JOB POSTING DETAILS</span>`;
+    dom.btnParseOutreach.innerHTML = "Read job post";
   }
 }
 
@@ -1502,52 +1319,27 @@ async function draftOutreachEmail() {
     dom.outreachEmailBody.value = data.body || "";
     dom.outreachEmailRecipientConfirm.value = data.recipient || dom.outreachFieldEmail.value || "";
 
-    // Cliché check banner
-    if (data.cliches_detected && data.cliches_detected.length > 0) {
-      dom.outreachClicheStatusTag.textContent = `⚠️ ${data.cliches_detected.length} CLICHÉ(S) REVIEWED`;
-      dom.outreachClicheStatusTag.className = "cyber-badge cyber-badge-alert text-[10px]";
-    } else {
-      dom.outreachClicheStatusTag.textContent = "✓ ZERO CLICHÉS DETECTED";
-      dom.outreachClicheStatusTag.className = "cyber-badge cyber-badge-cyan text-[10px]";
-    }
+    const cliches = (data.cliches_detected || []).length;
+    dom.outreachClicheStatusTag.textContent = cliches ? `Clichés found: ${cliches}` : "No clichés found";
+    dom.outreachClicheStatusTag.className = `tag ${cliches ? "warn" : "pass"}`;
 
-    // Fabrication Flags
     const flags = data.flagged_fabrications || [];
-    if (flags.length > 0) {
-      dom.outreachFabricationSummaryTag.textContent = `⚠️ ${flags.length} UNGROUNDED TERM(S) FLAGGED`;
-      dom.outreachFabricationSummaryTag.className = "text-[10px] text-error font-bold";
-      dom.outreachFabricationFlagsList.innerHTML = flags.map(f => `
-        <div class="fabrication-flag-item">
-          <div class="flex items-center justify-between font-bold text-error">
-            <span>⚠️ '${escapeHtml(f.term)}'</span>
-            <span class="text-[9.5px] uppercase">UNGROUNDED IN RESUME</span>
-          </div>
-          <p class="text-[10.5px] text-on-surface/90 mt-0.5">${escapeHtml(f.reason)}</p>
-          <div class="text-[10px] text-on-surface-variant italic mt-1">"${escapeHtml(f.snippet)}"</div>
-        </div>
-      `).join("");
-    } else {
-      dom.outreachFabricationSummaryTag.textContent = "✓ 100% GROUNDED IN RESUME";
-      dom.outreachFabricationSummaryTag.className = "text-[10px] text-success font-bold";
-      dom.outreachFabricationFlagsList.innerHTML = `
-        <div class="text-on-surface-variant text-[10.5px] italic">
-          All technical tools, skills, and qualifications cited are verified against your uploaded resume.
-        </div>
-      `;
-    }
+    dom.outreachFabricationSummaryTag.textContent = flags.length
+      ? `Check before sending. Not in your resume: ${flags.length}`
+      : "No tech skill or number in this draft is missing from your resume. Still read it once.";
+    dom.outreachFabricationSummaryTag.className = flags.length ? "bad" : "good";
+    dom.outreachFabricationFlagsList.innerHTML = flags.map(f => `
+      <div class="flag"><strong>${escapeHtml(f.term)}</strong><p>${escapeHtml(f.reason)}</p><p class="muted">"${escapeHtml(f.snippet)}"</p></div>`).join("");
 
-    // Secondary AI Detector Signal
-    if (data.ai_detector_score !== null && data.ai_detector_score !== undefined) {
-      dom.outreachDetectorScoreText.textContent = `Secondary AI Signal: ${Math.round(data.ai_detector_score * 100)}%`;
-    } else {
-      dom.outreachDetectorScoreText.textContent = "Secondary AI Signal: Offline Heuristic Active";
-    }
+    const hasDetector = data.ai_detector_score != null;
+    dom.outreachAiDetectorBox.classList.toggle("hidden", !hasDetector);
+    if (hasDetector) dom.outreachDetectorScoreText.textContent = `Reads as AI-written: ${Math.round(data.ai_detector_score * 100)}%. This is a rough guess.`;
 
     // Reveal Step 3 & activate Step 4
     dom.outreachStep3Loading.classList.add("hidden");
     dom.outreachStep3Content.classList.remove("hidden");
     setOutreachStep(3);
-    showToast("Application email drafted successfully!", "success");
+    showToast("Draft ready to review", "success");
 
   } catch (err) {
     dom.outreachStep3Loading.classList.add("hidden");
@@ -1560,8 +1352,7 @@ async function draftOutreachEmail() {
 
 function updateSendButton() {
   dom.btnSendOutreach.disabled = !state.gmailConnected;
-  dom.btnSendOutreach.innerHTML = `<span class="material-symbols-outlined text-[20px]">send</span>
-    <span>${state.gmailConnected ? "SEND APPLICATION VIA GMAIL" : "CONNECT GMAIL TO SEND"}</span>`;
+  dom.btnSendOutreach.textContent = state.gmailConnected ? "Send email" : "Connect Gmail to send";
 }
 
 async function checkGmailStatus() {
@@ -1573,33 +1364,17 @@ async function checkGmailStatus() {
     state.gmailConnected = data.connected;
     updateSendButton();
 
-    if (data.connected) {
-      if (dom.outreachAuthCardDot) dom.outreachAuthCardDot.className = "w-2.5 h-2.5 rounded-full bg-success";
-      if (dom.outreachAuthCardStatus) dom.outreachAuthCardStatus.textContent = `Connected as ${data.email || 'Authenticated User'}`;
-      if (dom.outreachAuthCardDesc) dom.outreachAuthCardDesc.textContent = "Send-only access is active.";
-      if (dom.btnOutreachConnectGmail) dom.btnOutreachConnectGmail.classList.add("hidden");
-      if (dom.btnOutreachDisconnectGmail) dom.btnOutreachDisconnectGmail.classList.remove("hidden");
-
-      if (dom.outreachAuthIndicatorDot) dom.outreachAuthIndicatorDot.className = "w-2 h-2 rounded-full bg-success";
-      if (dom.outreachHeaderAuthText) {
-        dom.outreachHeaderAuthText.textContent = `GMAIL_ONLINE (${(data.email || '').split('@')[0] || 'ACTIVE'})`;
-        dom.outreachHeaderAuthText.className = "text-success font-bold";
-      }
-    } else {
-      if (dom.outreachAuthCardDot) dom.outreachAuthCardDot.className = "w-2.5 h-2.5 rounded-full bg-warning";
-      if (dom.outreachAuthCardStatus) dom.outreachAuthCardStatus.textContent = "Gmail Not Connected";
-      if (dom.outreachAuthCardDesc) dom.outreachAuthCardDesc.textContent = data.configured
+    dom.outreachAuthCardDot.classList.toggle("ok", data.connected);
+    dom.outreachAuthIndicatorDot.classList.toggle("ok", data.connected);
+    dom.outreachHeaderAuthText.textContent = data.connected ? "Gmail connected" : "Gmail not connected";
+    dom.outreachAuthCardStatus.textContent = data.connected ? `Connected as ${data.email || "your account"}` : "Gmail not connected";
+    dom.outreachAuthCardDesc.textContent = data.connected
+      ? "malloc() can send email from this account. It can't read your inbox."
+      : data.configured
         ? "Connect once to allow sending. malloc() can never read your inbox."
-        : "Gmail sending is not set up on this server. You can still draft an email here and copy it.";
-      if (dom.btnOutreachConnectGmail) dom.btnOutreachConnectGmail.classList.remove("hidden");
-      if (dom.btnOutreachDisconnectGmail) dom.btnOutreachDisconnectGmail.classList.add("hidden");
-
-      if (dom.outreachAuthIndicatorDot) dom.outreachAuthIndicatorDot.className = "w-2 h-2 rounded-full bg-on-surface-variant";
-      if (dom.outreachHeaderAuthText) {
-        dom.outreachHeaderAuthText.textContent = "GMAIL_OFFLINE";
-        dom.outreachHeaderAuthText.className = "text-on-surface-variant";
-      }
-    }
+        : "Gmail sending is not set up on this server. You can still write an email here and copy it.";
+    dom.btnOutreachConnectGmail.classList.toggle("hidden", data.connected);
+    dom.btnOutreachDisconnectGmail.classList.toggle("hidden", !data.connected);
   } catch (err) {
     console.error("Failed to check Gmail status:", err);
   }
@@ -1611,28 +1386,28 @@ async function sendOutreachApplication() {
   const body = (dom.outreachEmailBody.value || "").trim();
 
   if (!recipient || !recipient.includes("@")) {
-    showToast("Please enter a valid recipient HR email address", "warning");
+    showToast("Type the email address to send to", "warning");
     dom.outreachEmailRecipientConfirm.focus();
     return;
   }
   if (!subject) {
-    showToast("Email subject cannot be empty", "warning");
+    showToast("Add a subject", "warning");
     dom.outreachEmailSubject.focus();
     return;
   }
   if (!body) {
-    showToast("Email body cannot be empty", "warning");
+    showToast("Write the email first", "warning");
     dom.outreachEmailBody.focus();
     return;
   }
 
   if (!state.gmailConnected) {
-    showToast("Please click 'CONNECT GMAIL' to authorize your Gmail account before sending", "warning");
+    showToast("Connect Gmail first", "warning");
     return;
   }
 
   dom.btnSendOutreach.disabled = true;
-  dom.btnSendOutreach.innerHTML = `<span class="spinner" style="width:18px;height:18px;border-width:2px;margin:0;"></span> <span>TRANSMITTING VIA GMAIL API...</span>`;
+  dom.btnSendOutreach.textContent = "Sending";
 
   try {
     const resp = await fetch("/api/outreach/send", {
@@ -1658,12 +1433,12 @@ async function sendOutreachApplication() {
 
     // Show success card
     dom.outreachSendResultCard.classList.remove("hidden");
-    dom.outreachResultMsgId.textContent = data.message_id || `msg-${Date.now()}`;
+    dom.outreachResultMsgId.textContent = data.message_id || "not returned";
     dom.outreachResultTimestamp.textContent = new Date(data.timestamp).toLocaleString();
     dom.outreachResultRecipient.textContent = data.recipient;
 
     setOutreachStep(4);
-    showToast("Application email sent successfully via Gmail!", "success");
+    showToast("Email sent", "success");
 
     if (data.job_application_id) {
       loadJobs();
@@ -1677,7 +1452,7 @@ async function sendOutreachApplication() {
 
 
 async function handleResumeFileUpload(file) {
-  showToast(`Parsing resume (${file.name})...`, "info");
+  showToast(`Reading ${file.name}`, "info");
   const formData = new FormData();
   formData.append("title", file.name.replace(/\.[^/.]+$/, ""));
   formData.append("file", file);
@@ -1697,7 +1472,7 @@ async function handleResumeFileUpload(file) {
     dom.matcherResumeText.value = data.resume_text;
     dom.resumeTitleInput.value = data.title || file.name;
     if (dom.atsResumeText) dom.atsResumeText.value = data.resume_text;
-    showToast(`Parsed ${data.char_count} characters from resume!`, "success");
+    showToast("Resume saved. The agent can use it now.", "success");
     loadResumes();
   } catch (err) {
     showToast(err.message, "error");
@@ -1714,10 +1489,10 @@ async function loadResumes() {
     const resumes = await resp.json();
     state.resumes = resumes;
 
-    const optionsHtml = `<option value="new">+ Upload / Enter New Resume</option>` +
+    const optionsHtml = `<option value="new">New resume</option>` +
       resumes.map(r => `
         <option value="${r.id}" ${state.activeResumeId === r.id ? 'selected' : ''}>
-          ${escapeHtml(r.title)} (${(r.resume_text || '').length} chars)
+          ${escapeHtml(r.title)}
         </option>
       `).join("");
 
@@ -1726,10 +1501,10 @@ async function loadResumes() {
       dom.atsResumeSelectPicker.innerHTML = optionsHtml;
     }
     if (dom.outreachResumeSelectPicker) {
-      dom.outreachResumeSelectPicker.innerHTML = `<option value="active">Active Selected Resume</option>` +
+      dom.outreachResumeSelectPicker.innerHTML = `<option value="active">Current resume</option>` +
         resumes.map(r => `
           <option value="${r.id}" ${state.activeResumeId === r.id ? 'selected' : ''}>
-            ${escapeHtml(r.title)} (${(r.resume_text || '').length} chars)
+            ${escapeHtml(r.title)}
           </option>
         `).join("");
     }
@@ -1795,7 +1570,7 @@ function setupJobHandlers() {
 
       dom.jobModal.classList.add("hidden");
       dom.jobForm.reset();
-      showToast(`Logged application for ${company}`, "success");
+      showToast(`Added ${company}`, "success");
       loadJobs();
     } catch (err) {
       showToast(err.message, "error");
@@ -1816,17 +1591,17 @@ async function loadJobs() {
     state.jobs = jobs;
     state.dueJobs = dueJobs;
 
-    dom.statTotalJobs.textContent = jobs.length;
-    dom.statActiveJobs.textContent = jobs.filter(j => ["applied", "interview", "no_response"].includes(j.status)).length;
-    dom.statOfferJobs.textContent = jobs.filter(j => j.status === "offer").length;
-    if (dom.statRejectedJobs) dom.statRejectedJobs.textContent = jobs.filter(j => j.status === "rejected").length;
-    dom.statDueJobs.textContent = dueJobs.length;
+    window.ui.countTo(dom.statTotalJobs, jobs.length);
+    window.ui.countTo(dom.statActiveJobs, jobs.filter(j => ["applied", "interview", "no_response"].includes(j.status)).length);
+    window.ui.countTo(dom.statOfferJobs, jobs.filter(j => j.status === "offer").length);
+    window.ui.countTo(dom.statRejectedJobs, jobs.filter(j => j.status === "rejected").length);
+    window.ui.countTo(dom.statDueJobs, dueJobs.length);
 
     if (dueJobs.length > 0) {
       dom.jobsDueBadge.textContent = dueJobs.length;
       dom.jobsDueBadge.classList.remove("hidden");
       dom.jobsAlertBanner.classList.remove("hidden");
-      dom.jobsAlertText.innerHTML = `<strong>${dueJobs.length} application(s) due for follow-up:</strong> ` +
+      dom.jobsAlertText.innerHTML = "<strong>Follow up with:</strong> " +
         dueJobs.map(j => `${escapeHtml(j.company)} (${escapeHtml(j.role_title)})`).join(", ");
     } else {
       dom.jobsDueBadge.classList.add("hidden");
@@ -1877,124 +1652,40 @@ function filterAndRenderJobs() {
   }
 
   if (!list.length) {
-    dom.jobsList.innerHTML = `
-      <div class="bg-surface-container border border-outline-variant p-8 tech-card flex flex-col items-center justify-center text-center gap-3">
-        <span class="material-symbols-outlined text-[36px] text-primary">work_off</span>
-        <h4 class="font-headline-lg text-[16px] text-on-surface">${state.jobs.length === 0 ? "NO_APPLICATIONS_LOGGED_YET" : "NO_MATCHING_APPLICATIONS"}</h4>
-        <p class="font-label-mono text-[12px] text-on-surface-variant max-w-sm">${state.jobs.length === 0 ? "Click 'LOG_NEW_APPLICATION' above or use the Resume Matcher to track your first job." : "Try adjusting your search query or status filter."}</p>
-      </div>
-    `;
+    dom.jobsList.innerHTML = `<p class="empty">${state.jobs.length
+      ? "Nothing matches. Try another word, or show all statuses."
+      : "No applications yet. Add one here, or tell the agent \"I applied\" under a job it checked."}</p>`;
     return;
   }
 
-  const statuses = [
-    { key: "applied", label: "APPLIED" },
-    { key: "interview", label: "INTERVIEWING" },
-    { key: "offer", label: "OFFER" },
-    { key: "rejected", label: "REJECTED" },
-    { key: "no_response", label: "NO RESPONSE" }
-  ];
+  const statuses = { applied: "Applied", interview: "Interviewing", offer: "Offer", rejected: "Rejected", no_response: "No response" };
 
-  dom.jobsList.innerHTML = list.map((j, idx) => {
-    let scoreBadge = '';
-    if (j.match_score != null && j.match_score > 0) {
-      const cls = j.match_score >= 80 ? 'job-score-strong' : j.match_score >= 65 ? 'job-score-good' : j.match_score >= 50 ? 'job-score-moderate' : 'job-score-low';
-      scoreBadge = `<span class="job-score-pill ${cls}">🎯 ${Math.round(j.match_score)}% FIT</span>`;
-    }
-
-    let statusPill = '';
-    if (j.status === 'offer') {
-      statusPill = `<span class="status-pill-cyber status-badge-offer"><span class="dot"></span>OFFER_RECEIVED</span>`;
-    } else if (j.status === 'interview') {
-      statusPill = `<span class="status-pill-cyber status-badge-interview"><span class="dot"></span>INTERVIEW_ACTIVE</span>`;
-    } else if (j.status === 'applied') {
-      statusPill = `<span class="status-pill-cyber status-badge-applied"><span class="dot"></span>APPLIED</span>`;
-    } else if (j.status === 'rejected') {
-      statusPill = `<span class="status-pill-cyber status-badge-rejected"><span class="dot"></span>REJECTED</span>`;
-    } else {
-      statusPill = `<span class="status-pill-cyber status-badge-applied"><span class="dot"></span>AWAITING</span>`;
-    }
-
-    const entityCode = `01${(idx + 1).toString().padStart(3, '0')}`;
-
-    return `
-      <div class="job-card-structured tech-card job-card-${j.status}" id="job-card-${j.id}">
-        <div class="job-header-row">
-          <div class="job-title-group">
-            <div class="job-company-badge-wrap">
-              <span class="job-entity-tag">${entityCode}</span>
-              <span class="job-company-name">${escapeHtml(j.company)}</span>
-              ${statusPill}
-              ${scoreBadge}
-              ${j.job_url ? `<a href="${escapeHtml(j.job_url)}" target="_blank" class="font-label-mono text-[11px] text-secondary hover:underline inline-flex items-center gap-1"><span>🔗 Post</span></a>` : ''}
-            </div>
-            <span class="job-role-text">${escapeHtml(j.role_title)}</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <select class="status-select" onchange="updateJobStatus('${j.id}', this.value)">
-              ${statuses.map(s => `<option value="${s.key}" ${j.status === s.key ? 'selected' : ''}>${s.label}</option>`).join("")}
-            </select>
-            <button class="btn-card-action danger" onclick="deleteJob('${j.id}')" title="Delete job">
-              <span class="material-symbols-outlined text-[16px]">delete</span>
-            </button>
-          </div>
-        </div>
-
-        ${j.tailored_pitch ? `
-          <div class="job-pitch-box">
-            <div class="job-pitch-header">
-              <span>✉️ TAILORED OUTREACH PITCH:</span>
-              <button class="btn-card-action" onclick="copyJobPitch('${j.id}')">📋 Copy</button>
-            </div>
-            <div class="job-pitch-text" id="pitch-text-${j.id}">${escapeHtml(j.tailored_pitch)}</div>
-          </div>
-        ` : ''}
-
-        ${j.notes ? `
-          <div class="p-2.5 bg-surface-container-low border-l-2 border-primary font-label-mono text-[11.5px] text-on-surface">${escapeHtml(j.notes).replace(/\n/g, '<br>')}</div>
-        ` : ''}
-
-        <div class="job-meta-footer">
-          <div class="flex items-center gap-4 font-label-mono text-[11px] text-on-surface-variant">
-            <span>📅 ${(j.applied_date || '').substring(0, 10)}</span>
-            <span>⏰ FOLLOW-UP: <strong class="text-secondary">${(j.follow_up_date || 'N/A').substring(0, 10)}</strong></span>
-          </div>
-          <span class="font-label-mono text-[10px] text-on-surface-variant">ID: ${j.id ? j.id.substring(0, 8) : '0000'}</span>
-        </div>
+  dom.jobsList.innerHTML = list.map(j => `
+    <article class="job ${j.status}" id="job-card-${j.id}">
+      <div><h3>${escapeHtml(j.role_title)}</h3>
+        <p>${escapeHtml(j.company)}${/^https?:/i.test(j.job_url || "") ? `, <a href="${escapeHtml(j.job_url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">job post</a>` : ""}</p>
+        <small>Applied ${(j.applied_date || "").substring(0, 10)}${j.follow_up_date ? `, follow up ${j.follow_up_date.substring(0, 10)}` : ""}${j.match_score > 0 ? `, ${Math.round(j.match_score)}% fit` : ""}</small></div>
+      <div class="acts">
+        <select onchange="updateJobStatus('${j.id}', this.value)" aria-label="Status">
+          ${Object.entries(statuses).map(([key, label]) => `<option value="${key}" ${j.status === key ? "selected" : ""}>${label}</option>`).join("")}
+        </select>
+        <button type="button" class="icon-button" onclick="deleteJob('${j.id}')" aria-label="Delete application">${icon("trash-2")}</button>
       </div>
-    `;
-  }).join("");
+      ${j.notes ? `<p class="full">${escapeHtml(j.notes).replace(/\n/g, "<br>")}</p>` : ""}
+      ${j.tailored_pitch ? `<details class="full"><summary>Saved pitch</summary><p id="pitch-text-${j.id}">${escapeHtml(j.tailored_pitch)}</p>
+        <button type="button" class="link" onclick="copyJobPitch('${j.id}')">Copy</button></details>` : ""}
+    </article>`).join("");
 }
 
 window.copyJobPitch = function(jobId) {
   const el = document.getElementById(`pitch-text-${jobId}`);
   if (el) {
     navigator.clipboard.writeText(el.innerText);
-    showToast("Pitch copied to clipboard!", "success");
+    showToast("Copied", "success");
   }
 };
 
 window.updateJobStatus = async function(jobId, newStatus) {
-  const cardEl = document.getElementById(`job-card-${jobId}`);
-  if (cardEl) {
-    cardEl.classList.remove("animate-flash-red", "animate-flash-green", "animate-flash-magenta", "job-card-offer", "job-card-interview", "job-card-rejected", "job-card-applied");
-    void cardEl.offsetWidth; // Trigger DOM reflow for restart
-
-    if (newStatus === "rejected") {
-      cardEl.classList.add("job-card-rejected");
-      showToast("Status updated to Rejected", "error");
-    } else if (newStatus === "offer") {
-      cardEl.classList.add("job-card-offer");
-      showToast("🎉 Status updated to Offer!", "success");
-    } else if (newStatus === "interview") {
-      cardEl.classList.add("job-card-interview");
-      showToast("Status updated to Interviewing", "info");
-    } else {
-      cardEl.classList.add("job-card-applied");
-      showToast(`Status updated to ${newStatus.replace('_', ' ')}`, "info");
-    }
-  }
-
   try {
     const resp = await fetch(`/jobs/${jobId}`, {
       method: "PATCH",
@@ -2002,15 +1693,16 @@ window.updateJobStatus = async function(jobId, newStatus) {
       body: JSON.stringify({ status: newStatus })
     });
 
-    if (!resp.ok) throw new Error("Failed to update status");
-    setTimeout(loadJobs, 400);
+    if (!resp.ok) throw new Error("The status could not be changed. Try again.");
+    showToast("Status changed", "success");
+    loadJobs();
   } catch (err) {
     showToast(err.message, "error");
   }
 };
 
 window.deleteJob = async function(jobId) {
-  if (!confirm("Are you sure you want to delete this job application?")) return;
+  if (!confirm("Delete this application?")) return;
   try {
     const resp = await fetch(`/jobs/${jobId}`, { method: "DELETE" });
     if (!resp.ok) throw new Error("Failed to delete job application");
@@ -2025,26 +1717,15 @@ window.deleteJob = async function(jobId) {
 // Utilities & Health Check
 // ============================================================================
 async function checkHealth() {
-  try {
-    const resp = await fetch("/health");
-    if (resp.ok) {
-      dom.serverStatus.classList.add("online");
-      dom.serverStatus.title = "FastAPI backend online";
-    } else {
-      dom.serverStatus.classList.remove("online");
-      dom.serverStatus.title = "FastAPI backend error";
-    }
-  } catch {
-    dom.serverStatus.classList.remove("online");
-    dom.serverStatus.title = "Backend unreachable";
-  }
+  const ok = await fetch("/health").then((resp) => resp.ok, () => false);
+  dom.serverStatus.classList.toggle("hidden", ok);
 }
 
 function showToast(message, type = "info") {
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
-  const icon = type === "success" ? "✅" : type === "error" ? "❌" : type === "warning" ? "⚠️" : "💡";
-  toast.innerHTML = `<span>${icon}</span> <span>${escapeHtml(message)}</span>`;
+  const symbol = { success: "check", error: "circle-x", warning: "triangle-alert" }[type] || "info";
+  toast.innerHTML = `${icon(symbol)}<span>${escapeHtml(message)}</span>`;
   
   dom.toastContainer.appendChild(toast);
   setTimeout(() => {

@@ -258,3 +258,17 @@ def test_indian_sites_are_searched_politely(monkeypatch):
     assert requested[0] == "https://internshala.com/jobs_ajax/ai-engineer-jobs-in-bengaluru/" or len(requested) == 2
 
 
+
+
+@pytest.mark.parametrize("phone, status", [
+    ("+91 98765 43210", "pass"), ("9876543210", "pass"), ("(415) 555-0134", "pass"), ("2022 - 2026", "warn")])
+def test_resume_check_reads_phone_numbers_in_any_grouping(phone, status):
+    audit = calculate_ats_audit(f"Asha Rao asha@example.com\n{phone}\nSkills", "Asha_Resume.pdf")
+    assert {c.name: c.status for c in audit.rule_based_checks}["contact_info"] == status
+
+
+def test_page_loads_nothing_from_other_websites(me):
+    page = me.get("/").text
+    assert "malloc()" in page and 'src="http' not in page and 'href="http' not in page
+    for path in ("style.css", "motion.js", "app.js", "agent-cards.js", "icons.svg", "fonts/schibsted-grotesk.woff2"):
+        assert me.get(f"/static/{path}").status_code == 200

@@ -1,1124 +1,349 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
-  <meta http-equiv="Pragma" content="no-cache"/>
-  <meta http-equiv="Expires" content="0"/>
-  <title>MALLOC() — AI Career & Memory Engine [CORE_OS_v2.4]</title>
-
-  <!-- Google Fonts & Material Symbols -->
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700;800&family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-
-  <!-- Tailwind CSS & Configuration -->
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            "surface-container": "#131318",
-            "surface-container-low": "#0e0e11",
-            "surface-container-lowest": "#09090c",
-            "surface-container-high": "#191920",
-            "surface-container-highest": "#26252f",
-            "background": "#0e0e11",
-            "primary": "#f2afff",
-            "primary-container": "#d953ff",
-            "secondary": "#7df4ff",
-            "secondary-container": "#00eefc",
-            "on-background": "#f0edf0",
-            "on-surface": "#f0edf0",
-            "on-surface-variant": "#d6bfd6",
-            "error": "#ff506e",
-            "warning": "#ffd180",
-            "outline-variant": "rgba(242,175,255,0.18)"
-          },
-          fontFamily: {
-            "display-lg": ["Sora", "sans-serif"],
-            "headline-lg": ["Sora", "sans-serif"],
-            "label-mono": ["JetBrains Mono", "monospace"],
-            "body-md": ["Geist", "Inter", "sans-serif"],
-          }
-        }
-      }
-    };
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>malloc()</title>
+  <meta name="description" content="A career agent that finds openings, tells you which to skip, and remembers what you told it."/>
+  <script>
+    // Runs before the page is drawn, so a saved dark theme does not flash light first.
+    try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
-
-  <link rel="stylesheet" href="/static/style.css?v=3.1.0"/>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
+  <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="stylesheet" href="/static/style.css?v=4.0.0"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
 </head>
+<body>
+  <header id="topbar">
+    <button type="button" id="btn-toggle-sidebar" class="icon-button" aria-label="Open menu"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#menu"/></svg></button>
+    <span class="wordmark">malloc()</span>
+    <button type="button" class="icon-button" data-theme-toggle aria-label="Switch between light and dark"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#moon"/></svg></button>
+  </header>
+  <div id="sidebar-backdrop"></div>
 
-<body class="bg-background text-on-background font-body-md antialiased min-h-screen flex overflow-hidden bg-scanlines">
-  
-  <!-- Subtle Ambient Scanline & Grid Drift Layer -->
-  <div class="scanline-overlay bg-scanlines-animated"></div>
-
-  <!-- Mobile Sidebar Backdrop Overlay -->
-  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
-
-  <!-- SideNavBar -->
-  <nav id="main-sidebar" class="flex flex-col h-full sticky top-0 left-0 w-64 z-40 justify-between shrink-0 select-none shadow-[0_0_20px_rgba(0,0,0,0.5)]">
-    <div class="flex flex-col flex-1 min-h-0">
-      
-      <!-- Brand Header (Fixed layout - No overlapping) -->
-      <div class="p-5 border-b border-outline-variant/30 flex items-center justify-between">
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-display-lg text-primary uppercase tracking-tight text-[20px] leading-none text-glow-primary">MALLOC()</h1>
-            <span class="cyber-badge text-[9px] px-1.5 py-0.5">v3.0</span>
-          </div>
-          <p class="font-label-mono text-secondary text-glow-secondary mt-1.5 text-[9.5px] uppercase tracking-widest">CAREER_INTELLIGENCE</p>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button id="btn-switch-user" class="p-1.5 text-on-surface-variant hover:text-primary transition-colors tech-corner" title="Your data">
-            <span class="material-symbols-outlined text-[18px]">account_circle</span>
-          </button>
-          <button id="btn-close-sidebar" class="md:hidden p-1.5 text-on-surface-variant hover:text-error transition-colors" title="Close Menu">
-            <span class="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Navigation Menu Tabs -->
-      <div class="py-2 flex flex-col overflow-y-auto no-scrollbar flex-1 nav-menu">
-        <button class="nav-item active w-full text-left" data-tab="tab-chat">
-          <span class="material-symbols-outlined">smart_toy</span>
-          <span class="flex-1">CAREER_AGENT</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-memory">
-          <span class="material-symbols-outlined">database</span>
-          <span class="flex-1">MEMORY_VAULT</span>
-          <span class="cyber-badge" id="memory-count-badge">0</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-matcher">
-          <span class="material-symbols-outlined">description</span>
-          <span class="flex-1">RESUME</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-ats">
-          <span class="material-symbols-outlined">verified_user</span>
-          <span class="flex-1">ATS_CHECKER</span>
-          <span class="cyber-badge cyber-badge-magenta">AI</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-outreach">
-          <span class="material-symbols-outlined">send</span>
-          <span class="flex-1">APPLY_VIA_EMAIL</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-jobs">
-          <span class="material-symbols-outlined">work</span>
-          <span class="flex-1">JOB_TRACKER</span>
-          <span class="cyber-badge cyber-badge-alert hidden" id="jobs-due-badge">0</span>
-        </button>
-
-        <button class="nav-item w-full text-left" data-tab="tab-docs">
-          <span class="material-symbols-outlined">api</span>
-          <span class="flex-1">API_SWAGGER</span>
-        </button>
-      </div>
-
-      <!-- New Session Action Button -->
-      <div class="p-4 border-t border-white/5">
-        <button id="btn-new-chat" class="btn-new-session">
-          <span class="material-symbols-outlined">add_comment</span>
-          <span>NEW_SESSION</span>
-        </button>
-      </div>
-
-      <!-- Footer Telemetry Links -->
-      <div class="sidebar-footer">
-        <a class="sidebar-footer-item" href="/docs" target="_blank">
-          <span class="material-symbols-outlined">menu_book</span>
-          <span>DOCS</span>
-        </a>
-        <a class="sidebar-footer-item" href="/health" target="_blank">
-          <span class="material-symbols-outlined">health_and_safety</span>
-          <span>HEALTH</span>
-        </a>
-      </div>
-
+  <nav id="main-sidebar" aria-label="Main">
+    <div class="brand">
+      <span class="wordmark">malloc()</span>
+      <button type="button" id="btn-close-sidebar" class="icon-button" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
+    </div>
+    <button type="button" id="btn-new-chat" class="button"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#plus"/></svg>New chat</button>
+    <div class="nav-list">
+      <span class="nav-marker" aria-hidden="true"></span>
+      <button type="button" class="nav-item" data-tab="tab-chat"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#message-square"/></svg><span>Agent</span></button>
+      <button type="button" class="nav-item" data-tab="tab-memory"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#memory-stick"/></svg><span>Memory</span><span class="count" id="memory-count-badge">0</span></button>
+      <button type="button" class="nav-item" data-tab="tab-matcher"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file-text"/></svg><span>Resume</span></button>
+      <button type="button" class="nav-item" data-tab="tab-ats"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#scan-text"/></svg><span>Resume check</span></button>
+      <button type="button" class="nav-item" data-tab="tab-outreach"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mail"/></svg><span>Email</span></button>
+      <button type="button" class="nav-item" data-tab="tab-jobs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#briefcase"/></svg><span>Applications</span><span class="count due hidden" id="jobs-due-badge">0</span></button>
+      <button type="button" class="nav-item" data-tab="tab-docs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#code"/></svg><span>API</span></button>
+    </div>
+    <div class="sidebar-foot">
+      <p id="server-status" class="hidden" role="status">Can't reach the server. Check that it is running.</p>
+      <button type="button" class="nav-item" id="btn-switch-user"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#user-round"/></svg><span>Your data</span></button>
+      <button type="button" class="nav-item" data-theme-toggle><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#moon"/></svg><span>Light or dark</span></button>
     </div>
   </nav>
 
-  <!-- Main Canvas Area -->
-  <main class="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
-    
-    <!-- TopAppBar -->
-    <header class="flex justify-between items-center px-4 md:px-6 h-14 md:h-16 sticky top-0 z-40 w-full bg-background/90 backdrop-blur-md border-b border-outline-variant/40 shrink-0">
-      <div class="flex items-center gap-2 md:gap-3 min-w-0">
-        <button id="btn-toggle-sidebar" class="md:hidden p-1.5 text-primary hover:bg-primary/10 border border-outline-variant/60 rounded-sm flex items-center justify-center shrink-0" title="Toggle Navigation Menu">
-          <span class="material-symbols-outlined text-[20px]">menu</span>
-        </button>
-        <span class="font-label-mono text-primary text-[14px] font-bold hidden sm:inline">&gt;</span>
-        <h2 class="font-headline-lg text-primary tracking-wider text-[14px] sm:text-[17px] md:text-[19px] text-glow-primary uppercase truncate" id="current-tab-title">
-          TERMINAL_SESSION
-        </h2>
-        <span class="font-label-mono text-[11px] text-on-surface-variant/80 hidden xl:inline truncate" id="current-tab-subtitle">// System initialized. Active memory extraction online.</span>
-      </div>
+  <main>
+    <!-- Agent -->
+    <section id="tab-chat" class="tab-pane active">
+      <div class="chat">
+        <div id="chat-messages" aria-live="polite"></div>
 
-      <div class="flex items-center gap-5">
-        <!-- Live System Status Indicator -->
-        <div class="hidden sm:flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_#00eefc] animate-pulse" id="server-status"></span>
-          <span class="font-label-mono text-secondary text-[11px] font-bold">SYS_NOMINAL</span>
+        <div id="composer">
+          <ul id="command-menu" class="hidden" role="listbox" aria-label="Commands"></ul>
+          <div id="voice-recording-bar" class="composer-note hidden">
+            <span><span class="rec-dot"></span>Recording <span id="recording-timer">0:00</span></span>
+            <button type="button" id="btn-stop-voice" class="button small">Stop and transcribe</button>
+          </div>
+          <div id="media-preview" class="composer-note hidden">
+            <span id="preview-content"></span>
+            <button type="button" id="btn-cancel-media" class="icon-button" aria-label="Remove image"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
+          </div>
+          <form id="chat-form">
+            <span class="beam" aria-hidden="true"></span>
+            <button type="button" id="btn-attach-image" class="icon-button" aria-label="Attach an image"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#paperclip"/></svg></button>
+            <input type="file" id="image-file-input" accept="image/*" class="hidden"/>
+            <button type="button" id="btn-voice-record" class="icon-button" aria-label="Record a voice message"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mic"/></svg></button>
+            <div class="composer-text">
+              <textarea id="chat-input" rows="1" aria-label="Message the agent" autocomplete="off"></textarea>
+              <span id="chat-placeholder" aria-hidden="true"></span>
+            </div>
+            <button type="submit" id="btn-send" class="send" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow-up"/></svg></button>
+          </form>
+          <p class="hint">Type <kbd>/</kbd> for commands. Nothing is sent without you.</p>
         </div>
+      </div>
 
-        <!-- Active Operator ID -->
-        <div class="hidden md:flex items-center gap-2 pl-3 border-l border-outline-variant/40">
-          <span class="font-label-mono text-[11px] text-secondary font-bold">PRIVATE SESSION</span>
-          <span class="hidden" id="conv-id-display">(new)</span>
+      <aside class="rail" aria-label="Memory and commands">
+        <section>
+          <h2>What I remember</h2>
+          <div class="heap" data-heap></div>
+          <p class="heap-read" data-heap-read></p>
+        </section>
+        <section>
+          <h2>Commands</h2>
+          <ul class="commands" id="command-list">
+          <li><button type="button" data-ask="/scan"><code>/scan</code><span>Find openings</span></button></li>
+          <li><button type="button" data-ask="/pipeline"><code>/pipeline</code><span>Find and score the best</span></button></li>
+          <li><button type="button" data-fill="/apply "><code>/apply</code><span>Form answers for a job link</span></button></li>
+          <li><button type="button" data-ask="/pdf"><code>/pdf</code><span>Resume PDF for a job</span></button></li>
+          <li><button type="button" data-ask="/cover"><code>/cover</code><span>Cover letter for a job</span></button></li>
+          <li><button type="button" data-ask="/titles"><code>/titles</code><span>More titles to search</span></button></li>
+          <li><button type="button" data-ask="/tracker"><code>/tracker</code><span>See applications</span></button></li>
+          </ul>
+        </section>
+      </aside>
+    </section>
+
+    <!-- Memory -->
+    <section id="tab-memory" class="tab-pane page">
+      <header class="page-head">
+        <div><h1>Memory</h1><p>Everything the agent has learned about you. Every new chat starts with it.</p></div>
+        <button type="button" id="btn-refresh-memories" class="button">Refresh</button>
+      </header>
+      <div class="heap wide" data-heap></div>
+      <p class="heap-key"><span class="k semantic"></span>Facts and skills<span class="k episodic"></span>Experiences<span class="k"></span>Free</p>
+      <div class="toolbar">
+        <label class="search"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"/></svg><input id="memory-search-input" type="search" placeholder="Search memory" aria-label="Search memory"/></label>
+        <div id="memory-filter-pills" class="pills">
+          <button type="button" class="pill active" data-filter="all">All <span id="count-all-memories">0</span></button>
+          <button type="button" class="pill" data-filter="semantic">Facts and skills <span id="count-semantic-memories">0</span></button>
+          <button type="button" class="pill" data-filter="episodic">Experiences <span id="count-episodic-memories">0</span></button>
         </div>
       </div>
-    </header>
+      <div id="memories-grid" class="ledger"></div>
+    </section>
 
-    <!-- Content Canvas -->
-    <div class="flex-1 overflow-hidden relative">
-      <div class="tabs-container h-full">
-
-        <!-- ================================================================== -->
-        <!-- Tab 1: AI Assistant & Chat -->
-        <!-- ================================================================== -->
-        <section id="tab-chat" class="tab-pane active h-full">
-          <div class="flex flex-col lg:flex-row h-full overflow-hidden">
-            
-            <!-- Chat Canvas -->
-            <div class="flex-1 flex flex-col h-full bg-transparent relative overflow-hidden">
-              
-              <!-- Telemetry Header Cards -->
-              <div class="p-4 md:p-6 pb-0 grid grid-cols-2 md:grid-cols-4 gap-3 z-10 shrink-0">
-                <div class="cyber-border tech-card p-3 flex flex-col">
-                  <span class="font-label-mono text-on-surface-variant uppercase text-[10px]">Memories Saved</span>
-                  <div class="flex items-end gap-2 mt-1">
-                    <span class="font-headline-lg text-[18px] text-primary leading-none glow-text" id="memory-count-card">0</span>
-                  </div>
-                  <div class="w-full h-1 bg-surface-container mt-2">
-                    <div class="h-full bg-primary" style="width: 100%"></div>
-                  </div>
-                </div>
-
-                <div class="cyber-border tech-card p-3 flex flex-col">
-                  <span class="font-label-mono text-on-surface-variant uppercase text-[10px]">Memory Vault Extraction</span>
-                  <div class="flex items-end gap-2 mt-1">
-                    <span class="font-headline-lg text-[18px] text-secondary leading-none glow-cyan">ACTIVE</span>
-                  </div>
-                  <div class="w-full h-1 bg-surface-container mt-2 overflow-hidden relative">
-                    <div class="absolute top-0 left-0 h-full bg-secondary/40 w-full"></div>
-                    <div class="absolute top-0 left-0 h-full bg-secondary w-1/3 animate-pulse"></div>
-                  </div>
-                </div>
-
-                <div class="cyber-border tech-card p-3 flex flex-col hidden md:flex">
-                  <span class="font-label-mono text-on-surface-variant uppercase text-[10px]">Model Core</span>
-                  <div class="flex items-end gap-2 mt-1">
-                    <span class="font-headline-lg text-[18px] text-primary leading-none">Groq</span>
-                  </div>
-                  <div class="w-full h-1 bg-surface-container mt-2">
-                    <div class="h-full bg-primary" style="width: 100%"></div>
-                  </div>
-                </div>
-
-                <div class="cyber-border tech-card p-3 flex flex-col hidden md:flex">
-                  <span class="font-label-mono text-on-surface-variant uppercase text-[10px]">Audio/Vision Subsystems</span>
-                  <div class="flex items-end gap-2 mt-1">
-                    <span class="font-headline-lg text-[18px] text-secondary leading-none">Whisper+BLIP</span>
-                  </div>
-                  <div class="w-full h-1 bg-surface-container mt-2">
-                    <div class="h-full bg-secondary" style="width: 100%"></div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Chat Messages Stream -->
-              <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 no-scrollbar" id="chat-messages">
-                <div class="message assistant-message welcome-message">
-                  <div class="flex gap-3 max-w-3xl w-full">
-                    <div class="w-9 h-9 border border-primary/50 bg-primary/10 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(242,175,255,0.2)] rounded-sm">
-                      <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
-                    </div>
-                    <div class="flex-1">
-                      <div class="flex items-baseline gap-3 mb-1.5">
-                        <span class="font-label-mono text-[11px] font-bold text-primary">malloc()_core</span>
-                        <span class="font-label-mono text-[10px] text-on-surface-variant">ONLINE</span>
-                      </div>
-                      <div class="border border-outline-variant bg-surface-container p-4 tech-card font-body-md text-[13.5px] text-on-surface leading-relaxed">
-                        Paste a job link and I'll tell you whether to apply. I can also find and score openings, make a tailored resume PDF, prepare form answers, draft messages and track applications. Add your resume in the RESUME tab, then tell me your experience, target role, location and expected salary.
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Quick Action Chips -->
-                <div class="quick-suggestions flex flex-wrap gap-2 pt-2" id="chat-suggestion-chips">
-                  <button class="suggestion-chip" onclick="useSuggestion('Find AI engineer jobs for me')">🔎 Find jobs</button>
-                  <button class="suggestion-chip" onclick="useSuggestion('Should I apply to this job? ')">🚦 Check a job</button>
-                  <button class="suggestion-chip" onclick="useSuggestion('Which follow-ups are due?')">⏰ Follow-ups due</button>
-                </div>
-              </div>
-
-              <!-- Voice Recording Live Bar -->
-              <div id="voice-recording-bar" class="voice-recording-bar hidden px-6 py-2.5 bg-error/10 border-t border-error/40 flex items-center justify-between z-20">
-                <div class="flex items-center gap-3">
-                  <span class="w-3 h-3 rounded-full bg-error animate-ping"></span>
-                  <span class="font-label-mono text-error text-[12px] uppercase tracking-wider">Recording Audio... (<span id="recording-timer">0:00</span>)</span>
-                </div>
-                <button type="button" id="btn-stop-voice" class="px-3 py-1 bg-error border border-error text-background font-label-mono text-[11px] uppercase font-bold">
-                  Stop & Transcribe
-                </button>
-              </div>
-
-              <!-- Media Preview Bar -->
-              <div id="media-preview" class="media-preview hidden px-6 py-2 bg-surface-container border-t border-outline-variant/40 flex items-center justify-between z-20">
-                <div class="preview-content font-label-mono text-[11px] text-secondary" id="preview-content"></div>
-                <button id="btn-cancel-media" class="p-1 text-on-surface-variant hover:text-error" title="Remove attachment">✕</button>
-              </div>
-
-              <!-- Input Area -->
-              <div class="bg-background/95 backdrop-blur-md border-t border-outline-variant/50 p-4 md:p-5 z-20 shrink-0">
-                <div class="max-w-4xl mx-auto relative">
-                  <form id="chat-form" class="flex items-end gap-2 border border-outline-variant bg-surface-container p-2 focus-within:border-primary focus-within:shadow-[0_0_12px_rgba(242,175,255,0.25)] transition-all duration-100 tech-card">
-                    
-                    <button type="button" id="btn-attach-image" class="p-2 text-on-surface-variant hover:text-primary transition-colors" title="Attach image for BLIP captioning">
-                      <span class="material-symbols-outlined text-[20px]">attach_file</span>
-                    </button>
-                    <input type="file" id="image-file-input" accept="image/*" class="hidden"/>
-
-                    <button type="button" id="btn-voice-record" class="p-2 text-on-surface-variant hover:text-secondary transition-colors" title="Voice Input (faster-whisper)">
-                      <span class="material-symbols-outlined text-[20px]">mic</span>
-                    </button>
-
-                    <textarea id="chat-input" class="flex-1 bg-transparent border-none outline-none resize-none font-label-mono text-[13px] text-on-surface placeholder:text-text-muted p-2 min-h-[44px] max-h-32 focus:ring-0" placeholder="> EXECUTE COMMAND OR TYPE MESSAGE..." rows="1"></textarea>
-
-                    <button type="submit" id="btn-send" class="bg-primary/10 text-primary border border-primary p-2 hover:bg-primary/20 transition-all duration-200 flex items-center justify-center h-10 w-10 shrink-0 glow-primary">
-                      <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">send</span>
-                    </button>
-                  </form>
-
-                  <div class="flex justify-between items-center mt-2 px-2">
-                    <span class="font-label-mono text-[10px] text-on-surface-variant uppercase">Shift + Enter for new line</span>
-                    <span class="font-label-mono text-[10px] text-on-surface-variant flex items-center gap-2 uppercase">
-                      <span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_5px_#00eefc] inline-block animate-pulse"></span> STREAM_READY
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Right Context Sidebar -->
-            <aside class="hidden lg:flex w-72 border-l border-outline-variant bg-surface-container-low/50 flex-col shrink-0 overflow-y-auto p-5 space-y-5">
-              <div class="border-b border-outline-variant/30 pb-3">
-                <h3 class="font-headline-lg text-[15px] text-on-surface uppercase tracking-wider">SESSION_CONTEXT</h3>
-              </div>
-
-              <!-- Context Card -->
-              <div class="border border-outline-variant bg-surface-container p-4 tech-card glow-primary">
-                <div class="flex items-center gap-2 border-b border-outline-variant/30 pb-2.5 mb-3">
-                  <span class="material-symbols-outlined text-primary text-[16px]">data_object</span>
-                  <h4 class="font-label-mono text-[11px] text-primary uppercase">// ACTIVE_CONTEXT</h4>
-                </div>
-                <ul class="space-y-2.5 font-label-mono text-[11px] uppercase">
-                  <li class="flex justify-between items-center">
-                    <span class="text-on-surface-variant">OPERATOR:</span>
-                    <span class="text-secondary text-glow-secondary font-bold" id="sidebar-user-id">ACTIVE</span>
-                  </li>
-                  <li class="flex justify-between items-center">
-                    <span class="text-on-surface-variant">VAULT_FACTS:</span>
-                    <span class="text-primary text-glow-primary font-bold" id="sidebar-vault-count">0</span>
-                  </li>
-                  <li class="flex justify-between items-center">
-                    <span class="text-on-surface-variant">SYS_ENGINE:</span>
-                    <span class="text-on-surface">malloc.core</span>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Quick Commands -->
-              <div>
-                <h4 class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-wider mb-2.5">// QUICK_COMMANDS</h4>
-                <div class="flex flex-col gap-2">
-                  <button onclick="useSuggestion('/scan')" title="find openings" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /scan <span class="text-on-surface-variant normal-case">find openings</span>
-                  </button>
-                  <button onclick="useSuggestion('/pipeline')" title="find and score the best" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /pipeline <span class="text-on-surface-variant normal-case">find and score the best</span>
-                  </button>
-                  <button onclick="useSuggestion('/apply ')" title="job link: form answers" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /apply <span class="text-on-surface-variant normal-case">job link: form answers</span>
-                  </button>
-                  <button onclick="useSuggestion('/pdf')" title="tailored resume" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /pdf <span class="text-on-surface-variant normal-case">tailored resume</span>
-                  </button>
-                  <button onclick="useSuggestion('/cover')" title="cover letter" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /cover <span class="text-on-surface-variant normal-case">cover letter</span>
-                  </button>
-                  <button onclick="useSuggestion('/titles')" title="more job titles" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /titles <span class="text-on-surface-variant normal-case">more job titles</span>
-                  </button>
-                  <button onclick="useSuggestion('/tracker')" title="my applications" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /tracker <span class="text-on-surface-variant normal-case">my applications</span>
-                  </button>
-                </div>
-              </div>
-            </aside>
-
+    <!-- Resume -->
+    <section id="tab-matcher" class="tab-pane page">
+      <header class="page-head"><div><h1>Resume</h1><p>The agent uses your first saved resume to judge jobs and write drafts.</p></div></header>
+      <div class="split">
+        <div class="stack">
+          <div class="dropzone" id="resume-dropzone" role="button" tabindex="0">
+            <input type="file" id="resume-file-input" accept=".pdf,.txt,.md" class="hidden"/>
+            <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#upload"/></svg><strong>Upload your resume</strong><span>Drop a PDF or text file here, or click to choose one.</span>
           </div>
-        </section>
-
-        <!-- ================================================================== -->
-        <!-- Tab 2: Memory Vault -->
-        <!-- ================================================================== -->
-        <section id="tab-memory" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-outline-variant/30 pb-4">
-              <div>
-                <h1 class="font-headline-lg text-headline-lg text-on-surface">MEMORY_VAULT_SYS</h1>
-                <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// PERSISTENT STRUCTURED EXTRACTIONS. SYNTHESIZED KNOWLEDGE BASE.</p>
-              </div>
-              <button id="btn-refresh-memories" class="px-5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-label-mono hover:bg-primary/20 transition-all glow-primary flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px]">sync</span>
-                <span>REFRESH_SYNC</span>
-              </button>
-            </div>
-
-            <!-- Search and Filter Bar -->
-            <div class="flex flex-col md:flex-row gap-4 justify-between items-center bg-surface-container-low p-3 border border-outline-variant tech-card">
-              <div class="relative w-full md:w-80">
-                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary/50 text-sm">search</span>
-                <input id="memory-search-input" class="w-full pl-10 pr-4 py-1.5 bg-surface-container border border-outline-variant text-primary font-label-mono text-label-mono focus:border-primary focus:outline-none placeholder:text-on-surface-variant/50" placeholder="SEARCH_DATABANKS..." type="text"/>
-              </div>
-              
-              <div class="flex gap-2 w-full md:w-auto overflow-x-auto" id="memory-filter-pills">
-                <button class="pill active" data-filter="all">ALL (<span id="count-all-memories">0</span>)</button>
-                <button class="pill" data-filter="semantic">FACTS & SKILLS (<span id="count-semantic-memories">0</span>)</button>
-                <button class="pill" data-filter="episodic">EXPERIENCES (<span id="count-episodic-memories">0</span>)</button>
-              </div>
-            </div>
-
-            <!-- Memories Grid Container -->
-            <div class="memories-grid" id="memories-grid"></div>
-
-          </div>
-        </section>
-
-        <!-- ================================================================== -->
-        <!-- Tab 3: Resume vs Job Matcher -->
-        <!-- ================================================================== -->
-
-        <section id="tab-matcher" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <div class="border-b border-outline-variant/30 pb-4">
-              <h2 class="font-headline-lg text-headline-lg text-on-surface">RESUME</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// THE AGENT USES YOUR FIRST SAVED RESUME TO JUDGE JOBS AND WRITE DRAFTS</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              
-              <!-- Left Column: Inputs -->
-              <div class="lg:col-span-12 space-y-5">
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                  <h3 class="font-label-mono text-label-mono text-primary uppercase mb-4">// SAVED RESUMES</h3>
-                  
-                  <div class="space-y-4">
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1.5 uppercase">Select Saved Resume</label>
-                      <div class="flex gap-2">
-                        <select id="resume-select-picker" class="flex-1 p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface">
-                          <option value="new">+ Upload / Enter New Resume</option>
-                        </select>
-                        <button id="btn-delete-active-resume" class="btn-card-action danger hidden">Delete</button>
-                      </div>
-                    </div>
-
-                    <div class="p-6 border border-dashed border-outline-variant hover:border-primary cursor-pointer text-center transition-colors bg-surface-container-low" id="resume-dropzone">
-                      <input type="file" id="resume-file-input" accept=".pdf,.txt,.md" class="hidden"/>
-                      <span class="material-symbols-outlined text-primary text-[28px] mb-1">upload_file</span>
-                      <p class="font-label-mono text-[11px]">Click or drag & drop PDF/TXT resume file</p>
-                    </div>
-
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Profile Title</label>
-                      <input type="text" id="resume-title-input" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Senior Backend Engineer Resume"/>
-                    </div>
-
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Resume Raw Text</label>
-                      <textarea id="matcher-resume-text" rows="16" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Resume text extracted automatically or paste here..."></textarea>
-                    </div>
-
-                    <button type="button" id="btn-save-resume" class="px-4 py-1.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] uppercase hover:bg-secondary/20 transition-all">
-                      Save to Profiles
-                    </button>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ================================================================== -->
-        <!-- Tab 4: ATS Parseability Checker -->
-        <!-- ================================================================== -->
-        <section id="tab-ats" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <div class="border-b border-outline-variant/30 pb-4">
-              <h2 class="font-headline-lg text-headline-lg text-on-surface">ATS_PARSEABILITY_AUDIT</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// CAN HIRING SOFTWARE READ YOUR RESUME?</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div class="lg:col-span-6 space-y-5">
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                  <h3 class="font-label-mono text-label-mono text-primary uppercase mb-4">// SELECT RESUME FOR AUDIT</h3>
-                  
-                  <div class="space-y-4">
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Select Resume Profile</label>
-                      <select id="ats-resume-select-picker" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface">
-                        <option value="new">+ Upload / Paste New Resume</option>
-                      </select>
-                    </div>
-
-                    <div class="p-6 border border-dashed border-outline-variant hover:border-primary cursor-pointer text-center transition-colors bg-surface-container-low" id="ats-resume-dropzone">
-                      <input type="file" id="ats-resume-file-input" accept=".pdf,.txt,.md" class="hidden"/>
-                      <span class="material-symbols-outlined text-primary text-[28px] mb-1">upload_file</span>
-                      <p class="font-label-mono text-[11px]">Click or drag & drop PDF/TXT file</p>
-                    </div>
-
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Resume Text Content</label>
-                      <textarea id="ats-resume-text" rows="8" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Resume text will appear here automatically..."></textarea>
-                    </div>
-
-                    <button type="button" id="btn-run-ats-check" class="w-full py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-2">
-                      <span class="material-symbols-outlined">verified_user</span>
-                      <span>RUN ATS PARSEABILITY AUDIT</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="lg:col-span-6 space-y-5">
-                <!-- Empty State -->
-                <div id="ats-empty-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-primary flex flex-col items-center justify-center text-center gap-4 min-h-[350px]">
-                  <span class="font-label-mono text-label-mono text-on-surface-variant uppercase tracking-widest">// ATS_AUDIT_READY</span>
-                  <div class="w-16 h-16 bg-background border border-primary/40 flex items-center justify-center glow-primary rounded-sm">
-                    <span class="material-symbols-outlined text-[36px] text-primary text-glow-primary">verified</span>
-                  </div>
-                  <p class="font-body-md text-[13px] text-on-surface-variant max-w-sm">
-                    Evaluates parseability, section structure, contact detectability, and table formatting.
-                  </p>
-                </div>
-
-                <!-- Loading State -->
-                <div id="ats-loading-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-secondary flex flex-col items-center justify-center text-center gap-4 min-h-[350px] hidden">
-                  <div class="spinner"></div>
-                  <h4 class="font-headline-lg text-[18px] text-secondary">AUDITING_PARSEABILITY...</h4>
-                  <p class="font-label-mono text-[11px] text-on-surface-variant">Checking format, sections and contact details...</p>
-                </div>
-
-                <!-- Results View -->
-                <div id="ats-results-view" class="space-y-5 hidden">
-                  <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-primary flex flex-col items-center justify-center text-center gap-3">
-                    <span class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-widest">// ATS_PARSEABILITY_INDEX</span>
-                    <div class="font-display-lg text-[64px] leading-none text-primary text-glow-primary" id="ats-score-val">
-                      --<span class="text-[32px] text-primary/70">%</span>
-                    </div>
-                    <div class="px-4 py-1.5 border border-secondary text-secondary font-label-mono text-[11px] uppercase tracking-widest glow-secondary bg-secondary/10" id="ats-verdict-pill">
-                      AWAITING_INPUT
-                    </div>
-                    <div class="flex gap-6 mt-2 font-label-mono text-[11px] text-on-surface-variant">
-                      <span>L1 Format: <strong class="text-primary" id="ats-l1-val">--%</strong></span>
-                      <span>L2 Entity Signals: <strong class="text-secondary" id="ats-l2-val">--%</strong></span>
-                    </div>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-3">// FORMATTING_&_STRUCTURE_CHECKS</h4>
-                    <div class="space-y-2" id="ats-rule-checks-list"></div>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-3">// OPTIONAL MODEL CHECKS</h4>
-                    <div class="space-y-2" id="ats-ml-checks-list"></div>
-                  </div>
-
-                  <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-3">// PRIORITY_RECOMMENDATIONS</h4>
-                    <ul class="space-y-2 font-label-mono text-[12px] text-on-surface-variant" id="ats-recommendations-list"></ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ================================================================== -->
-        <!-- Tab 5: Job Post Authenticity Checker -->
-        <!-- ================================================================== -->
-
-        <!-- ================================================================== -->
-        <!-- Tab 5: Company Insights -->
-        <!-- ================================================================== -->
-
-        <!-- ================================================================== -->
-        <!-- Tab: Apply via Email (Outreach) -->
-        <!-- ================================================================== -->
-        <section id="tab-outreach" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <!-- Header Banner -->
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-outline-variant/30 pb-4">
-              <div>
-                <h2 class="font-headline-lg text-headline-lg text-on-surface">APPLY_VIA_EMAIL_SYS</h2>
-                <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">
-                  // INFORMAL JD EXTRACTION, RESUME-GROUNDED DRAFTING, FABRICATION AUDIT &amp; GMAIL SENDER
-                </p>
-              </div>
-              <!-- Gmail Connection Status Pill in Header -->
-              <div id="outreach-header-auth-pill" class="flex items-center gap-2 px-3 py-1.5 bg-surface-container border border-outline-variant rounded-sm font-label-mono text-[11px]">
-                <span class="w-2 h-2 rounded-full bg-on-surface-variant" id="outreach-auth-indicator-dot"></span>
-                <span id="outreach-header-auth-text" class="text-on-surface-variant">GMAIL_OFFLINE</span>
-              </div>
-            </div>
-
-            <!-- 4-Step Process Breadcrumb / Workflow Guide -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-              <div class="p-3 bg-surface-container border border-primary text-primary font-label-mono text-[11px] tech-card flex items-center gap-2" id="outreach-step1-indicator">
-                <span class="w-5 h-5 rounded-full bg-primary text-background font-bold flex items-center justify-center text-[10px]">1</span>
-                <span>PARSE_POSTING</span>
-              </div>
-              <div class="p-3 bg-surface-container border border-outline-variant text-on-surface-variant font-label-mono text-[11px] tech-card flex items-center gap-2" id="outreach-step2-indicator">
-                <span class="w-5 h-5 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center text-[10px]">2</span>
-                <span>SELECT_ROLE</span>
-              </div>
-              <div class="p-3 bg-surface-container border border-outline-variant text-on-surface-variant font-label-mono text-[11px] tech-card flex items-center gap-2" id="outreach-step3-indicator">
-                <span class="w-5 h-5 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center text-[10px]">3</span>
-                <span>DRAFT_&amp;_AUDIT</span>
-              </div>
-              <div class="p-3 bg-surface-container border border-outline-variant text-on-surface-variant font-label-mono text-[11px] tech-card flex items-center gap-2" id="outreach-step4-indicator">
-                <span class="w-5 h-5 rounded-full bg-surface-container-high text-on-surface font-bold flex items-center justify-center text-[10px]">4</span>
-                <span>REVIEW_&amp;_SEND</span>
-              </div>
-            </div>
-
-            <!-- Two-Column Grid: Steps 1 & 2 on Left, Steps 3 & 4 on Right -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-              <!-- Left Column: Input & Structured Role Selection (Steps 1 & 2) -->
-              <div class="lg:col-span-6 space-y-6">
-
-                <!-- STEP 1: Parse Informal Job Posting -->
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-primary">
-                  <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3 mb-4">
-                    <div>
-                      <h3 class="font-label-mono text-label-mono text-primary uppercase">// STEP 1: PARSE INFORMAL JOB POSTING</h3>
-                      <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5">// ACCEPTS EMOJI / WHATSAPP / LINKEDIN POSTS OR JD URL</p>
-                    </div>
-                    <!-- Quick Example Preset -->
-                    <button type="button" id="btn-outreach-preset-rayo" class="px-2.5 py-1 bg-primary/10 border border-primary/40 text-primary font-label-mono text-[10.5px] uppercase hover:bg-primary/20 transition-all flex items-center gap-1">
-                      <span>⚡ RAYO INNOVATIONS (EXAMPLE)</span>
-                    </button>
-                  </div>
-
-                  <div class="space-y-4">
-                    <!-- Resume Profile Selection -->
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Active Resume Profile (for grounding)</label>
-                      <select id="outreach-resume-select-picker" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface">
-                        <option value="active">Active Selected Resume</option>
-                      </select>
-                    </div>
-
-                    <!-- Optional URL Fetcher -->
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Fetch from Job URL (Optional)</label>
-                      <div class="flex gap-2">
-                        <input type="url" id="outreach-url-input" class="flex-1 p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://example.com/job/1234"/>
-                        <button type="button" id="btn-outreach-fetch-url" class="px-3 py-2 bg-surface-container-high border border-outline-variant text-on-surface font-label-mono text-[11px] hover:bg-primary/20 hover:text-primary transition-all">
-                          FETCH
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Raw Textarea Input -->
-                    <div>
-                      <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job Posting Content (Raw Text / Emoji Bullets)</label>
-                      <textarea id="outreach-jd-text" rows="8" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface leading-relaxed" placeholder="🏢 Company: Rayo Innovations Pvt. Ltd.&#10;💼 Open Positions:&#10;* Web Designer&#10;* Graphic Designer&#10;* Android Developer&#10;* iOS Developer&#10;🎯 Experience: 0–1 Year / Freshers&#10;📍 Location: Shyamal, Ahmedabad&#10;🗓️ Working Days: 5 Days a Week&#10;📧 Apply Via: hr@rayoinnovations.com&#10;📞 Contact: +91 8799493952"></textarea>
-                    </div>
-
-                    <button type="button" id="btn-parse-outreach" class="w-full py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[12.5px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-2">
-                      <span class="material-symbols-outlined text-[18px]">document_scanner</span>
-                      <span>PARSE JOB POSTING DETAILS</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- STEP 2: Review Structured Fields & Role Selection -->
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-secondary" id="outreach-step2-panel">
-                  <div class="border-b border-outline-variant/30 pb-3 mb-4">
-                    <h3 class="font-label-mono text-label-mono text-secondary uppercase">// STEP 2: STRUCTURED DETAILS &amp; ROLE SELECTION</h3>
-                    <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5">// VERIFY EXTRACTED METADATA AND SELECT TARGET POSITION</p>
-                  </div>
-
-                  <!-- Empty Placeholder before parsing -->
-                  <div id="outreach-step2-empty" class="p-6 text-center text-on-surface-variant font-label-mono text-[11px]">
-                    <span class="material-symbols-outlined text-[28px] opacity-40 mb-1">manage_search</span>
-                    <p>Click "Parse Job Posting Details" above to extract structured metadata.</p>
-                  </div>
-
-                  <!-- Loaded Extracted Form -->
-                  <div id="outreach-step2-content" class="space-y-4 hidden">
-                    <!-- Extracted Fields Grid (All Editable) -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">🏢 Company Name</label>
-                        <input type="text" id="outreach-field-company" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="Company Name"/>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">📧 HR / Recipient Email</label>
-                        <input type="email" id="outreach-field-email" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="hr@company.com"/>
-                        <span id="outreach-email-missing-note" class="text-[10px] text-warning font-label-mono hidden mt-0.5 block">⚠️ Email not detected automatically — please input manually</span>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">📞 Contact Phone</label>
-                        <input type="text" id="outreach-field-phone" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="+91 ..."/>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">📍 Location</label>
-                        <input type="text" id="outreach-field-location" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="Location"/>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">🎯 Experience Required</label>
-                        <input type="text" id="outreach-field-exp" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="e.g. 0-1 Years"/>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">🗓️ Working Days / Hours</label>
-                        <input type="text" id="outreach-field-days" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="5 Days a Week"/>
-                      </div>
-                    </div>
-
-                    <!-- Role Fit Recommendation Banner -->
-                    <div id="outreach-role-recommendation-box" class="p-3 bg-secondary/10 border border-secondary/40 font-label-mono text-[11px] text-secondary hidden">
-                      <div class="flex items-center gap-2 font-bold mb-1">
-                        <span class="material-symbols-outlined text-[16px]">psychology</span>
-                        <span>RESUME-ALIGNMENT RECOMMENDATION</span>
-                      </div>
-                      <p id="outreach-role-recommendation-text" class="text-on-surface/90 text-[10.5px] leading-normal"></p>
-                    </div>
-
-                    <!-- Role Selection Radio Options -->
-                    <div>
-                      <label class="font-label-mono text-[11px] text-secondary font-bold block mb-2 uppercase">// SELECT WHICH POSITION YOU ARE APPLYING FOR:</label>
-                      <div id="outreach-role-options-container" class="space-y-2"></div>
-                    </div>
-
-                    <!-- Applicant Name & Custom Notes -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-outline-variant/30">
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">Applicant Name (Sign-off)</label>
-                        <input type="text" id="outreach-applicant-name" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="Your Full Name"/>
-                      </div>
-                      <div>
-                        <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">Custom Notes / Instructions</label>
-                        <input type="text" id="outreach-custom-instructions" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11.5px] text-on-surface" placeholder="e.g. mention my React project"/>
-                      </div>
-                    </div>
-
-                    <button type="button" id="btn-draft-outreach" class="w-full py-3.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[12.5px] font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all glow-secondary flex items-center justify-center gap-2">
-                      <span class="material-symbols-outlined text-[18px]">auto_fix_high</span>
-                      <span>DRAFT PERSONALIZED APPLICATION EMAIL</span>
-                    </button>
-                  </div>
-                </div>
-
-              </div>
-
-              <!-- Right Column: Review Draft & Send via Gmail (Steps 3 & 4) -->
-              <div class="lg:col-span-6 space-y-6">
-
-                <!-- STEP 3: Review Draft & Fabrication Guardrail -->
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                  <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3 mb-4">
-                    <div>
-                      <h3 class="font-label-mono text-label-mono text-primary uppercase">// STEP 3: EMAIL REVIEW &amp; FABRICATION AUDIT</h3>
-                      <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5">// GROUNDED IN REAL RESUME FACTS — EDIT FREELY BEFORE SENDING</p>
-                    </div>
-                    <!-- Cliché status tag -->
-                    <span id="outreach-cliche-status-tag" class="cyber-badge cyber-badge-cyan text-[10px]">
-                      ANTI-CLICHÉ ACTIVE
-                    </span>
-                  </div>
-
-                  <!-- Empty State before drafting -->
-                  <div id="outreach-step3-empty" class="p-8 text-center text-on-surface-variant font-label-mono text-[11px] min-h-[220px] flex flex-col items-center justify-center">
-                    <span class="material-symbols-outlined text-[32px] opacity-40 mb-2">mail</span>
-                    <p>Draft will appear here after selecting your role and clicking "Draft Personalized Application Email".</p>
-                  </div>
-
-                  <!-- Loading state -->
-                  <div id="outreach-step3-loading" class="p-8 text-center space-y-3 hidden min-h-[220px] flex flex-col items-center justify-center">
-                    <div class="spinner"></div>
-                    <p class="font-label-mono text-[12px] text-secondary">Synthesizing resume-grounded draft &amp; auditing skills...</p>
-                    <p class="font-label-mono text-[10px] text-on-surface-variant">Checking clichés and unsupported claims</p>
-                  </div>
-
-                  <!-- Draft Content Form -->
-                  <div id="outreach-step3-content" class="space-y-4 hidden">
-                    <!-- Subject Line -->
-                    <div>
-                      <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">Subject Line</label>
-                      <input type="text" id="outreach-email-subject" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface font-bold" placeholder="Subject..."/>
-                    </div>
-
-                    <!-- Email Body (Editable) -->
-                    <div>
-                      <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">Email Body Content (Editable)</label>
-                      <textarea id="outreach-email-body" rows="10" class="w-full p-3.5 bg-surface-container-low border border-outline-variant font-body-md text-[13px] text-on-surface leading-relaxed font-sans" placeholder="Email body..."></textarea>
-                    </div>
-
-                    <!-- Diagnostic Badges: Fabrication Guardrail & AI Detector -->
-                    <div class="space-y-2">
-                      <!-- Fabrication Guardrail Box -->
-                      <div id="outreach-fabrication-audit-box" class="p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px]">
-                        <div class="flex items-center justify-between mb-1">
-                          <span class="text-primary font-bold">// FABRICATION GUARDRAIL AUDIT</span>
-                          <span id="outreach-fabrication-summary-tag" class="text-[10px] text-success">✓ 100% GROUNDED IN RESUME</span>
-                        </div>
-                        <div id="outreach-fabrication-flags-list" class="space-y-1.5 mt-2"></div>
-                      </div>
-
-                      <!-- Secondary AI Detector Signal Pill -->
-                      <div id="outreach-ai-detector-box" class="p-2.5 bg-surface-container-low border border-outline-variant/50 font-label-mono text-[10.5px] text-on-surface-variant flex items-center justify-between">
-                        <span id="outreach-detector-score-text">Secondary AI Signal: --</span>
-                        <span class="text-[9.5px] opacity-75">GPT-2 heuristic (non-authoritative)</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- STEP 4: Gmail OAuth & Explicit Send Action -->
-                <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-accent">
-                  <div class="border-b border-outline-variant/30 pb-3 mb-4 flex items-center justify-between">
-                    <div>
-                      <h3 class="font-label-mono text-label-mono text-accent uppercase">// STEP 4: GMAIL OAUTH &amp; USER-INITIATED SEND</h3>
-                      <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5">// OFFICIAL GMAIL API — SEND-ONLY ACCESS — NEVER AUTO-SENDS</p>
-                    </div>
-                  </div>
-
-                  <div class="space-y-4">
-                    <!-- Recipient Email Confirmation -->
-                    <div>
-                      <label class="font-label-mono text-[10.5px] text-on-surface-variant block mb-1 uppercase">Send To (Recipient HR Email)</label>
-                      <input type="email" id="outreach-email-recipient-confirm" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="hr@company.com"/>
-                    </div>
-
-                    <!-- Gmail Connection Card -->
-                    <div class="p-4 bg-surface-container-low border border-outline-variant tech-card flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-                      <div>
-                        <div class="font-label-mono text-[11px] text-on-surface font-bold flex items-center gap-2">
-                          <span class="w-2.5 h-2.5 rounded-full bg-warning" id="outreach-auth-card-dot"></span>
-                          <span id="outreach-auth-card-status">Gmail Not Connected</span>
-                        </div>
-                        <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5" id="outreach-auth-card-desc">
-                          Connect once to allow sending. malloc() can never read your inbox.
-                        </p>
-                      </div>
-
-                      <div class="flex gap-2">
-                        <button type="button" id="btn-outreach-connect-gmail" class="px-3.5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] font-bold uppercase hover:bg-primary/20 transition-all">
-                          CONNECT GMAIL
-                        </button>
-                        <button type="button" id="btn-outreach-disconnect-gmail" class="px-3 py-2 bg-surface-container-high border border-outline-variant text-on-surface-variant font-label-mono text-[11px] uppercase hover:bg-error/20 hover:text-error transition-all hidden">
-                          DISCONNECT
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Options: Attach Resume & Log to Tracker -->
-                    <div class="space-y-2 pt-2">
-                      <label class="flex items-center gap-2 cursor-pointer font-label-mono text-[11.5px] text-on-surface">
-                        <input type="checkbox" id="outreach-attach-resume-checkbox" checked class="accent-primary"/>
-                        <span>Attach current resume as text attachment</span>
-                      </label>
-                      <label class="flex items-center gap-2 cursor-pointer font-label-mono text-[11.5px] text-on-surface">
-                        <input type="checkbox" id="outreach-log-tracker-checkbox" checked class="accent-primary"/>
-                        <span>Automatically log this transmission into Job Tracker</span>
-                      </label>
-                    </div>
-
-                    <!-- Explicit Send Button -->
-                    <button type="button" id="btn-send-outreach" disabled class="disabled:opacity-50 disabled:cursor-not-allowed w-full py-4 bg-accent/10 border border-accent text-accent font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-accent/20 transition-all glow-accent flex items-center justify-center gap-2">
-                      <span class="material-symbols-outlined text-[20px]">send</span>
-                      <span id="outreach-send-label">CONNECT GMAIL TO SEND</span>
-                    </button>
-
-                    <!-- Send Progress / Success Card -->
-                    <div id="outreach-send-result-card" class="p-4 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] hidden">
-                      <div class="flex items-center gap-2 text-success font-bold mb-2">
-                        <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                        <span id="outreach-status-heading">APPLICATION TRANSMITTED VIA GMAIL API ✓</span>
-                      </div>
-                      <div class="space-y-1 text-on-surface-variant text-[10.5px]">
-                        <div>Gmail Message ID: <span id="outreach-result-msg-id" class="text-on-surface font-mono">--</span></div>
-                        <div>Sent Timestamp: <span id="outreach-result-timestamp" class="text-on-surface">--</span></div>
-                        <div>Confirmed Recipient: <span id="outreach-result-recipient" class="text-on-surface">--</span></div>
-                      </div>
-                      <div class="mt-3 pt-2 border-t border-outline-variant/30 flex gap-3">
-                        <button type="button" id="btn-outreach-goto-tracker" class="px-3 py-1.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[10.5px] uppercase hover:bg-secondary/20 transition-all">
-                          VIEW IN JOB TRACKER ➔
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-          </div>
-        </section>
-
-        <!-- ================================================================== -->
-        <!-- Tab 6: Job Tracker -->
-        <!-- ================================================================== -->
-        <section id="tab-jobs" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-outline-variant/30 pb-4">
-              <div>
-                <h1 class="font-headline-lg text-headline-lg text-on-surface">JOB_TRACKER_SYS</h1>
-                <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// MONITORING ACTIVE ENGAGEMENTS & FOLLOW-UP TIMELINES</p>
-              </div>
-              <button id="btn-open-job-modal" class="px-5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-label-mono hover:bg-primary/20 transition-all glow-primary flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                <span>LOG_NEW_APPLICATION</span>
-              </button>
-            </div>
-
-            <!-- Overdue Banner -->
-            <div id="jobs-alert-banner" class="alert-banner warning-banner hidden p-4 border border-warning/40 bg-warning/10 text-warning flex items-center gap-3 tech-card">
-              <span class="material-symbols-outlined text-[24px]">notifications_active</span>
-              <div class="font-label-mono text-[12px]" id="jobs-alert-text"></div>
-            </div>
-
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-              <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-primary">
-                <div class="font-label-mono text-on-surface-variant mb-1 text-[11px]">TOTAL_TRANSMISSIONS</div>
-                <div class="font-display-lg text-[36px] text-primary text-glow-primary font-bold" id="stat-total-jobs">0</div>
-              </div>
-
-              <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-secondary">
-                <div class="font-label-mono text-secondary mb-1 text-[11px]">ACTIVE_PROCESSES</div>
-                <div class="font-display-lg text-[36px] text-secondary text-glow-secondary font-bold" id="stat-active-jobs">0</div>
-              </div>
-
-              <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-secondary">
-                <div class="font-label-mono text-secondary mb-1 text-[11px]">CONFIRMED_OFFERS</div>
-                <div class="font-display-lg text-[36px] text-secondary text-glow-secondary font-bold" id="stat-offer-jobs">0</div>
-              </div>
-
-              <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-error">
-                <div class="font-label-mono text-error mb-1 text-[11px]">REJECTED</div>
-                <div class="font-display-lg text-[36px] text-error font-bold" id="stat-rejected-jobs">0</div>
-              </div>
-
-              <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-error">
-                <div class="font-label-mono text-error mb-1 text-[11px]">FOLLOW_UPS_DUE</div>
-                <div class="font-display-lg text-[36px] text-error font-bold" id="stat-due-jobs">0</div>
-              </div>
-            </div>
-
-            <!-- Controls Bar -->
-            <div class="flex flex-col md:flex-row gap-3 justify-between items-center bg-surface-container-low p-3 border border-outline-variant tech-card">
-              <div class="relative w-full md:w-80">
-                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary/50 text-sm">search</span>
-                <input type="text" id="job-search-input" class="w-full pl-10 pr-4 py-1.5 bg-surface-container border border-outline-variant text-primary font-label-mono text-label-mono focus:border-primary focus:outline-none placeholder:text-on-surface-variant/50" placeholder="SEARCH_ENTITIES..."/>
-              </div>
-
-              <div class="flex gap-2 w-full md:w-auto">
-                <select id="job-status-filter" class="p-2 bg-surface-container border border-outline-variant font-label-mono text-[12px] text-on-surface">
-                  <option value="all">ALL STATUSES</option>
-                  <option value="applied">APPLIED</option>
-                  <option value="interview">INTERVIEWING</option>
-                  <option value="offer">OFFER</option>
-                  <option value="rejected">REJECTED</option>
-                  <option value="no_response">NO RESPONSE</option>
-                  <option value="due">DUE FOLLOW-UP</option>
-                </select>
-                <select id="job-sort-select" class="p-2 bg-surface-container border border-outline-variant font-label-mono text-[12px] text-on-surface">
-                  <option value="newest">NEWEST APPLIED</option>
-                  <option value="oldest">OLDEST APPLIED</option>
-                  <option value="followup">FOLLOW-UP DATE</option>
-                  <option value="score">MATCH SCORE</option>
-                  <option value="company">COMPANY (A-Z)</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Jobs List Container -->
-            <div class="space-y-4" id="jobs-list"></div>
-          </div>
-        </section>
-
-        <!-- ================================================================== -->
-        <!-- Tab 7: API Swagger -->
-        <!-- ================================================================== -->
-        <section id="tab-docs" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
-          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
-            <div class="border-b border-outline-variant/30 pb-4">
-              <h2 class="font-headline-lg text-headline-lg text-on-surface">API_SWAGGER_EXPLORER</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// FASTAPI OPENAPI INTERACTIVE DOCUMENTATION</p>
-            </div>
-
-            <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-secondary">
-              <p class="font-body-md text-on-surface mb-4">
-                Access the live interactive Swagger UI explorer directly embedded or open in a separate window:
-              </p>
-              <div class="flex gap-4">
-                <a href="/docs" target="_blank" class="px-5 py-2.5 bg-primary/10 border border-primary text-primary font-label-mono text-[12px] uppercase hover:bg-primary/20 transition-all glow-primary inline-flex items-center gap-2">
-                  <span class="material-symbols-outlined text-[18px]">open_in_new</span>
-                  <span>OPEN /DOCS IN NEW TAB</span>
-                </a>
-                <a href="/openapi.json" target="_blank" class="px-5 py-2.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[12px] uppercase hover:bg-secondary/20 transition-all inline-flex items-center gap-2">
-                  <span class="material-symbols-outlined text-[18px]">code</span>
-                  <span>OPENAPI.JSON</span>
-                </a>
-              </div>
-            </div>
-
-            <div class="w-full h-[600px] border border-outline-variant tech-card overflow-hidden">
-              <iframe src="/docs" class="w-full h-full border-none"></iframe>
-            </div>
-          </div>
-        </section>
-
+          <label class="field"><span>Saved resumes</span>
+            <select id="resume-select-picker"><option value="new">New resume</option></select></label>
+          <button type="button" id="btn-delete-active-resume" class="button danger hidden">Delete this resume</button>
+        </div>
+        <div class="stack">
+          <label class="field"><span>Name</span><input type="text" id="resume-title-input" placeholder="AI Engineer resume"/></label>
+          <label class="field"><span>Text the agent reads</span>
+            <textarea id="matcher-resume-text" rows="20" placeholder="Upload a file, or paste your resume here."></textarea></label>
+          <div><button type="button" id="btn-save-resume" class="button primary">Save resume</button></div>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- Resume check -->
+    <section id="tab-ats" class="tab-pane page">
+      <header class="page-head"><div><h1>Resume check</h1><p>Can hiring software read your resume? This checks the format, sections and contact details.</p></div></header>
+      <div class="split">
+        <div class="stack">
+          <label class="field"><span>Saved resume</span>
+            <select id="ats-resume-select-picker"><option value="new">New resume</option></select></label>
+          <div class="dropzone small" id="ats-resume-dropzone" role="button" tabindex="0">
+            <input type="file" id="ats-resume-file-input" accept=".pdf,.txt,.md" class="hidden"/>
+            <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#upload"/></svg><strong>Or upload a file</strong><span>PDF or text</span>
+          </div>
+          <label class="field"><span>Text to check</span>
+            <textarea id="ats-resume-text" rows="12" placeholder="Your resume text appears here."></textarea></label>
+          <div><button type="button" id="btn-run-ats-check" class="button primary">Check resume</button></div>
+        </div>
+        <div>
+          <div id="ats-empty-state" class="empty"><p>Choose a resume, then press Check resume. The score and every check appear here.</p></div>
+          <div id="ats-loading-state" class="empty hidden"><p class="shimmer">Checking your resume</p></div>
+          <div id="ats-results-view" class="stack hidden">
+            <div class="score-head">
+              <div class="score" id="ats-score-val">0%</div>
+              <div><p id="ats-verdict-pill" class="verdict-label"></p>
+                <p class="muted">Format <strong id="ats-l1-val"></strong></p>
+                <p class="muted">Model checks <strong id="ats-l2-val"></strong></p></div>
+            </div>
+            <section><h2>Fix first</h2><ul id="ats-recommendations-list" class="bullets"></ul></section>
+            <section><h2>Format and sections</h2><div id="ats-rule-checks-list"></div></section>
+            <section><h2>Model checks</h2><div id="ats-ml-checks-list"></div></section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Email -->
+    <section id="tab-outreach" class="tab-pane page">
+      <header class="page-head">
+        <div><h1>Apply by email</h1><p>Paste a job post, even a WhatsApp forward. You review the draft before anything is sent.</p></div>
+        <p id="outreach-header-auth-pill" class="status"><span id="outreach-auth-indicator-dot" class="dot"></span><span id="outreach-header-auth-text">Gmail not connected</span></p>
+      </header>
+      <ol class="steps">
+        <li id="outreach-step1-indicator" class="step-indicator-active">Read the post</li>
+        <li id="outreach-step2-indicator">Choose the role</li>
+        <li id="outreach-step3-indicator">Review the draft</li>
+        <li id="outreach-step4-indicator">Send</li>
+      </ol>
+      <div class="split even">
+        <div class="stack">
+          <section class="stack">
+            <div class="row-between"><h2>Job post</h2><button type="button" id="btn-outreach-preset-rayo" class="link">Try an example</button></div>
+            <label class="field"><span>Resume to write from</span>
+              <select id="outreach-resume-select-picker"><option value="active">Current resume</option></select></label>
+            <div class="field"><label for="outreach-url-input">Job link (optional)</label>
+              <div class="join"><input type="url" id="outreach-url-input" placeholder="https://"/><button type="button" id="btn-outreach-fetch-url" class="button">Fetch</button></div></div>
+            <label class="field"><span>Or paste the post</span>
+              <textarea id="outreach-jd-text" rows="8" placeholder="Company, role, location and the email to apply to"></textarea></label>
+            <div><button type="button" id="btn-parse-outreach" class="button primary">Read job post</button></div>
+          </section>
+          <section class="stack" id="outreach-step2-panel">
+            <h2>Details and role</h2>
+            <p id="outreach-step2-empty" class="muted">The company, contact and open roles appear here once the post is read.</p>
+            <div id="outreach-step2-content" class="stack hidden">
+              <div class="fields">
+                <label class="field"><span>Company</span><input type="text" id="outreach-field-company" placeholder=""/></label>
+                <label class="field"><span>Email to apply to</span><input type="email" id="outreach-field-email" placeholder="hr@company.com"/>
+                  <small id="outreach-email-missing-note" class="warn hidden">No email found in the post. Type it in.</small></label>
+                <label class="field"><span>Phone</span><input type="text" id="outreach-field-phone" placeholder=""/></label>
+                <label class="field"><span>Location</span><input type="text" id="outreach-field-location" placeholder=""/></label>
+                <label class="field"><span>Experience asked for</span><input type="text" id="outreach-field-exp" placeholder=""/></label>
+                <label class="field"><span>Working days</span><input type="text" id="outreach-field-days" placeholder=""/></label>
+              </div>
+              <div id="outreach-role-recommendation-box" class="note hidden"><p id="outreach-role-recommendation-text"></p></div>
+              <fieldset><legend>Role you are applying for</legend><div id="outreach-role-options-container"></div></fieldset>
+              <div class="fields">
+                <label class="field"><span>Your name</span><input type="text" id="outreach-applicant-name" placeholder=""/></label>
+                <label class="field"><span>Anything to mention</span><input type="text" id="outreach-custom-instructions" placeholder="My React project"/></label>
+              </div>
+              <div><button type="button" id="btn-draft-outreach" class="button primary">Write the email</button></div>
+            </div>
+          </section>
+        </div>
+        <div class="stack">
+          <section class="stack">
+            <div class="row-between"><h2>Draft</h2><span id="outreach-cliche-status-tag" class="tag"></span></div>
+            <p id="outreach-step3-empty" class="muted">Your draft appears here. You can change every word.</p>
+            <p id="outreach-step3-loading" class="shimmer hidden">Writing from your resume and checking every claim</p>
+            <div id="outreach-step3-content" class="stack hidden">
+              <label class="field"><span>Subject</span><input type="text" id="outreach-email-subject" placeholder=""/></label>
+              <label class="field"><span>Email</span><textarea id="outreach-email-body" rows="14" class="prose"></textarea></label>
+              <div id="outreach-fabrication-audit-box" class="note">
+                <p id="outreach-fabrication-summary-tag"></p>
+                <div id="outreach-fabrication-flags-list"></div>
+              </div>
+              <p id="outreach-ai-detector-box" class="muted small-text"><span id="outreach-detector-score-text"></span></p>
+            </div>
+          </section>
+          <section class="stack">
+            <h2>Send with Gmail</h2>
+            <label class="field"><span>Send to</span><input type="email" id="outreach-email-recipient-confirm" placeholder="hr@company.com"/></label>
+            <div class="gmail">
+              <div><p class="status"><span id="outreach-auth-card-dot" class="dot"></span><strong id="outreach-auth-card-status">Gmail not connected</strong></p>
+                <p id="outreach-auth-card-desc" class="muted small-text">Connect once to allow sending. malloc() can never read your inbox.</p></div>
+              <div><button type="button" id="btn-outreach-connect-gmail" class="button">Connect Gmail</button>
+                <button type="button" id="btn-outreach-disconnect-gmail" class="button danger hidden">Disconnect</button></div>
+            </div>
+            <label class="check"><input type="checkbox" id="outreach-attach-resume-checkbox" checked/>Attach my resume as a text file</label>
+            <label class="check"><input type="checkbox" id="outreach-log-tracker-checkbox" checked/>Save this to my applications</label>
+            <div><button type="button" id="btn-send-outreach" class="button primary" disabled>Connect Gmail to send</button></div>
+            <div id="outreach-send-result-card" class="note good hidden">
+              <p><strong>Email sent</strong></p>
+              <p>To <span id="outreach-result-recipient"></span>, <span id="outreach-result-timestamp"></span></p>
+              <p class="muted small-text">Gmail message ID <span id="outreach-result-msg-id"></span></p>
+              <button type="button" id="btn-outreach-goto-tracker" class="link">See applications</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- Applications -->
+    <section id="tab-jobs" class="tab-pane page">
+      <header class="page-head">
+        <div><h1>Applications</h1><p>What you applied to, and who to follow up with.</p></div>
+        <button type="button" id="btn-open-job-modal" class="button primary">Add application</button>
+      </header>
+      <div id="jobs-alert-banner" class="note warn hidden"><p id="jobs-alert-text"></p></div>
+      <dl class="stats">
+        <div><dt>Total</dt><dd id="stat-total-jobs">0</dd></div>
+        <div><dt>Waiting or interviewing</dt><dd id="stat-active-jobs">0</dd></div>
+        <div><dt>Offers</dt><dd id="stat-offer-jobs">0</dd></div>
+        <div><dt>Rejected</dt><dd id="stat-rejected-jobs">0</dd></div>
+        <div><dt>Follow-ups due</dt><dd id="stat-due-jobs">0</dd></div>
+      </dl>
+      <div class="toolbar">
+        <label class="search"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"/></svg><input type="search" id="job-search-input" placeholder="Search applications" aria-label="Search applications"/></label>
+        <div class="selects">
+          <select id="job-status-filter" aria-label="Show">
+            <option value="all">All statuses</option><option value="applied">Applied</option><option value="interview">Interviewing</option>
+            <option value="offer">Offer</option><option value="rejected">Rejected</option><option value="no_response">No response</option><option value="due">Follow-up due</option>
+          </select>
+          <select id="job-sort-select" aria-label="Sort by">
+            <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="followup">Follow-up date</option>
+            <option value="score">Fit</option><option value="company">Company A to Z</option>
+          </select>
+        </div>
+      </div>
+      <div id="jobs-list" class="ledger"></div>
+    </section>
+
+    <!-- API -->
+    <section id="tab-docs" class="tab-pane page">
+      <header class="page-head">
+        <div><h1>API</h1><p>Every endpoint behind this page, ready to try.</p></div>
+        <p class="links"><a href="/docs" target="_blank" rel="noopener">Open in a new tab</a><a href="/openapi.json" target="_blank" rel="noopener">openapi.json</a></p>
+      </header>
+      <iframe id="api-docs" title="API documentation"></iframe>
+    </section>
   </main>
 
-  <!-- Modals -->
-  <!-- Job Modal -->
-  <div id="job-modal" class="modal-overlay hidden fixed inset-0 flex items-center justify-center p-4 z-50">
-    <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-primary w-full max-w-lg">
-      <div class="flex justify-between items-center border-b border-outline-variant/30 pb-3 mb-4">
-        <h3 class="font-headline-lg text-[18px] text-primary uppercase">// LOG_APPLICATION</h3>
-        <button id="btn-close-modal" class="text-on-surface-variant hover:text-error">✕</button>
-      </div>
-
-      <form id="job-form" class="space-y-4">
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Target Entity (Company)*</label>
-          <input type="text" id="job-company" required class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Acme Systems"/>
-        </div>
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Role Designation*</label>
-          <input type="text" id="job-role" required class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Senior AI Engineer"/>
-        </div>
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job URL</label>
-          <input type="url" id="job-url" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://..."/>
-        </div>
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Follow-up Window (Days)</label>
-          <input type="number" id="job-followup" value="7" min="1" max="60" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface"/>
-        </div>
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Technical Notes / Salary / Referral</label>
-          <textarea id="job-notes" rows="3" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Referred by..., Target base $175k..."></textarea>
-        </div>
-
-        <div class="flex justify-end gap-3 pt-2">
-          <button type="button" id="btn-cancel-modal" class="px-4 py-2 border border-outline-variant text-on-surface font-label-mono text-[11px] uppercase">Cancel</button>
-          <button type="submit" class="px-5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] uppercase glow-primary">Save Application</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Profile Modal -->
-  <div id="profile-modal" class="modal-overlay hidden fixed inset-0 flex items-center justify-center p-4 z-50">
-    <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-secondary w-full max-w-md">
-      <div class="flex justify-between items-center border-b border-outline-variant/30 pb-3 mb-4">
-        <h3 class="font-headline-lg text-[18px] text-secondary uppercase">// YOUR DATA</h3>
-        <button id="btn-close-profile-modal" class="text-on-surface-variant hover:text-error">✕</button>
-      </div>
-
-      <div class="space-y-4">
-        <p class="text-[13px] text-on-surface">Your chats, memories, resumes and jobs are tied to this browser. Other visitors and other devices can't see them.</p>
-        <button id="btn-delete-my-data" class="w-full py-2 border border-error text-error font-label-mono text-[11px] uppercase hover:bg-error/10">Delete my data and start over</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Edit Memory Modal -->
-  <div id="edit-memory-modal" class="modal-overlay hidden fixed inset-0 flex items-center justify-center p-4 z-50">
-    <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-primary w-full max-w-md">
-      <div class="flex justify-between items-center border-b border-outline-variant/30 pb-3 mb-4">
-        <h3 class="font-headline-lg text-[18px] text-primary uppercase">// EDIT_MEMORY_RECORD</h3>
-        <button id="btn-close-edit-memory" class="text-on-surface-variant hover:text-error">✕</button>
-      </div>
-
-      <form id="edit-memory-form" class="space-y-4">
-        <input type="hidden" id="edit-memory-id"/>
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Fact / Knowledge Content</label>
-          <textarea id="edit-memory-content" rows="4" required class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface"></textarea>
-        </div>
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Importance Weight (0.1 - 1.0)</label>
-          <input type="number" id="edit-memory-importance" step="0.1" min="0.1" max="1.0" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface"/>
-        </div>
-
-        <div class="flex justify-end gap-3 pt-2">
-          <button type="button" id="btn-cancel-edit-memory" class="px-4 py-2 border border-outline-variant text-on-surface font-label-mono text-[11px] uppercase">Cancel</button>
-          <button type="submit" class="px-5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] uppercase glow-primary">Save Memory</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Mobile Cyber Bottom Navigation Bar -->
-  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-surface-container/95 backdrop-blur-lg border-t border-outline-variant/40 flex items-center justify-around z-40 px-1 select-none shadow-[0_-4px_20px_rgba(0,0,0,0.6)]">
-    <button class="mobile-nav-btn active flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-chat">
-      <span class="material-symbols-outlined text-[19px]">smart_toy</span>
-      <span>AGENT</span>
-    </button>
-    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-matcher">
-      <span class="material-symbols-outlined text-[19px]">description</span>
-      <span>RESUME</span>
-    </button>
-    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-ats">
-      <span class="material-symbols-outlined text-[19px]">verified_user</span>
-      <span>ATS</span>
-    </button>
-    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-outreach">
-      <span class="material-symbols-outlined text-[19px]">send</span>
-      <span>EMAIL</span>
-    </button>
-    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-jobs">
-      <span class="material-symbols-outlined text-[19px]">work</span>
-      <span>JOBS</span>
-    </button>
+  <nav id="mobile-bottom-nav" aria-label="Quick">
+    <button type="button" class="mobile-nav-btn" data-tab="tab-chat"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#message-square"/></svg><span>Agent</span></button>
+    <button type="button" class="mobile-nav-btn" data-tab="tab-matcher"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file-text"/></svg><span>Resume</span></button>
+    <button type="button" class="mobile-nav-btn" data-tab="tab-ats"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#scan-text"/></svg><span>Check</span></button>
+    <button type="button" class="mobile-nav-btn" data-tab="tab-outreach"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mail"/></svg><span>Email</span></button>
+    <button type="button" class="mobile-nav-btn" data-tab="tab-jobs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#briefcase"/></svg><span>Jobs</span></button>
   </nav>
 
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 flex flex-col gap-2 z-50 pointer-events-none"></div>
+  <div id="job-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="job-modal-title">
+    <div class="modal-box">
+      <header><h2 id="job-modal-title">Add application</h2><button type="button" id="btn-close-modal" class="icon-button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button></header>
+      <form id="job-form" class="stack">
+        <label class="field"><span>Company</span><input type="text" id="job-company" placeholder="" required/></label>
+        <label class="field"><span>Role</span><input type="text" id="job-role" placeholder="" required/></label>
+        <label class="field"><span>Job link</span><input type="url" id="job-url" placeholder="https://"/></label>
+        <label class="field"><span>Remind me to follow up after (days)</span><input type="number" id="job-followup" placeholder="" value="7" min="1" max="60"/></label>
+        <label class="field"><span>Notes</span><textarea id="job-notes" rows="3" placeholder="Referral, salary, contact"></textarea></label>
+        <div class="modal-actions"><button type="button" id="btn-cancel-modal" class="button">Cancel</button><button type="submit" class="button primary">Add application</button></div>
+      </form>
+    </div>
+  </div>
 
-  <!-- Core JavaScript -->
+  <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-box">
+      <header><h2 id="profile-modal-title">Your data</h2><button type="button" id="btn-close-profile-modal" class="icon-button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button></header>
+      <p>Your chats, memories, resumes and applications are tied to this browser. Other visitors and your other devices can't see them.</p>
+      <div class="modal-actions"><button type="button" id="btn-delete-my-data" class="button danger">Delete my data and start over</button></div>
+    </div>
+  </div>
+
+  <div id="edit-memory-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-memory-modal-title">
+    <div class="modal-box">
+      <header><h2 id="edit-memory-modal-title">Edit memory</h2><button type="button" id="btn-close-edit-memory" class="icon-button" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button></header>
+      <form id="edit-memory-form" class="stack">
+        <input type="hidden" id="edit-memory-id"/>
+        <label class="field"><span>What to remember</span><textarea id="edit-memory-content" rows="4" required></textarea></label>
+        <label class="field"><span>Importance, 0.1 to 1</span><input type="number" id="edit-memory-importance" placeholder="" step="0.1" min="0.1" max="1"/></label>
+        <div class="modal-actions"><button type="button" id="btn-cancel-edit-memory" class="button">Cancel</button><button type="submit" class="button primary">Save memory</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" role="status"></div>
+
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=3.1.0"></script>
-  <script src="/static/app.js?v=3.1.0"></script>
-  <script src="/static/agent-cards.js?v=3.1.0"></script>
+  <script src="/static/chat-format.js?v=4.0.0"></script>
+  <script src="/static/motion.js?v=4.0.0"></script>
+  <script src="/static/app.js?v=4.0.0"></script>
+  <script src="/static/agent-cards.js?v=4.0.0"></script>
 </body>
 </html>

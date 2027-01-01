@@ -158,7 +158,9 @@ def check_standard_sections(text: str) -> ATSCheckItem:
 
 def check_contact_info(text: str) -> ATSCheckItem:
     email_match = re.search(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", text)
-    phone_match = re.search(r"(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}", text)
+    # Any grouping of 10 to 13 digits, because countries group them differently (+91 98765 43210).
+    numbers = re.findall(r"(?<!\d)\+?\(?\d[\d .()-]{8,18}\d(?!\d)", text)
+    phone_match = any(10 <= len(re.sub(r"\D", "", number)) <= 13 for number in numbers)
     linkedin_match = re.search(r"(linkedin\.com/in/[a-zA-Z0-9_-]+|github\.com/[a-zA-Z0-9_-]+)", text, re.I)
 
     if email_match and phone_match:
