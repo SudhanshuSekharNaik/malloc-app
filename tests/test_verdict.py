@@ -258,3 +258,17 @@ def test_llm_failure_gives_no_fake_score(llm):
     with patch("app.services.job_verdict.call_llm", **llm):
         verdict = judge_job(JOB, RESUME, [])
     assert (verdict.decision, verdict.score) == ("unknown", None)
+
+
+@pytest.mark.parametrize("sentence, demanded", [
+    ("Pay a registration fee of Rs 2000 to confirm your seat.", True), ("A refundable security deposit is required.", True),
+    ("No experience needed, just pay a registration fee of ₹999.", True), ("A processing fee of ₹499 is not refundable.", True),
+    ("Security deposit: ₹2000, get a free laptop.", True), ("Pay Rs 1500 to register before joining.", True),
+    ("We never charge a registration fee.", False), ("We never ask candidates to pay a registration fee.", False),
+    ("Beware of fraud: no application fee is required.", False), ("You will build our application fee dashboard.", False),
+    ("We pay your exam and training fees.", False), ("Experience with payment processing fees required.", False),
+    ("We reimburse registration fees for conferences, up to $500.", False), ("Knowledge of loan processing charges is required.", False),
+    ("Collect the processing fee of ₹499 from customers.", False), ("Pay ₹50,000 per month.", False)])
+def test_a_job_that_charges_a_fee_is_a_skip(sentence, demanded):
+    from app.services.job_verdict import asks_for_money
+    assert asks_for_money(f"AI Engineer. Python is a must. {sentence} Apply now.") is demanded

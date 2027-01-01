@@ -19,6 +19,7 @@
   const DECISIONS = { apply: "Apply", maybe: "Maybe", skip: "Skip", unknown: "Can't score this" };
   const OPEN = { active: ["pass", "Still open."], closed: ["fail", "Closed."], unconfirmed: ["warn", "Might be closed."] };
   const FIT = { met: ["pass", "Met"], partial: ["warn", "Partly"], missing: ["fail", "Missing"] };
+  const STATUS_KIND = { offer: "pass", rejected: "fail" };
   const sentence = (text) => { const words = text.replaceAll("_", " "); return words[0].toUpperCase() + words.slice(1); };
   // Five cells, filled to the score, in the same shape as the memory map.
   const meter = (score) => `<span><span class="meter" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) =>
@@ -26,7 +27,7 @@
 
   const applications = (list) => list.length
     ? list.map((a) => row(`${a.role_title}, ${a.company}`, line(`Applied ${formatDay(a.applied)}${a.follow_up ? `, follow up ${formatDay(a.follow_up)}` : ""}`),
-      "pass", sentence(a.status))).join("")
+      STATUS_KIND[a.status] || "", sentence(a.status))).join("")
     : line("No applications yet.");
 
   const jobCard = (r) => {
@@ -37,11 +38,10 @@
       const step = (label, message, kind) => ask(label, message, `${label}: ${jobName(r)}`, kind);
       const next = [step("Make resume PDF", `Make a tailored resume PDF for ${id}`, r.decision === "apply" ? "primary" : ""),
         step("Prepare the form", `Prepare my application form answers for ${id}`), step("Draft an email", `Draft an application email for ${id}`),
-        `<button type="button" class="button small" data-practise="${attr(r.job_id)}">Practise interview</button>`,
+        `<button type="button" class="button small" data-practise="${attr(r.job_id)}">Practise</button>`,
         step("I applied", `I applied to ${id}. Save it.`)];
       return card(jobName(r), `
-        <div class="verdict ${r.decision}"><b>${DECISIONS[r.decision]}</b>${r.score === null ? "" : meter(r.score)}</div>
-        ${line(r.headline)}
+        <div class="verdict ${r.decision}"><b>${DECISIONS[r.decision]}</b>${r.score === null ? "" : meter(r.score)}${line(r.headline)}</div>
         ${r.liveness ? `<p><span class="tag ${OPEN[r.liveness.status][0]}">${OPEN[r.liveness.status][1]}</span> ${escapeHtml(r.liveness.evidence)}</p>` : ""}
         ${r.dealbreakers.map((d) => row(d.reason, line(`Job says: "${d.job_quote}"`) + (d.preference ? line(`You said: "${d.preference}"`) : ""), "fail", "Dealbreaker")).join("")}
         ${r.scam_flags.map((f) => row("Scam warning sign", line(f), "warn", "Check")).join("")}
@@ -55,7 +55,7 @@
   const openings = (list) => list.map((o) => row(`${o.title}, ${o.company}`,
     line([o.location || "Location not stated", o.site].filter(Boolean).join(", "))
     + `<div class="tools">${link(o.url, "Open")}${o.earlier_verdict ? "" : ask("Check", `Check this job: ${o.url}`, `Check ${o.title}, ${o.company}`)}</div>`,
-    "pass", o.earlier_verdict ? `Checked: ${o.earlier_verdict}` : o.is_new ? "New" : "")).join("");
+    { apply: "pass", maybe: "warn", skip: "fail" }[o.earlier_verdict] || "", o.earlier_verdict ? `Checked: ${o.earlier_verdict}` : o.is_new ? "New" : "")).join("");
 
   const CARDS = {
     check_job: (r) => jobCard(r),
@@ -69,7 +69,7 @@
         + (fresh.length > 1 ? actions(ask(`Score the top ${fresh.length}`, `Score these jobs: ${fresh.join(" ")}`)) : "") + failed);
     },
     read_job_alert: (r) => card(`${r.matched} jobs in this alert`, openings(r.openings)),
-    suggest_job_titles: (r) => card("Titles you could also search", r.titles.map((t) => row(t.title, line(t.why) + line(`Your resume: "${t.resume_quote}"`), "pass", sentence(t.kind))).join("")
+    suggest_job_titles: (r) => card("Titles you could also search", r.titles.map((t) => row(t.title, line(t.why) + line(`Your resume: "${t.resume_quote}"`), "", sentence(t.kind))).join("")
       + (r.titles.length ? actions(ask("Search these titles", `Find jobs with these titles: ${r.titles.map((t) => t.title).join(", ")}`)) : line("No titles had clear support in your resume."))),
     research_company(r) {
       const quoted = (items, title) => items.map((i) => row(title(i), line(`"${i.quote}"`))).join("");

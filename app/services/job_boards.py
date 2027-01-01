@@ -47,7 +47,11 @@ MAX_PER_COMPANY = 2  # so one large employer can't fill the whole list
 SENIOR = re.compile(r"\b(?:senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|architect|vp|president|chief|expert|distinguished|"
                     r"fellow|[lps]mts|ii|iii|iv|v)\b"
                     r"|\b(?:engineer|developer|scientist|analyst|sde|mts)[\s-]*[2-9]\b", re.IGNORECASE)
-YEARS = re.compile(r"(\d+)\s*(?:\+|(?:-|–|to)\s*\d+\s*\+?)?\s*(?:yrs?|years?)\b", re.IGNORECASE)
+YEARS = re.compile(r"(\d+)\s*(?:\+|(?:-|–|to)\s*\d+\s*\+?)?\s*(?:yrs?|years?|yoe)\b", re.IGNORECASE)
+EXPERIENCED = re.compile(r"\b(?:level|l|e|ic)[\s-]*[3-9]\b|\bmid[\s-]?level\b|\bexperienced\b", re.IGNORECASE)
+FOR_FRESHERS = re.compile(r"\b(?:intern|internship(?!\s+program)|trainee|freshers?|apprentice)\b", re.IGNORECASE)
+NEW_GRADUATES = re.compile(r"\bnew grad(?:uate)?\b|\bgraduate (?:engineer|developer|analyst|program)|^associate product manager\b", re.IGNORECASE)
+CLEARLY_SENIOR = re.compile(r"\b(?:senior|sr|head|director|principal|vp)\b", re.IGNORECASE)
 EARLY = re.compile(r"\b(?:intern|internship|graduate|grad|trainee|junior|jr|fresher|freshers|apprentice|entry|associate|early career|campus|i)\b", re.IGNORECASE)
 
 
@@ -160,8 +164,12 @@ def _new_client() -> httpx.Client:
 
 
 def _for_experienced(title: str) -> bool:
+    if FOR_FRESHERS.search(title):  # "Product Manager Intern" is an early role
+        return False
     years = YEARS.search(title)
-    return bool(SENIOR.search(title)) or bool(years and int(years[1]) >= 2)
+    if NEW_GRADUATES.search(title) and not CLEARLY_SENIOR.search(title) and not (years and int(years[1]) >= 3):
+        return False
+    return bool(SENIOR.search(title) or EXPERIENCED.search(title)) or bool(years and int(years[1]) >= 2)
 
 
 def _shortlist(openings: list[Opening]) -> list[Opening]:

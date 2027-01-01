@@ -254,25 +254,22 @@ function setupNavigation() {
   const btnClose = document.getElementById("btn-close-sidebar");
   const mobileNavBtns = document.querySelectorAll(".mobile-nav-btn");
 
-  function closeMobileSidebar() {
-    if (sidebar) sidebar.classList.remove("mobile-open");
-    if (backdrop) backdrop.classList.remove("active");
-  }
+  const behind = [document.querySelector("main"), document.getElementById("topbar"), document.getElementById("mobile-bottom-nav")];
+  const showMenu = (open, moveFocus = true) => {
+    if (open === sidebar.classList.contains("mobile-open")) return;
+    sidebar.classList.toggle("mobile-open", open);
+    backdrop.classList.toggle("active", open);
+    btnToggle.setAttribute("aria-expanded", open);
+    behind.forEach((element) => { element.inert = open; });  // Tab stays in the menu
+    if (moveFocus) (open ? btnClose : btnToggle).focus();
+  };
+  const closeMobileSidebar = () => showMenu(false);
 
-  function openMobileSidebar() {
-    if (sidebar) sidebar.classList.add("mobile-open");
-    if (backdrop) backdrop.classList.add("active");
-  }
-
-  if (btnToggle) {
-    btnToggle.addEventListener("click", () => {
-      if (sidebar && sidebar.classList.contains("mobile-open")) {
-        closeMobileSidebar();
-      } else {
-        openMobileSidebar();
-      }
-    });
-  }
+  btnToggle.addEventListener("click", () => showMenu(true));
+  // Turning a tablet can switch to the wide layout, which has no menu to close.
+  matchMedia("(min-width: 861px)").addEventListener("change", (e) => { if (e.matches) showMenu(false, false); });
+  document.getElementById("btn-switch-user").addEventListener("click", closeMobileSidebar, { capture: true });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMobileSidebar(); });
 
   if (btnClose) {
     btnClose.addEventListener("click", closeMobileSidebar);
@@ -314,11 +311,13 @@ function switchTab(tabId) {
   dom.navItems.forEach(nav => {
     const isActive = nav.getAttribute("data-tab") === tabId;
     nav.classList.toggle("active", isActive);
+    if (isActive) nav.setAttribute("aria-current", "page"); else nav.removeAttribute("aria-current");
   });
 
   document.querySelectorAll(".mobile-nav-btn").forEach(btn => {
     const isActive = btn.getAttribute("data-tab") === tabId;
     btn.classList.toggle("active", isActive);
+    if (isActive) btn.setAttribute("aria-current", "page"); else btn.removeAttribute("aria-current");
   });
 
   dom.tabPanes.forEach(pane => {
@@ -538,14 +537,16 @@ function removeTypingIndicator(id) {
 function resetChatView() {
   dom.chatMessages.innerHTML = `
     <div class="welcome">
-      <h1>Check if a job is worth applying to</h1>
-      <p>Paste a link. malloc() checks that the job is still open, compares it with your resume, and says apply, maybe or skip.</p>
+      <div class="welcome-head">
+        <div><h2>Is this job worth applying to?</h2>
+          <p>Paste a link. malloc() checks that the job is still open, compares it with your resume, and says apply, maybe or skip.</p></div>
+        <div class="figure" data-figure="jobs"></div>
+      </div>
       <div class="starts">
         <button type="button" onclick="switchTab('tab-matcher')"><strong>Add your resume</strong><span>Jobs are scored against it</span></button>
-        <button type="button" onclick="useSuggestion('I am a fresher looking for ')"><strong>Tell me your goals</strong><span>Experience, role, city and expected salary</span></button>
+        <button type="button" onclick="trySampleJob()"><strong>Try a sample job</strong><span>See a result first</span></button>
         <button type="button" data-ask="/scan"><strong>Find openings</strong><span>Company career sites and Internshala</span></button>
-        <button type="button" onclick="trySampleJob()"><strong>Try a sample job</strong><span>See a result before adding your resume</span></button>
-        <button type="button" data-ask="Which follow-ups are due?"><strong>See follow-ups</strong><span>Applications with no reply yet</span></button>
+        <button type="button" onclick="useSuggestion('I am a fresher looking for ')"><strong>Tell me your goals</strong><span>Experience, role, city and salary</span></button>
       </div>
     </div>`;
 }
@@ -756,7 +757,7 @@ function filterAndRenderMemories() {
   if (!list.length) {
     dom.memoriesGrid.innerHTML = state.memories.length
       ? `<p class="empty">Nothing matches. Try another word, or choose All.</p>`
-      : `<div class="empty"><p>Nothing saved yet. Tell the agent your experience, skills, target role and city.</p>
+      : `<div class="empty"><div class="figure" data-figure="drawer"></div><p>Nothing saved yet. Tell the agent your experience, skills, target role and city.</p>
           <button type="button" class="button" onclick="switchTab('tab-chat')">Talk to the agent</button></div>`;
     return;
   }
@@ -1281,7 +1282,7 @@ async function parseOutreachJD(urlParam = null) {
           <label>
             <input type="radio" name="outreach_role_selection" value="${escapeHtml(pos)}" ${isSelected ? 'checked' : ''}/>
             <span>${escapeHtml(pos)}</span>
-            ${isRecommended ? '<span class="tag pass">Closest to your resume</span>' : ''}
+            ${isRecommended ? '<span class="tag">Closest to your resume</span>' : ''}
           </label>
         </div>
       `;
@@ -1391,7 +1392,7 @@ async function draftOutreachEmail() {
 
 function updateSendButton() {
   dom.btnSendOutreach.disabled = !state.gmailConnected;
-  dom.btnSendOutreach.textContent = state.gmailConnected ? "Send email" : "Connect Gmail to send";
+  dom.btnSendOutreach.textContent = state.gmailConnected ? "Send email" : state.gmailConfigured ? "Connect Gmail to send" : "Sending is not set up";
 }
 
 async function checkGmailStatus() {
@@ -1401,6 +1402,7 @@ async function checkGmailStatus() {
 
     const data = await resp.json();
     state.gmailConnected = data.connected;
+    state.gmailConfigured = data.configured;
     updateSendButton();
 
     dom.outreachAuthCardDot.classList.toggle("ok", data.connected);
@@ -1412,7 +1414,7 @@ async function checkGmailStatus() {
       : data.configured
         ? "Connect once to allow sending. malloc() can never read your inbox."
         : "Gmail sending is not set up on this server. You can still write an email here and copy it.";
-    dom.btnOutreachConnectGmail.classList.toggle("hidden", data.connected);
+    dom.btnOutreachConnectGmail.classList.toggle("hidden", data.connected || !data.configured);
     dom.btnOutreachDisconnectGmail.classList.toggle("hidden", !data.connected);
   } catch (err) {
     console.error("Failed to check Gmail status:", err);
@@ -1691,9 +1693,9 @@ function filterAndRenderJobs() {
   }
 
   if (!list.length) {
-    dom.jobsList.innerHTML = `<p class="empty">${state.jobs.length
-      ? "Nothing matches. Try another word, or show all statuses."
-      : "No applications yet. Add one here, or tell the agent \"I applied\" under a job it checked."}</p>`;
+    dom.jobsList.innerHTML = state.jobs.length
+      ? `<p class="empty">Nothing matches. Try another word, or show all statuses.</p>`
+      : `<div class="empty"><div class="figure" data-figure="basket"></div><p>No applications yet. Add one here, or press "I applied" under a job the agent checked.</p></div>`;
     return;
   }
 

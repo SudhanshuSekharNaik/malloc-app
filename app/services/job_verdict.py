@@ -185,6 +185,24 @@ def _extract(job_text: str, resume_text: str, preferences: list[str]) -> dict:
     )
 
 
+FEE = r"(?:application|processing|registration|training|onboarding|joining|security)\s+(?:fees?|deposit|charges?)"
+MONEY = r"(?:₹|\brs\.?|\binr|\$)\s*\d"
+CHARGED = re.compile(
+    rf"\b(?:pay|deposit|send|transfer)\b[^.,;]{{0,30}}{FEE}"  # pay a registration fee
+    rf"|{FEE}[^.,;]{{0,15}}{MONEY}|refundable\s+(?:security\s+)?deposit"  # processing fee of ₹499
+    rf"|\bpay\s+{MONEY}[\d,]*\s+to\s+(?:register|apply|confirm|join|start|book|secure)", re.IGNORECASE)
+# Honest posts: "we never charge a fee", "we cover training fees", and jobs that handle customers' fees.
+NOT_CHARGED = re.compile(
+    rf"\b(?:no|not|never|without|don['’]t|doesn['’]t)\b[^.,;]{{0,45}}{FEE}|\b(?:fraud|scams?|beware|fake)\b"
+    r"|\b(?:we|company|employer)\b[^.,;]{0,20}\b(?:pay|cover|reimburse|refund)|\b(?:customers?|clients?|borrowers?|students?|merchants?)\b", re.IGNORECASE)
+
+
+def asks_for_money(job_text: str) -> bool:
+    """True only when a sentence clearly charges the applicant. Anything less certain stays a warning."""
+    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z₹])|\n", job_text)
+    return any(CHARGED.search(s) and not NOT_CHARGED.search(s) for s in sentences)
+
+
 def _decide(score, dealbreakers, scam_flags) -> tuple[str, str]:
     if dealbreakers:
         return "skip", dealbreakers[0].reason
@@ -216,6 +234,9 @@ def judge_job(
     # Verify against exactly the text the model is shown.
     job_text, resume_text = job_text[:8000], resume_text[:8000]
     base["scam_flags"] = [c.detail for c in run_layer1_checks(job_text, url) if c.status == "fail"]
+
+    if asks_for_money(job_text):  # however good the fit
+        return Verdict(decision="skip", headline="This job asks you to pay a fee. Real employers don't charge you.", **base)
 
     try:
         data = _extract(job_text, resume_text, preferences)

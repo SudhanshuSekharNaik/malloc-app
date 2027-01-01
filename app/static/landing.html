@@ -7,139 +7,132 @@
   <meta name="description" content="A career agent that checks each job against your resume, prepares the application, and never claims a skill you don't have."/>
   <meta property="og:title" content="malloc(): know which jobs to skip"/>
   <meta property="og:description" content="It checks each job against your resume and prepares the application. You press Submit."/>
+  <noscript><style>.needs-js, .tray-figure, .steps-figure { display: none !important; } .tray { align-self: center; height: auto !important; }</style></noscript>
   <script>
     try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
-  <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
-  <link rel="stylesheet" href="/static/style.css?v=5.2.2"/>
-  <link rel="stylesheet" href="/static/landing.css?v=5.2.2"/>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
+  <link rel="preload" href="/static/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="stylesheet" href="/static/tokens.css?v=6.0.1"/>
+  <link rel="stylesheet" href="/static/landing.css?v=6.0.1"/>
+  <link rel="icon" href="/static/favicon.svg"/>
 </head>
-<body class="landing">
-  <header class="bar">
+<body>
+  <header class="bar wrap">
     <a class="wordmark" href="/">malloc()</a>
     <nav aria-label="Page">
-      <a href="#how">How it works</a>
+      <a href="#proof">Proof</a>
+      <a href="#steps">What it does</a>
       <a href="#questions">Questions</a>
       <a href="https://github.com/SudhanshuSekharNaik/malloc-app" target="_blank" rel="noopener">GitHub</a>
     </nav>
-    <a class="button" href="/app">Open malloc()</a>
+    <a class="button" href="/app">Open the app</a>
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero wrap">
       <div class="hero-text">
         <h1>Know which jobs to&nbsp;skip</h1>
-        <p>malloc() remembers your resume and goals, checks each job against them, and prepares the application. You press Submit.</p>
-        <form id="ask-form">
+        <p class="lede">malloc() checks each job against your resume and shows the proof.</p>
+        <form id="ask-form" action="/app">
           <label class="sr-only" for="ask">Job link or message</label>
           <input id="ask" type="text" autocomplete="off" placeholder="Paste a job link"/>
           <button class="button primary" type="submit">Check this job</button>
         </form>
-        <p class="under-form"><button type="button" class="link" id="try-sample">Try a sample job</button><span class="muted">Free, no sign-up</span></p>
+        <p class="aside needs-js">No job in mind? <button type="button" class="link" data-sample>Try the sample job</button></p>
       </div>
 
-      <div class="memory-scene" role="img" aria-label="Example. Facts about a job seeker fill blocks in a grid. Next to them, an AI Engineer job is marked Apply, 4.6 out of 5.">
-        <div class="heap big" id="hero-heap" aria-hidden="true"></div>
-        <div class="hero-job" aria-hidden="true">
-          <p class="muted">Example</p>
-          <h3>AI Engineer, Kaveri Labs</h3>
-          <div class="verdict apply"><b>Apply</b><span><span class="meter"><i style="--s:0;--f:1"></i><i style="--s:1;--f:1"></i><i style="--s:2;--f:1"></i><i style="--s:3;--f:1"></i><i style="--s:4;--f:.6"></i></span>4.6 out of 5</span></div>
-          <ul>
-            <li style="--s:0">Needs Python and FastAPI</li>
-            <li style="--s:1">Open to freshers</li>
-            <li style="--s:2">AI engineering role</li>
-            <li style="--s:3">In Bengaluru</li>
-          </ul>
+      <section class="tray" id="tray" data-verdict="apply" aria-label="Eight made-up jobs">
+        <div class="tray-figure" id="tray-figure"></div>
+        <div class="slip" id="slip" aria-live="polite">
+          <div class="slip-head"><p id="slip-job">AI Engineer, Kaveri Labs</p><p id="slip-count">Made-up job 1 of 8</p></div>
+          <div class="slip-verdict"><b id="slip-word">Apply</b><span id="slip-score">4.4 out of 5</span></div>
+          <div class="slip-foot"><p class="slip-why" id="slip-why">Asks for Python and FastAPI. The resume shows both.</p>
+            <button type="button" class="next needs-js" id="tray-next">Pull another card</button></div>
         </div>
+      </section>
+    </section>
+
+    <section id="proof" class="proof wrap">
+      <div class="section-head">
+        <h2>Every match shows its proof</h2>
+        <p>Each result quotes the job and your resume. The code checks that both quotes are real, then works out the score.</p>
+      </div>
+      <div class="sheet">
+        <table>
+          <caption>Four of the six requirements in the sample job, scored by malloc(). The resume and company are made up.</caption>
+          <thead><tr><th scope="col">The job asks for</th><th scope="col">The resume says</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            <tr><td data-label="The job asks for">Strong Python, and experience building APIs with FastAPI or Flask</td><td data-label="The resume says">Built a retrieval service in Python and FastAPI over 5,000 support documents</td><td><span class="tag pass">Met</span></td></tr>
+            <tr><td data-label="The job asks for">You have trained models in PyTorch or TensorFlow</td><td data-label="The resume says">Trained a PyTorch image model that reached 90% accuracy on a held-out test set</td><td><span class="tag pass">Met</span></td></tr>
+            <tr><td data-label="The job asks for">You can package services with Docker</td><td data-label="The resume says">Skills: Python, FastAPI, PyTorch, FAISS, Docker, SQL</td><td><span class="tag pass">Met</span></td></tr>
+            <tr><td data-label="The job asks for">Experience running services on Kubernetes</td><td data-label="The resume says" class="none">Nothing found</td><td><span class="tag fail">Missing</span></td></tr>
+          </tbody>
+        </table>
+        <div class="total"><b>Apply</b><span>4.4 out of 5</span><button type="button" class="button needs-js" data-sample>Run it yourself</button></div>
       </div>
     </section>
 
-    <section id="how" class="how">
-      <h2>From search to interview</h2>
-      <p class="lead muted">The jobs, companies and answers below are examples.</p>
-
-      <article>
-        <div><h3>Search over 20 places at once</h3>
-          <p>Startup job boards, big-company career sites and Internshala. Add any of 16,000 more companies by name.</p></div>
-        <div class="demo">
-          <div class="item"><div><h4>AI Engineer, Kaveri Labs</h4><p>Bengaluru</p></div><span class="tag pass">New</span></div>
-          <div class="item"><div><h4>ML Engineer, Northbay</h4><p>Remote, India</p></div><span class="tag pass">New</span></div>
-          <div class="item"><div><h4>Data Scientist, Ambli Health</h4><p>Pune</p></div><span class="tag">Checked: skip</span></div>
+    <section id="steps" class="steps wrap">
+      <h2>Then it helps you apply</h2>
+      <div class="steps-body">
+        <div class="steps-list">
+          <details name="step" data-figure-name="sieve" open>
+            <summary><h3>Finds openings</h3></summary>
+            <p>Searches startup job boards, big-company career sites and Internshala. Fresher mode leaves out roles whose title asks for experience. Add any of 16,000 more companies by name.</p>
+          </details>
+          <details name="step" data-figure-name="format">
+            <summary><h3>Tailors your resume</h3></summary>
+            <p>Makes a PDF for that job and lists every change. If a rewrite adds a number or skill you never wrote, your own words stay.</p>
+          </details>
+          <details name="step" data-figure-name="dish">
+            <summary><h3>Writes to companies that aren’t advertising</h3></summary>
+            <p>Reads a company’s website, finds the contacts they published, and drafts a short email. It never guesses an address.</p>
+          </details>
+          <details name="step" data-figure-name="query">
+            <summary><h3>Practises the interview with you</h3></summary>
+            <p>Asks five questions written from the job and your resume, then shows what each answer is missing.</p>
+          </details>
         </div>
-      </article>
-
-      <article>
-        <div><h3>Get a straight answer</h3>
-          <p>Is the job still open? Do you meet what it asks for? Every match is shown with the exact line from the job and from your resume.</p></div>
-        <div class="demo">
-          <h4 class="demo-title">ML Engineer, Northbay</h4>
-          <div class="verdict skip"><b>Skip</b><span><span class="meter"><i style="--f:1"></i><i style="--f:1"></i><i style="--f:.1"></i><i style="--f:0"></i><i style="--f:0"></i></span>2.1 out of 5</span></div>
-          <div class="item"><div><h4>Five years in production ML</h4><p>Job asks: "5+ years running ML systems in production"</p><p>Not found in your resume.</p></div><span class="tag fail">Missing</span></div>
-          <div class="item"><div><h4>Python</h4><p>Your resume: "retrieval service in Python and FastAPI"</p></div><span class="tag pass">Met</span></div>
-        </div>
-      </article>
-
-      <article>
-        <div><h3>Tailor your resume without inventing anything</h3>
-          <p>You get a PDF for that job and a list of every change. If a rewrite adds a number or skill you never wrote, your own words stay.</p></div>
-        <div class="demo">
-          <div class="item"><div><del>Worked on a retrieval service over 5,000 documents</del><p class="said">Built a retrieval service over 5,000 documents</p></div><span class="tag pass">Reworded</span></div>
-          <div class="item"><div><p class="said">Trained image models reaching <mark>97%</mark> accuracy</p><p>Your resume says 90%.</p></div><span class="tag fail">Refused</span></div>
-        </div>
-      </article>
-
-      <article>
-        <div><h3>Write to companies that aren't advertising</h3>
-          <p>Give it a company's website. It finds the contacts they published, shows where each came from, and drafts a short email from your real work.</p></div>
-        <div class="demo">
-          <div class="item"><div><h4>Careers inbox</h4><p>careers@kaverilabs.example</p><p>Found on /contact</p></div><span class="tag pass">Published</span></div>
-          <div class="item"><div><h4>Founder</h4><p>Named on /about, no email published</p></div><span class="tag">Not guessed</span></div>
-        </div>
-      </article>
-
-      <article>
-        <div><h3>Practise before they call</h3>
-          <p>Five questions written from the job and your resume. Speak or type, and see what your answer is missing.</p></div>
-        <div class="demo">
-          <h4 class="demo-title">How would you stop a chatbot from making up answers?</h4>
-          <div class="item"><div><h4>Explains how it works</h4><p>You said: "it only answers from the retrieved pages"</p></div><span class="tag pass">Yes</span></div>
-          <div class="item"><div><h4>Mentions a limit or trade-off</h4><p>Say what happens when the right page is not found.</p></div><span class="tag fail">Not yet</span></div>
-        </div>
-      </article>
+        <div class="steps-figure" id="steps-figure"></div>
+      </div>
     </section>
 
     <section class="wont">
-      <h2>What it won't do</h2>
-      <dl>
-        <div><dt>Apply without you</dt><dd>It prepares the form answers. You read them and press Submit.</dd></div>
-        <div><dt>Claim a skill you don't have</dt><dd>Anything that isn't in your resume is flagged or removed.</dd></div>
-        <div><dt>Feed you answers in a live interview</dt><dd>It helps you practise first. In the interview, it's you.</dd></div>
-        <div><dt>Read your inbox</dt><dd>Gmail access is for sending only, and only if you connect it.</dd></div>
-      </dl>
-    </section>
-
-    <section id="questions" class="faq">
-      <h2>Questions</h2>
-      <div>
-        <details><summary>How is the score worked out?</summary><p>The AI pairs each requirement in the job post with a line from your resume. The code then checks that both lines are real and works out the score from them, so the AI can't simply pick a number.</p></details>
-        <details><summary>Where does my resume go?</summary><p>It is stored on the server and linked to your browser by a private cookie. Parts of it are sent to Groq, the AI provider, to answer you. You can delete everything under Your data.</p></details>
-        <details><summary>Can I use it on two devices?</summary><p>Not yet. There are no accounts, so each browser has its own data.</p></details>
-        <details><summary>Does it work with LinkedIn?</summary><p>It doesn't open LinkedIn. Paste a job alert email or a job description, and it works from that.</p></details>
-        <details><summary>Is it only for India?</summary><p>No. The starter list leans towards companies hiring in India, and you can add companies from anywhere.</p></details>
+      <div class="wrap">
+        <h2>What it won’t do</h2>
+        <dl>
+          <div><dt>Apply without you</dt><dd>It prepares the answers. You read them and press Submit.</dd></div>
+          <div><dt>Claim a skill you don’t have</dt><dd>Skills and numbers that aren’t in your resume are flagged or removed. Read the rest yourself.</dd></div>
+          <div><dt>Feed you answers in a live interview</dt><dd>It helps you practise before. In the interview, it’s you.</dd></div>
+          <div><dt>Read your inbox</dt><dd>Gmail access is for sending only, and only if you connect it.</dd></div>
+        </dl>
       </div>
     </section>
 
-    <section class="end">
-      <h2>Got a job link open in another tab?</h2>
-      <p class="end-actions"><button type="button" class="button" data-sample>Try a sample job</button><a class="button primary" href="/app">Open malloc()</a></p>
+    <section id="questions" class="faq wrap">
+      <h2>Questions</h2>
+      <div>
+        <details><summary>How is the score worked out?</summary><p>The AI pairs each requirement in the job post with a line from your resume. The code then checks that both lines are real and works out the score from them, so the AI can’t simply pick a number.</p></details>
+        <details><summary>Where does my resume go?</summary><p>It is stored on the server and linked to your browser by a private cookie. Its text is sent to Groq, the AI provider, when malloc() scores a job or writes for you. You can delete everything under Your data.</p></details>
+        <details><summary>Is it free?</summary><p>Yes, with no sign-up. This site has a daily limit on AI requests for each visitor. The code is on GitHub, so you can run your own copy without one.</p></details>
+        <details><summary>Can I use it on two devices?</summary><p>Not yet. There are no accounts, so each browser has its own data.</p></details>
+        <details><summary>Does it work with LinkedIn?</summary><p>It doesn’t open LinkedIn. Paste a job alert email or a job description, and it works from that.</p></details>
+        <details><summary>Is it only for India?</summary><p>No. The starter list leans towards companies hiring in India, and you can add companies from anywhere.</p></details>
+      </div>
     </section>
   </main>
 
-  <footer class="foot">
-    <p>Built by <a href="https://github.com/SudhanshuSekharNaik" target="_blank" rel="noopener">Sudhanshu Sekhar Naik</a></p>
-    <p>Company list by <a href="https://github.com/career-ops-hq/career-ops" target="_blank" rel="noopener">career-ops</a>, CC BY 4.0</p>
+  <footer class="foot wrap">
+    <div class="foot-end">
+      <h2>Got a job link open in another tab?</h2>
+      <a class="button primary" href="/app">Check it now</a>
+    </div>
+    <div class="foot-notes">
+      <p>Built by <a href="https://github.com/SudhanshuSekharNaik" target="_blank" rel="noopener">Sudhanshu Sekhar Naik</a></p>
+      <p>Company list by <a href="https://github.com/career-ops-hq/career-ops" target="_blank" rel="noopener">career-ops</a>, CC BY 4.0. Drawings by <a href="https://github.com/lucasmarkes/hairline" target="_blank" rel="noopener">Hairline</a>.</p>
+    </div>
   </footer>
-  <script src="/static/landing.js?v=5.2.2"></script>
+  <script src="/static/vendor/hairline.js?v=6.0.1"></script>
+  <script src="/static/landing.js?v=6.0.1"></script>
 </body>
 </html>

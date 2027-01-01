@@ -9,13 +9,14 @@
     // Runs before the page is drawn, so a saved dark theme does not flash light first.
     try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
-  <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
-  <link rel="stylesheet" href="/static/style.css?v=5.2.2"/>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
+  <link rel="preload" href="/static/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="stylesheet" href="/static/tokens.css?v=6.0.1"/>
+  <link rel="stylesheet" href="/static/style.css?v=6.0.1"/>
+  <link rel="icon" href="/static/favicon.svg"/>
 </head>
 <body>
   <header id="topbar">
-    <button type="button" id="btn-toggle-sidebar" class="icon-button" aria-label="Open menu"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#menu"/></svg></button>
+    <button type="button" id="btn-toggle-sidebar" class="icon-button" aria-label="Open menu" aria-expanded="false" aria-controls="main-sidebar"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#menu"/></svg></button>
     <a class="wordmark" href="/">malloc()</a>
     <button type="button" class="icon-button" data-theme-toggle aria-label="Switch between light and dark"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#moon"/></svg></button>
   </header>
@@ -30,13 +31,16 @@
     <div class="nav-list">
       <span class="nav-marker" aria-hidden="true"></span>
       <button type="button" class="nav-item" data-tab="tab-chat"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#message-square"/></svg><span>Agent</span></button>
-      <button type="button" class="nav-item" data-tab="tab-memory"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#memory-stick"/></svg><span>Memory</span><span class="count" id="memory-count-badge">0</span></button>
-      <button type="button" class="nav-item" data-tab="tab-matcher"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file-text"/></svg><span>Resume</span></button>
-      <button type="button" class="nav-item" data-tab="tab-ats"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#scan-text"/></svg><span>Resume check</span></button>
+      <button type="button" class="nav-item" data-tab="tab-jobs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#briefcase"/></svg><span>Applications</span><span class="count due hidden" id="jobs-due-badge">0</span></button>
+      <p class="nav-group">Apply</p>
       <button type="button" class="nav-item" data-tab="tab-outreach"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mail"/></svg><span>Email</span></button>
       <button type="button" class="nav-item" data-tab="tab-reach"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#user-round-search"/></svg><span>Reach out</span></button>
-      <button type="button" class="nav-item" data-tab="tab-jobs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#briefcase"/></svg><span>Applications</span><span class="count due hidden" id="jobs-due-badge">0</span></button>
       <button type="button" class="nav-item" data-tab="tab-interview"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#messages-square"/></svg><span>Interview</span></button>
+      <p class="nav-group">About you</p>
+      <button type="button" class="nav-item" data-tab="tab-matcher"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file-text"/></svg><span>Resume</span></button>
+      <button type="button" class="nav-item" data-tab="tab-ats"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#scan-text"/></svg><span>Resume check</span></button>
+      <button type="button" class="nav-item" data-tab="tab-memory"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#memory-stick"/></svg><span>Memory</span><span class="count" id="memory-count-badge">0</span></button>
+      <p class="nav-group">Developers</p>
       <button type="button" class="nav-item" data-tab="tab-docs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#code"/></svg><span>API</span></button>
     </div>
     <div class="sidebar-foot">
@@ -50,6 +54,7 @@
     <!-- Agent -->
     <section id="tab-chat" class="tab-pane active">
       <div class="chat">
+        <h1 class="sr-only" id="chat-title">Agent</h1>
         <div id="chat-messages" aria-live="polite"></div>
 
         <div id="composer">
@@ -154,7 +159,7 @@
           <div><button type="button" id="btn-run-ats-check" class="button primary">Check resume</button></div>
         </div>
         <div>
-          <div id="ats-empty-state" class="empty"><p>Choose a resume and press Check resume.</p></div>
+          <div id="ats-empty-state" class="empty"><div class="figure" data-figure="loupe"></div><p>Choose a resume and press Check resume.</p></div>
           <div id="ats-loading-state" class="empty hidden"><p class="shimmer">Checking your resume</p></div>
           <div id="ats-results-view" class="stack hidden">
             <div class="score-head">
@@ -264,7 +269,7 @@
         <label class="field"><span>Kind of role you want</span><input type="text" id="reach-role" maxlength="120" placeholder="AI/ML Engineer"/></label>
         <button type="submit" id="btn-reach-find" class="button primary">Find contacts</button>
       </form>
-      <div id="reach-result" aria-live="polite"></div>
+      <div id="reach-result" aria-live="polite"><div class="empty"><div class="figure" data-figure="dish"></div><p>You will see the contacts the company published, and the page each one came from.</p></div></div>
       <div id="reach-draft" class="stack narrow" aria-live="polite"></div>
     </section>
 
@@ -301,12 +306,12 @@
     <!-- Interview practice -->
     <section id="tab-interview" class="tab-pane page">
       <header class="page-head"><div><h1>Interview practice</h1><p>Five questions for a real job, with feedback on each answer</p></div></header>
-      <div id="interview-setup" class="stack narrow">
+      <div id="interview-setup" class="with-figure"><div class="stack">
         <label class="field"><span>Job</span><select id="interview-job"><option value="">Another role</option></select></label>
         <label class="field" id="interview-role-field"><span>Role</span><input type="text" id="interview-role" maxlength="120" placeholder="ML Engineer, fresher"/></label>
         <div><button type="button" id="btn-start-interview" class="button primary">Start practice</button></div>
         <p class="muted small-text">Answers are not saved.</p>
-      </div>
+      </div><div class="figure" data-figure="query"></div></div>
       <div id="interview-stage" class="stack narrow hidden"></div>
     </section>
 
@@ -366,11 +371,12 @@
 
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=5.2.2"></script>
-  <script src="/static/motion.js?v=5.2.2"></script>
-  <script src="/static/app.js?v=5.2.2"></script>
-  <script src="/static/agent-cards.js?v=5.2.2"></script>
-  <script src="/static/interview.js?v=5.2.2"></script>
-  <script src="/static/reach.js?v=5.2.2"></script>
+  <script src="/static/chat-format.js?v=6.0.1"></script>
+  <script src="/static/vendor/hairline.js?v=6.0.1"></script>
+  <script src="/static/motion.js?v=6.0.1"></script>
+  <script src="/static/app.js?v=6.0.1"></script>
+  <script src="/static/agent-cards.js?v=6.0.1"></script>
+  <script src="/static/interview.js?v=6.0.1"></script>
+  <script src="/static/reach.js?v=6.0.1"></script>
 </body>
 </html>

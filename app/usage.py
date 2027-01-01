@@ -6,6 +6,7 @@ Networks get more, since a college or office shares one. Only a hash of the
 address is stored, and counts from earlier days are deleted.
 """
 import hashlib
+import ipaddress
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Request
@@ -13,11 +14,23 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models import AiUsage, User
 from app.ownership import get_current_user
 
 NETWORK_SHARE = 3
+SITE_SHARE = 10  # the whole site, because a visitor can also change networks
+RESETS = "It resets at midnight UTC (5:30 AM in India)."
+
+
+def _network(request: Request) -> str:
+    """The visitor's address, or "" when only the host's own proxy can be seen."""
+    # Cloudflare sits in front of Render and always sets this itself. X-Forwarded-For can be made up by the visitor.
+    address = request.headers.get("cf-connecting-ip", "") if settings.render else request.client.host if request.client else ""
+    try:
+        return address if ipaddress.ip_address(address).is_global else ""
+    except ValueError:
+        return ""
 
 
 def _add_one(db: Session, day: str, who: str) -> int:
@@ -42,7 +55,23 @@ def limit_ai(request: Request, user: User = Depends(get_current_user), db: Sessi
     if not limit:
         return
     day = datetime.now(timezone.utc).date().isoformat()
-    address = request.client.host if request.client else ""
-    network = hashlib.sha256(f"{day} {address}".encode()).hexdigest()
-    if _add_one(db, day, f"user:{user.id}") > limit or _add_one(db, day, f"net:{network}") > limit * NETWORK_SHARE:
-        raise HTTPException(429, f"You have used today's {limit} free AI requests. They reset at midnight UTC (5:30 AM in India).")
+    counters = [(f"user:{user.id}", limit, f"You have used today's {limit} free AI requests.")]
+    if address := _network(request):
+        who = hashlib.sha256(f"{day} {address}".encode()).hexdigest()
+        counters.append((f"net:{who}", limit * NETWORK_SHARE, "Your network has used today's free AI requests."))
+    counters.append(("site", limit * SITE_SHARE, "This site has used today's free AI requests."))
+    request.state.ai_counted = []
+    for who, most, message in counters:
+        if _add_one(db, day, who) > most:
+            raise HTTPException(429, f"{message} {RESETS}")
+        request.state.ai_counted.append((day, who))
+
+
+def give_back(request: Request) -> None:
+    """Undoes the count when the request turned out to be invalid, so no AI was used."""
+    counted = getattr(request.state, "ai_counted", [])
+    if counted:
+        with SessionLocal() as db:
+            for day, who in counted:
+                db.query(AiUsage).filter(AiUsage.day == day, AiUsage.who == who).update({AiUsage.used: AiUsage.used - 1}, synchronize_session=False)
+            db.commit()

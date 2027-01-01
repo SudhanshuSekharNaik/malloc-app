@@ -7,11 +7,11 @@
 a career agent that finds openings, tells you which to skip, tailors your resume
 and drafts your messages. it remembers you. you press send.
 
-[![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-296_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-b7e2b6?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
+[![tests](https://img.shields.io/badge/pytest-329_passing-b7e2b6?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
-[![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
+[![groq](https://img.shields.io/badge/llm-groq-8A8A9E?style=for-the-badge&logo=lightning&logoColor=white)](#)
 
 **[▶ try it live](https://malloc-app.onrender.com/)** · [what it does](#-what-it-actually-does) · [modules](#-modules) · [stack](#-stack) · [run it locally](#-run-it-locally)
 
@@ -162,7 +162,7 @@ actually act on it anyway.
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS and plain CSS, no build step, light and dark |
-| tests | `pytest` — 296 tests, run by GitHub Actions |
+| tests | `pytest` — 329 tests, run by GitHub Actions |
 
 </div>
 
@@ -210,8 +210,9 @@ or just skip all that → **[malloc-app.onrender.com](https://malloc-app.onrende
 
 <div align="center">
 
+colours and sizes follow [Astryx](https://github.com/meta/astryx)'s neutral theme (MIT), line drawings by [Hairline](https://github.com/lucasmarkes/hairline) (MIT)<br>
 animation patterns from [21st.dev](https://21st.dev) (border beam, text shimmer, theme toggler), rebuilt without React<br>
-icons by [Lucide](https://lucide.dev) (ISC), fonts Schibsted Grotesk and Spline Sans Mono (OFL)
+icons by [Lucide](https://lucide.dev) (ISC), fonts Host Grotesk and Spline Sans Mono (OFL)
 
 apply-or-skip idea and score bands inspired by [career-ops](https://github.com/career-ops-hq/career-ops) (MIT)
 

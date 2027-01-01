@@ -283,7 +283,11 @@ def test_fresher_search_hides_senior_roles_and_puts_early_ones_first():
 
 @pytest.mark.parametrize("title, kept", [
     ("Software Engineer - AI Developer Tools - 7+ yrs", False), ("Engineer, 3-5 years", False), ("Data Engineer 3 - PySpark", False),
-    ("Engineer II", False), ("AI Engineer (0-2 years)", True), ("Engineer, 1 year", True), ("Engineer, 2027 batch", True), ("AI Engineer", True)])
+    ("Engineer II", False), ("AI Engineer (3+ yoe)", False), ("Engineer L4", False), ("Engineer, Level 3", False), ("Mid Level Engineer", False),
+    ("Experienced Engineer", False), ("Associate Director, Engineering (Engineer)", False), ("Lead Engineer Intern", True), ("Staff Engineer (New Grad)", True),
+    ("Graduate Engineer Trainee, 2 year program", True), ("Engineer, 5+ years (Graduate)", False),
+    ("Senior Engineer - Any Graduate", False), ("Engineer, Campus Recruitment Manager", False), ("Senior Engineer Manager, Internship Program", False),
+    ("Head of Graduate Engineer Programmes", False), ("Engineer, Product Manager Internship", True), ("AI Engineer (0-2 years)", True), ("Engineer, 1 year", True), ("Engineer, 2027 batch", True), ("AI Engineer", True)])
 def test_fresher_search_reads_experience_in_the_title(title, kept):
     assert bool(search_titles({"acme": [title]}, level="fresher")) is kept
 
@@ -311,5 +315,6 @@ def test_page_loads_nothing_from_other_websites(me):
         page = me.get(address).text
         assert "malloc()" in page
         assert not re.search(r'<(?:script|link|img|iframe)[^>]*(?:src|href)="(?:https?:)?//', page)
-    for path in ("style.css", "motion.js", "app.js", "agent-cards.js", "icons.svg", "fonts/schibsted-grotesk.woff2"):
+    for path in ("tokens.css", "style.css", "landing.css", "landing.js", "motion.js", "app.js", "agent-cards.js", "icons.svg", "favicon.svg",
+                 "vendor/hairline.js", "fonts/host-grotesk.woff2"):
         assert me.get(f"/static/{path}").status_code == 200

@@ -2,6 +2,8 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -10,6 +12,7 @@ from app.config import settings
 from app.database import Base, engine
 from app.ownership import ensure_session
 from app.routers import chat, media, memories, jobs, matcher, ats, outreach, resume_pdf, session, interview, sample, reach
+from app.usage import give_back
 
 logging.basicConfig(level=logging.INFO)
 
@@ -114,6 +117,12 @@ def get_settings():
 @app.get("/health")
 def health():
     return {"status": "ok", "stage": 1}
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request_handler(request, exc):
+    give_back(request)
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.exception_handler(Exception)

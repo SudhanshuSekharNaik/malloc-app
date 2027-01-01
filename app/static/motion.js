@@ -167,8 +167,9 @@ window.ui = (() => {
         const open = !modal.classList.contains("hidden");
         if (open === wasOpen) return;
         wasOpen = open;
+        [...document.body.children].forEach((element) => { if (element !== modal && element.id !== "toast-container") element.inert = open; });
         if (open) { before = document.activeElement; (modal.querySelector("input:not([type=hidden]), textarea") || modal.querySelector("button")).focus(); }
-        else if (before) before.focus();
+        else before?.focus();
       }).observe(modal, { attributes: true, attributeFilter: ["class"] });
       modal.addEventListener("mousedown", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
     });
@@ -178,6 +179,19 @@ window.ui = (() => {
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => { setupComposer(); setupTheme(); setupDialogs(); });
+  // --- Drawings: any element with data-figure gets one when it appears ---------
+  function setupFigures() {
+    const draw = () => document.querySelectorAll("[data-figure]:not([data-hairline])").forEach((box) => {
+      const figure = hairline[box.dataset.figure](box, { label: "" });
+      if (box.dataset.figure === "jobs") box.dispatchEvent(new CustomEvent("pull", { detail: 2 }));
+      box.setAttribute("aria-hidden", "true");  // decoration here, so screen readers and Tab skip it
+      box.removeAttribute("tabindex");
+      return figure;
+    });
+    new MutationObserver(draw).observe(document.querySelector("main"), { childList: true, subtree: true });
+    draw();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => { setupComposer(); setupTheme(); setupDialogs(); setupFigures(); });
   return { renderHeap, countTo, moveMarker, setBusy };
 })();

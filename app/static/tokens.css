@@ -1,0 +1,78 @@
+/* Shared by both pages. Names, sizes and most colours follow Astryx's neutral theme (Meta, MIT).
+   One rule runs through the site: colour means a verdict. Green is apply, yellow is maybe, red is skip. */
+
+@font-face { font-family: "Host Grotesk"; src: url(fonts/host-grotesk-ext.woff2) format("woff2"); font-weight: 300 800; font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: "Host Grotesk"; src: url(fonts/host-grotesk.woff2) format("woff2"); font-weight: 300 800; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212; }
+@font-face { font-family: "Spline Sans Mono"; src: url(fonts/spline-sans-mono.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --color-background-body: light-dark(#eff0f0, #161717);
+  --color-background-surface: light-dark(#fdfdfd, #202121);
+  --color-background-muted: light-dark(#eff0f0, #2b2c2c);
+  --color-background-inverted: light-dark(#1b1c1c, #0c0d0d);
+  --color-background-green: light-dark(#b7e2b6, #24452a);
+  --color-background-yellow: light-dark(#fae19e, #4a3d16);
+  --color-background-red: light-dark(#ffc4be, #5b2b28);
+  --color-text-primary: light-dark(#1b1c1c, #ececec);
+  --color-text-secondary: light-dark(#5c5e5e, #a6a8a8);
+  --color-text-green: light-dark(#00490b, #a9dca8);
+  --color-text-yellow: light-dark(#4b3900, #f0d27a);
+  --color-text-red: light-dark(#76000c, #ffb9b3);
+  --color-text-inverted: #f3f3f3;
+  --color-border: light-dark(#dcdede, #373939);
+  --color-border-control: light-dark(#8b8e8e, #6d7070);
+  --color-text-inverted-secondary: #b9bbbb;
+  --color-accent: light-dark(#1b1c1c, #f1f1f1);
+  --color-on-accent: light-dark(#fdfdfd, #111212);
+  --color-memory-experience: light-dark(#a0a3a3, #77797a);
+  --color-overlay: light-dark(#0000007a, #000000bf);
+
+  --font-family-body: "Host Grotesk", system-ui, sans-serif;
+  --font-family-code: "Spline Sans Mono", ui-monospace, monospace;
+  --radius-inner: 4px; --radius-element: 8px; --radius-container: 12px; --radius-page: 28px; --radius-full: 999px;
+  --duration-fast: 125ms; --duration-medium: 300ms;
+  --ease-standard: cubic-bezier(0.24, 1, 0.4, 1);
+
+  /* Hairline drawings sit on the surface around them. */
+  --hairline-plate: var(--color-background-surface);
+  --hairline-hi: var(--color-text-primary);
+  --hairline-edge: light-dark(#8b8e8e, #8d9090);
+  --hairline-mid: light-dark(#b9bcbc, #616464);
+  --hairline-lo: light-dark(#dcdede, #424545);
+  --hairline-lo-strong: light-dark(#bfc2c2, #4b4e4e);
+  --hairline-stroke: 1.1;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, h4, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
+body { background: var(--color-background-body); color: var(--color-text-primary); font: 400 16px/1.5 var(--font-family-body); font-synthesis: none; -webkit-font-smoothing: antialiased; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+html { scrollbar-color: var(--color-border-control) transparent; }
+::selection { background: var(--color-background-yellow); color: var(--color-text-yellow); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.wordmark { font: 600 20px/1 var(--font-family-code); letter-spacing: -0.04em; text-decoration: none; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-element); font-weight: 600; line-height: 1.2; text-decoration: none; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+.button:hover:not(:disabled) { border-color: var(--color-accent); background: color-mix(in srgb, currentColor 7%, transparent); }
+.button:active:not(:disabled) { transform: translateY(1px); }
+.button.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 84%, var(--color-background-surface)); border-color: transparent; }
+.link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.link:hover { text-decoration-thickness: 2px; }
+.tag { align-self: start; width: fit-content; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }
+.tag:is(.pass, .warn, .fail) { padding: 2px 12px; border-radius: var(--radius-full); }
+.tag.pass { background: var(--color-background-green); color: var(--color-text-green); }
+.tag.warn { background: var(--color-background-yellow); color: var(--color-text-yellow); }
+.tag.fail { background: var(--color-background-red); color: var(--color-text-red); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

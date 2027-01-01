@@ -9,7 +9,7 @@ from app.config import settings
 from app.database import SessionLocal
 from app.main import app
 from app.models import AiUsage
-from app.usage import NETWORK_SHARE
+from app.usage import NETWORK_SHARE, SITE_SHARE
 
 
 @pytest.fixture(autouse=True)
@@ -36,10 +36,31 @@ def test_a_visitor_is_stopped_at_the_daily_limit(monkeypatch):
     assert client.get("/memories").status_code == 200
 
 
-def test_clearing_cookies_does_not_reset_the_network(monkeypatch):
+def visit(address, **headers):
+    """A new visitor on Render, where Cloudflare says which address they came from."""
+    return chat(TestClient(app, headers={"cf-connecting-ip": address, **headers}))
+
+
+def test_clearing_cookies_or_forging_an_address_does_not_reset_the_network(monkeypatch):
     monkeypatch.setattr(settings, "ai_requests_per_day", 1)
-    codes = [chat(TestClient(app)).status_code for _ in range(NETWORK_SHARE + 1)]
-    assert codes == [200] * NETWORK_SHARE + [429]
+    monkeypatch.setattr(settings, "render", True)
+    replies = [visit("203.0.114.9", **{"x-forwarded-for": f"8.8.8.{n}"}) for n in range(NETWORK_SHARE + 1)]
+    assert [r.status_code for r in replies] == [200] * NETWORK_SHARE + [429]
+    assert replies[-1].json()["detail"].startswith("Your network has used")
+    assert visit("198.51.101.7").status_code == 200
+
+
+def test_the_whole_site_has_a_limit_and_a_hidden_address_is_not_shared(monkeypatch):
+    monkeypatch.setattr(settings, "ai_requests_per_day", 1)
+    codes = [chat(TestClient(app)).status_code for _ in range(SITE_SHARE + 1)]  # the address is unknown in tests
+    assert codes == [200] * SITE_SHARE + [429]
+
+
+def test_an_invalid_request_is_not_counted(monkeypatch):
+    monkeypatch.setattr(settings, "ai_requests_per_day", 1)
+    client = TestClient(app)
+    assert client.post("/chat", json={}).status_code == 422
+    assert chat(client).status_code == 200
 
 
 def test_earlier_days_are_deleted_and_no_address_is_stored(monkeypatch):

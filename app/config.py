@@ -25,6 +25,7 @@ class Settings(BaseSettings):
 
     # How many times a day one visitor may ask the AI. 0 means no limit, which suits your own computer.
     ai_requests_per_day: int = 0
+    render: bool = False  # Render sets this itself. It tells which proxy header can be trusted.
 
     # Voice, image captions and the email style check load models that need about 2 GB of memory.
     local_models: bool = True
