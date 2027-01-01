@@ -5,7 +5,6 @@ from pydantic import BaseModel, Field
 
 
 class ChatRequest(BaseModel):
-    user_external_id: str = Field(..., description="Caller-supplied stable ID for the user")
     conversation_id: Optional[str] = Field(
         None, description="Existing conversation to continue. Omit to start a new one."
     )
@@ -57,7 +56,6 @@ JobStatus = Literal["applied", "interview", "offer", "rejected", "no_response"]
 
 
 class JobApplicationCreate(BaseModel):
-    user_external_id: str
     company: str = Field(..., min_length=1, max_length=200)
     role_title: str = Field(..., min_length=1, max_length=200)
     status: JobStatus = "applied"
@@ -101,7 +99,6 @@ class JobApplicationOut(BaseModel):
 
 
 class ResumeCreate(BaseModel):
-    user_external_id: str
     title: str = Field("Master Resume", min_length=1, max_length=100)
     file_name: Optional[str] = None
     resume_text: str = Field(..., min_length=1)
@@ -121,7 +118,6 @@ class ResumeOut(BaseModel):
 
 
 class SuggestEditsRequest(BaseModel):
-    user_external_id: str
     resume_text: Optional[str] = None
     job_description: str
     company: Optional[str] = None
@@ -155,7 +151,6 @@ class CompanyInsightsRequest(BaseModel):
     about_text: Optional[str] = None
     role_title: Optional[str] = None
     role_hint: Optional[str] = None
-    user_external_id: Optional[str] = None
 
 
 class CompanyFactsOut(BaseModel):
@@ -254,7 +249,6 @@ class ParseJDRequest(BaseModel):
     job_description: Optional[str] = None
     url: Optional[str] = None
     job_url: Optional[str] = None
-    user_external_id: Optional[str] = None
     resume_id: Optional[str] = None
 
 
@@ -270,7 +264,6 @@ class FabricationFlag(BaseModel):
 
 
 class DraftEmailRequest(BaseModel):
-    user_external_id: Optional[str] = None
     resume_id: Optional[str] = None
     resume_text: Optional[str] = None
     selected_role: str
@@ -301,7 +294,6 @@ class GmailAuthStatusResponse(BaseModel):
 
 
 class SendEmailRequest(BaseModel):
-    user_external_id: str
     to_email: str
     subject: str
     body: str

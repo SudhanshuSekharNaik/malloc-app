@@ -15,5 +15,18 @@ services:
         sync: false
       - key: GROQ_MODEL
         value: groq/compound-mini
+      # A hosted Postgres URL. Render wipes local SQLite files whenever a free service sleeps.
       - key: DATABASE_URL
-        value: sqlite:///./memora.db
+        sync: false
+      # Optional, for Gmail sending (see .env.example)
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      # The embedding model may not fit in the free plan's memory
+      - key: SEMANTIC_MEMORY
+        value: "false"

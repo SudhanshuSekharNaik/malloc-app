@@ -10,10 +10,12 @@ never the raw conversation.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Float, Boolean
+from sqlalchemy import Column, ForeignKey, Float, Boolean
 from sqlalchemy.orm import relationship
 
+from app.crypto import EncryptedText
 from app.database import Base
+from app.db_types import CleanString as String, CleanText as Text, UtcDateTime as DateTime
 
 
 def _uuid() -> str:
@@ -171,8 +173,8 @@ class UserGmailToken(Base):
     id = Column(String, primary_key=True, default=_uuid)
     user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     email = Column(String, nullable=True)
-    access_token = Column(Text, nullable=False)
-    refresh_token = Column(Text, nullable=True)
+    access_token = Column(EncryptedText, nullable=False)
+    refresh_token = Column(EncryptedText, nullable=True)
     expires_at = Column(DateTime, nullable=True)
     scopes = Column(String, nullable=False, default="https://www.googleapis.com/auth/gmail.send")
     created_at = Column(DateTime, default=_now)

@@ -16,11 +16,9 @@ import logging
 from functools import lru_cache
 from typing import List, Dict, Any, Optional, Tuple
 from urllib.parse import urlparse
-import numpy as np
 from pydantic import BaseModel, Field
 
 from app.llm import call_llm, LLMError
-from app.vectorstore import embed_text
 
 logger = logging.getLogger("memora.authenticity_checker")
 
@@ -459,26 +457,8 @@ SCAM_KNOWLEDGE_BASE: List[Dict[str, str]] = [
     }
 ]
 
-# Pre-computed cached embeddings for the scam knowledge base
-_KB_EMBEDDINGS: Optional[np.ndarray] = None
-
-
-def _get_kb_embeddings() -> np.ndarray:
-    """Embeds the scam knowledge base documents using sentence-transformers (cached)."""
-    global _KB_EMBEDDINGS
-    if _KB_EMBEDDINGS is None:
-        try:
-            texts = [f"{doc['title']}: {doc['description']}" for doc in SCAM_KNOWLEDGE_BASE]
-            embeddings = [embed_text(t) for t in texts]
-            _KB_EMBEDDINGS = np.array(embeddings, dtype="float32")
-        except Exception as exc:
-            logger.warning("Failed to embed scam knowledge base: %s", exc)
-            _KB_EMBEDDINGS = np.zeros((len(SCAM_KNOWLEDGE_BASE), 384), dtype="float32")
-    return _KB_EMBEDDINGS
-
-
 def retrieve_relevant_fraud_patterns(job_text: str, top_k: int = 4) -> List[Dict[str, str]]:
-    """Retrieves top-k relevant fraud patterns using hybrid keyword-overlap and semantic retrieval."""
+    """Retrieves top-k relevant fraud patterns by keyword overlap."""
     jt_lower = job_text.lower()
     scored = []
     

@@ -3,17 +3,23 @@ Memora — Email Outreach & Apply via Email Router.
 Endpoints for informal JD parsing, role selection, resume-grounded drafting,
 fabrication review, Gmail OAuth2 authentication (gmail.send scope), and user-initiated sending.
 """
+import html
+import json
 import logging
+import secrets
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
 from app.models import User, UserResume, JobApplication, UserGmailToken
+from app.ownership import get_current_user, get_owned, get_primary_resume, is_https
 from app.schemas import (
     ParseJDRequest, ParseJDResponse, ParsedJDSchema,
     DraftEmailRequest, DraftEmailResponse,
@@ -35,23 +41,12 @@ logger = logging.getLogger("memora.routers.outreach")
 router = APIRouter(prefix="/outreach", tags=["outreach"])
 
 
-def _get_or_create_user(db: Session, external_id: str) -> User:
-    """Helper to retrieve or create a user by external ID."""
-    user = db.query(User).filter(User.external_id == external_id).first()
-    if not user:
-        user = User(external_id=external_id)
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-    return user
-
-
 # ============================================================================
 # Step 1: Parse Informal Job Posting
 # ============================================================================
 
 @router.post("/parse-jd", response_model=ParseJDResponse)
-def parse_job_description(payload: ParseJDRequest, db: Session = Depends(get_db)):
+def parse_job_description(payload: ParseJDRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Step 1: Parses an informal or emoji-bulleted job posting text or URL into structured fields.
     If a resume is available, also evaluates which listed role is the closest match.
@@ -65,22 +60,11 @@ def parse_job_description(payload: ParseJDRequest, db: Session = Depends(get_db)
     parsed_data = parse_informal_jd(text=input_text, url=input_url)
 
     # 2. Check if a resume is available to recommend role fit
-    resume_text = ""
     if payload.resume_id:
-        res_record = db.query(UserResume).filter(UserResume.id == payload.resume_id).first()
-        if res_record:
-            resume_text = res_record.resume_text
-    elif payload.user_external_id:
-        user = db.query(User).filter(User.external_id == payload.user_external_id).first()
-        if user:
-            res_record = (
-                db.query(UserResume)
-                .filter(UserResume.user_id == user.id)
-                .order_by(UserResume.is_primary.desc(), UserResume.created_at.desc())
-                .first()
-            )
-            if res_record:
-                resume_text = res_record.resume_text
+        resume = get_owned(db, UserResume, payload.resume_id, user, "Resume")
+    else:
+        resume = get_primary_resume(db, user)
+    resume_text = resume.resume_text if resume else ""
 
     # 3. Recommend role if multiple positions exist and resume text is available
     if parsed_data.get("open_positions") and resume_text:
@@ -101,7 +85,7 @@ def parse_job_description(payload: ParseJDRequest, db: Session = Depends(get_db)
 
 @router.post("/draft-email", response_model=DraftEmailResponse)
 @router.post("/draft", response_model=DraftEmailResponse)
-def generate_email_draft(payload: DraftEmailRequest, db: Session = Depends(get_db)):
+def generate_email_draft(payload: DraftEmailRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Step 3: Drafts a concise, humanly written application email grounded strictly in the user's resume.
     Enforces anti-cliché blocklists, evaluates fabrication flags, and computes weak secondary detector signals.
@@ -114,22 +98,12 @@ def generate_email_draft(payload: DraftEmailRequest, db: Session = Depends(get_d
 
     # 1. Resolve resume text
     resume_text = (payload.resume_text or "").strip()
-    if not resume_text and payload.resume_id:
-        res_record = db.query(UserResume).filter(UserResume.id == payload.resume_id).first()
-        if res_record:
-            resume_text = res_record.resume_text
-
-    if not resume_text and payload.user_external_id:
-        user = db.query(User).filter(User.external_id == payload.user_external_id).first()
-        if user:
-            res_record = (
-                db.query(UserResume)
-                .filter(UserResume.user_id == user.id)
-                .order_by(UserResume.is_primary.desc(), UserResume.created_at.desc())
-                .first()
-            )
-            if res_record:
-                resume_text = res_record.resume_text
+    if not resume_text:
+        if payload.resume_id:
+            resume = get_owned(db, UserResume, payload.resume_id, user, "Resume")
+        else:
+            resume = get_primary_resume(db, user)
+        resume_text = resume.resume_text if resume else ""
 
     if not resume_text:
         raise HTTPException(
@@ -153,172 +127,110 @@ def generate_email_draft(payload: DraftEmailRequest, db: Session = Depends(get_d
 # Step 4: Google OAuth2 & Gmail Authentication
 # ============================================================================
 
-@router.get("/gmail/connect")
-def gmail_connect(
-    user_external_id: str = Query(..., description="User external ID"),
-    redirect_uri: Optional[str] = Query(None, description="Optional custom OAuth callback URI"),
-    db: Session = Depends(get_db)
-):
-    """
-    Initiates the Google OAuth2 flow with 'gmail.send' scope only.
-    Returns the Google authorization URL for user consent.
-    """
-    user = _get_or_create_user(db, user_external_id)
-    auth_url, state_param = create_gmail_oauth_url(user.id, redirect_uri)
+OAUTH_STATE_COOKIE = "malloc_oauth_state"
 
-    is_configured = bool(settings.google_client_id and settings.google_client_id.strip())
-    return {
-        "auth_url": auth_url,
-        "configured": is_configured,
-        "scope": GMAIL_SEND_SCOPE,
-        "message": "Visit auth_url in browser to grant gmail.send access." if is_configured else "Google Client ID is not configured in .env."
-    }
+
+def _oauth_page(title: str, message: str, status_code: int = 200, connected_email: Optional[str] = None) -> HTMLResponse:
+    """A small popup page. All values are escaped because some come from the URL."""
+    notify = ""
+    if status_code == 200:
+        event = json.dumps({"type": "GMAIL_CONNECTED", "email": connected_email}).replace("<", "\\u003c")
+        notify = f"""<script>
+            if (window.opener) window.opener.postMessage({event}, window.location.origin);
+            setTimeout(() => window.close(), 2000);
+        </script>"""
+    page = HTMLResponse(status_code=status_code, content=f"""
+        <html><body style="font-family:sans-serif;background:#0d1117;color:#fff;padding:40px;text-align:center;">
+            <h2>{html.escape(title)}</h2>
+            <p>{html.escape(message)}</p>
+            <button onclick="window.close()" style="padding:10px 20px;">Close window</button>
+            {notify}
+        </body></html>""")
+    page.delete_cookie(OAUTH_STATE_COOKIE)
+    return page
+
+
+@router.get("/gmail/connect")
+def gmail_connect(request: Request, response: Response, user: User = Depends(get_current_user)):
+    """
+    Starts the Google OAuth2 flow with 'gmail.send' scope only.
+    The random state is also kept in a cookie so the callback can prove that
+    the same browser started the flow.
+    """
+    if not settings.gmail_enabled:
+        return {"auth_url": None, "configured": False, "scope": GMAIL_SEND_SCOPE,
+                "message": "Gmail sending is not set up on this server."}
+    redirect = urlparse(settings.google_redirect_uri)
+    if redirect.hostname in ("localhost", "127.0.0.1") and redirect.hostname != request.url.hostname:
+        # The state cookie would not reach the callback on the other address.
+        return {"auth_url": None, "configured": True, "scope": GMAIL_SEND_SCOPE,
+                "message": f"To connect Gmail, open the app at {redirect.scheme}://{redirect.netloc}"}
+    state = secrets.token_urlsafe(32)
+    response.set_cookie(OAUTH_STATE_COOKIE, state, max_age=600, httponly=True, samesite="lax", secure=is_https(request))
+    return {"auth_url": create_gmail_oauth_url(state), "configured": True, "scope": GMAIL_SEND_SCOPE,
+            "message": "Visit auth_url in browser to grant gmail.send access."}
 
 
 @router.get("/gmail/callback")
 def gmail_callback(
+    request: Request,
     code: Optional[str] = Query(None),
     state: Optional[str] = Query(None),
     error: Optional[str] = Query(None),
-    redirect_uri: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    """
-    Handles the Google OAuth2 callback, exchanges authorization code for tokens,
-    and persists UserGmailToken record.
-    """
+    """Checks the state, exchanges the code for tokens and stores them encrypted."""
     if error:
-        logger.warning("Google OAuth callback returned error: %s", error)
-        return HTMLResponse(
-            content=f"""
-            <html><body style="font-family:sans-serif;background:#0d1117;color:#fff;padding:40px;text-align:center;">
-                <h2 style="color:#ff5555;">Google Authentication Failed</h2>
-                <p>{error}</p>
-                <button onclick="window.close()" style="padding:10px 20px;background:#333;color:#fff;border:none;cursor:pointer;">Close Window</button>
-            </body></html>
-            """,
-            status_code=400
-        )
+        logger.warning("Google OAuth callback returned an error")
+        return _oauth_page("Gmail was not connected", error, 400)
 
-    if not code:
-        raise HTTPException(status_code=400, detail="Missing OAuth authorization code in callback.")
+    expected = request.cookies.get(OAUTH_STATE_COOKIE, "")
+    if not code or not expected or not secrets.compare_digest(expected.encode(), (state or "").encode()):
+        return _oauth_page("Gmail was not connected", "This link has expired. Please connect Gmail again.", 400)
+    if not settings.gmail_enabled:
+        return _oauth_page("Gmail was not connected", "Gmail sending is not set up on this server.", 400)
 
     try:
-        # Decode user_id from state parameter if present
-        import base64
-        import json
-        user_id = None
-        if state:
-            try:
-                state_data = json.loads(base64.urlsafe_b64decode(state.encode()).decode())
-                user_id = state_data.get("user_id")
-            except Exception:
-                pass
-
-        tokens = exchange_oauth_code(code, redirect_uri)
-
-        # If user_id wasn't in state, find or create default
-        if not user_id:
-            user = db.query(User).first()
-            if not user:
-                user = _get_or_create_user(db, "default-user")
-            user_id = user.id
-
-        # Update or create UserGmailToken
-        token_record = db.query(UserGmailToken).filter(UserGmailToken.user_id == user_id).first()
-        if not token_record:
-            token_record = UserGmailToken(
-                user_id=user_id,
-                email=tokens.get("email"),
-                access_token=tokens["access_token"],
-                refresh_token=tokens.get("refresh_token"),
-                expires_at=tokens.get("expires_at"),
-                scopes=tokens.get("scopes", GMAIL_SEND_SCOPE)
-            )
-            db.add(token_record)
-        else:
-            token_record.access_token = tokens["access_token"]
-            if tokens.get("refresh_token"):
-                token_record.refresh_token = tokens.get("refresh_token")
-            token_record.expires_at = tokens.get("expires_at")
-            if tokens.get("email"):
-                token_record.email = tokens.get("email")
-
-        db.commit()
-
-        return HTMLResponse(
-            content=f"""
-            <html><body style="font-family:sans-serif;background:#0d1117;color:#fff;padding:40px;text-align:center;">
-                <h2 style="color:#00ffcc;">✓ Gmail Connected Successfully!</h2>
-                <p>Connected Account: <strong>{tokens.get('email') or 'Your Gmail Account'}</strong></p>
-                <p style="color:#8b949e;font-size:13px;">Permission granted: Send-only (<code>gmail.send</code>). No read access granted.</p>
-                <script>
-                    if (window.opener) {{
-                        window.opener.postMessage({{ type: 'GMAIL_CONNECTED', email: '{tokens.get('email')}' }}, '*');
-                    }}
-                    setTimeout(function() {{ window.close(); }}, 2000);
-                </script>
-                <button onclick="window.close()" style="padding:10px 20px;background:#00ffcc;color:#000;font-weight:bold;border:none;cursor:pointer;margin-top:15px;">Close Window</button>
-            </body></html>
-            """
-        )
+        tokens = exchange_oauth_code(code)
     except Exception as exc:
         logger.error("OAuth token exchange failed: %s", exc)
-        return HTMLResponse(
-            content=f"""
-            <html><body style="font-family:sans-serif;background:#0d1117;color:#fff;padding:40px;text-align:center;">
-                <h2 style="color:#ff5555;">Authentication Failed</h2>
-                <p>{str(exc)}</p>
-                <button onclick="window.close()" style="padding:10px 20px;background:#333;color:#fff;border:none;cursor:pointer;">Close Window</button>
-            </body></html>
-            """,
-            status_code=500
-        )
+        return _oauth_page("Gmail was not connected", "Google did not accept the request. Please try again.", 502)
+
+    record = db.query(UserGmailToken).filter(UserGmailToken.user_id == user.id).first()
+    if record is None:
+        record = UserGmailToken(user_id=user.id)
+        db.add(record)
+    record.access_token = tokens["access_token"]
+    record.refresh_token = tokens.get("refresh_token") or record.refresh_token
+    record.expires_at = tokens.get("expires_at")
+    record.email = tokens.get("email") or record.email
+    record.scopes = tokens.get("scopes", GMAIL_SEND_SCOPE)
+    db.commit()
+    return _oauth_page("Gmail connected", f"{record.email or 'Your account'} can now send email. Send-only access.",
+                       connected_email=record.email)
 
 
 @router.get("/gmail/status", response_model=GmailAuthStatusResponse)
-def get_gmail_status(user_external_id: str = Query(..., description="User external ID"), db: Session = Depends(get_db)):
-    """
-    Checks if the user has an active, valid Gmail connection.
-    """
-    user = db.query(User).filter(User.external_id == user_external_id).first()
-    is_configured = bool(settings.google_client_id and settings.google_client_id.strip())
-
-    if not user:
+def get_gmail_status(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Checks if the user has an active Gmail connection."""
+    record = db.query(UserGmailToken).filter(UserGmailToken.user_id == user.id).first()
+    if not record or not record.access_token:
         return GmailAuthStatusResponse(
             connected=False,
-            configured=is_configured,
-            config_note=None if is_configured else "Google OAuth credentials not configured in settings."
+            configured=settings.gmail_enabled,
+            config_note=None if settings.gmail_enabled else "Gmail sending is not set up on this server.",
         )
-
-    token_record = db.query(UserGmailToken).filter(UserGmailToken.user_id == user.id).first()
-    if not token_record or not token_record.access_token:
-        return GmailAuthStatusResponse(
-            connected=False,
-            configured=is_configured,
-            config_note=None if is_configured else "Google OAuth credentials not configured in settings."
-        )
-
     return GmailAuthStatusResponse(
-        connected=True,
-        email=token_record.email,
-        scopes=token_record.scopes,
-        configured=is_configured
+        connected=True, email=record.email, scopes=record.scopes, configured=settings.gmail_enabled
     )
 
 
 @router.post("/gmail/disconnect")
-def disconnect_gmail(user_external_id: str = Query(..., description="User external ID"), db: Session = Depends(get_db)):
-    """
-    Revokes and removes stored Gmail credentials for the user.
-    """
-    user = db.query(User).filter(User.external_id == user_external_id).first()
-    if user:
-        tokens = db.query(UserGmailToken).filter(UserGmailToken.user_id == user.id).all()
-        for t in tokens:
-            db.delete(t)
-        db.commit()
-
+def disconnect_gmail(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Removes the stored Gmail credentials."""
+    db.query(UserGmailToken).filter(UserGmailToken.user_id == user.id).delete()
+    db.commit()
     return {"success": True, "message": "Gmail access disconnected successfully."}
 
 
@@ -327,7 +239,7 @@ def disconnect_gmail(user_external_id: str = Query(..., description="User extern
 # ============================================================================
 
 @router.post("/send", response_model=SendEmailResponse)
-def send_application_email(payload: SendEmailRequest, db: Session = Depends(get_db)):
+def send_application_email(payload: SendEmailRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Step 4: Explicitly sends the reviewed application email via the official Gmail API.
     
@@ -336,8 +248,6 @@ def send_application_email(payload: SendEmailRequest, db: Session = Depends(get_
     2. Requires active, authenticated Gmail token (gmail.send scope).
     3. Option to attach resume file and automatically log the application in Job Tracker.
     """
-    user = _get_or_create_user(db, payload.user_external_id)
-
     # 1. Retrieve user's Gmail token
     token_record = db.query(UserGmailToken).filter(UserGmailToken.user_id == user.id).first()
     if not token_record or not token_record.access_token:
@@ -354,10 +264,11 @@ def send_application_email(payload: SendEmailRequest, db: Session = Depends(get_
     attachment_filename = None
 
     if payload.attach_resume_id:
-        resume = db.query(UserResume).filter(UserResume.id == payload.attach_resume_id).first()
-        if resume and resume.resume_text:
+        resume = get_owned(db, UserResume, payload.attach_resume_id, user, "Resume")
+        if resume.resume_text:
             attachment_bytes = resume.resume_text.encode("utf-8")
-            attachment_filename = resume.file_name or f"{resume.title or 'Resume'}.txt"
+            # Only the extracted text is stored, so never label it as a PDF.
+            attachment_filename = f"{Path(resume.file_name or resume.title or 'Resume').stem}.txt"
 
     # 4. Send message via Gmail API
     try:

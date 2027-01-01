@@ -8,10 +8,10 @@ an ai that remembers you, checks your resume, sniffs out scam job posts,
 and drafts your outreach — so you don't have to explain yourself 47 times a week.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-86%2F86_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-118_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
-[![groq](https://img.shields.io/badge/llm-groq_llama_3.1-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
+[![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
 
 **[▶ try it live](https://malloc-app.onrender.com/)** · [what it does](#-what-it-actually-does) · [modules](#-modules) · [stack](#-stack) · [run it locally](#-run-it-locally)
 
@@ -30,9 +30,7 @@ most job-search tools make you fill out forms. malloc() just remembers.
 
 talk to it like you'd talk to a friend who happens to have read your resume,
 knows every scam-job red flag, and never gets tired of researching companies
-at 2am. it builds a persistent memory of who you are, then uses that memory
-across every other module — so your fit score, your outreach email, and your
-ATS check are all grounded in the same actual you, not a generic template.
+at 2am. tell it something once and the next conversation already knows it.
 
 named after `malloc()`, the C function that reserves memory for a program to
 use later. that's the whole bit — it allocates memory for *you*.
@@ -54,8 +52,8 @@ job posting  ──▶  parsed  ──▶  scam-checked  ──▶  scored vs yo
                                               logged in tracker + follow-up reminders
 ```
 
-every step reads from and writes back to one shared **memory vault** — nothing
-gets re-explained twice.
+what you tell the assistant goes into your **memory vault**, and every new chat
+starts with it.
 
 <br>
 
@@ -76,8 +74,8 @@ you don't tag anything. you don't fill out a profile form. you just talk.
 <br>
 
 everything the assistant extracts, stored as structured entities with
-confidence scores. full CRUD — see it, search it, edit it, delete it.
-this is the thing every other module reads from.
+confidence scores. see it, search it, edit it, delete it. up to 50 facts all go
+into the chat prompt; past that they are ranked by meaning (MiniLM embeddings).
 
 </details>
 
@@ -95,7 +93,7 @@ concrete bullet-point rewrites — you approve each edit, nothing auto-applies.
 <summary><b>🛡️ ats_checker</b> — will a bot even read your resume?</summary>
 <br>
 
-rule-based layout/format validation + BERT entity extraction, scored as a
+rule-based layout/format validation, plus BERT entity extraction when that model is installed, scored as a
 single parseability index. catches the stuff that silently tanks resumes:
 bad filenames, table-heavy layouts, missing section headers.
 
@@ -106,8 +104,8 @@ bad filenames, table-heavy layouts, missing section headers.
 <br>
 
 3-layer fraud check on any posting before you waste time on it:
-heuristic red-flag rules → BERT spam classifier → RAG-based fraud-pattern
-reasoning. outputs a plain risk score, not a black box.
+heuristic red-flag rules → BERT spam classifier (when that model is installed) →
+LLM reasoning over known fraud patterns found by keyword search. outputs a plain risk score, not a black box.
 
 </details>
 
@@ -127,8 +125,8 @@ not a generic "tips for interviews" page.
 
 parses even messy/informal job posts (yes, including WhatsApp-forward-style
 text), drafts a resume-grounded outreach email, runs it through a
-fabrication audit so it never invents experience you don't have, then sends
-via Gmail OAuth (`gmail.send` scope only) — **only after you review it.**
+audit that flags skills and numbers missing from your resume, then sends
+via Gmail OAuth (send-only, plus your email address to show which account is connected) — **only after you review it.**
 
 </details>
 
@@ -152,13 +150,13 @@ actually act on it anyway.
 | layer | tech |
 |:--|:--|
 | backend | `FastAPI` · `Python 3.11` · `Pydantic v2` |
-| llm | `Groq` — `Llama 3.1` (8B / 70B) |
-| ml classifiers | `BERT` (NER + spam) · `BART` (zero-shot) · `DistilBERT` (sentiment) |
+| llm | `Groq`, with automatic fallback between models |
+| ml classifiers | optional, run only when downloaded: `BERT` (NER + spam) · `BART` (zero-shot) · `DistilBERT` (sentiment) |
 | voice / vision | `Faster-Whisper` · `BLIP` |
 | auth | `Google OAuth2` — send-only scope |
-| data | `SQLAlchemy` ORM over `SQLite` |
+| data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS + Tailwind, terminal/HUD aesthetic |
-| tests | `pytest` — 86/86 green |
+| tests | `pytest` — 118 tests, run by GitHub Actions |
 
 </div>
 
@@ -166,9 +164,11 @@ actually act on it anyway.
 
 ## 🔐 the rules it doesn't break
 
-- **never fabricates.** outreach drafts are grounded in your actual resume text — checked, not improvised
+- **flags what it can't back up.** tech skills and numbers in a draft that aren't in your resume are highlighted for you to check
 - **never auto-sends.** every email needs your eyes on it first
 - **never blocks on a failed classifier.** if a scam-check or fit-score model chokes, you can still apply — degrade, don't block
+- **keeps visitors apart.** each browser gets a private session in an HttpOnly cookie. no accounts yet, so your data doesn't follow you to another device
+- **keeps secrets on the server.** API keys come from environment variables only; Gmail tokens are encrypted in the database
 
 <br>
 
@@ -176,7 +176,7 @@ actually act on it anyway.
 
 ```bash
 git clone <this-repo-url>
-cd malloc
+cd malloc-app
 
 python -m venv .venv
 source .venv/bin/activate      # windows: .venv\Scripts\activate
@@ -193,6 +193,8 @@ or just skip all that → **[malloc-app.onrender.com](https://malloc-app.onrende
 
 ## 🗺️ not built yet
 
+- [ ] accounts, so your memory follows you between devices
+- [ ] measured accuracy for the scam check and memory ranking
 - [ ] weekly/monthly reports (reply rate, callback rate over time)
 - [ ] resume field extraction into structured profile (education, contact)
 - [ ] push-based reminders (currently pull-based — checked on tab open)

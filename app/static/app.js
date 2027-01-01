@@ -7,7 +7,6 @@
 // State Management
 // ============================================================================
 const state = {
-  userId: localStorage.getItem("memora_user_id") || `user-${Math.random().toString(36).substring(2, 10)}`,
   conversationId: localStorage.getItem("memora_conv_id") || null,
   isRecording: false,
   mediaRecorder: null,
@@ -33,15 +32,14 @@ const state = {
   gmailConnected: false
 };
 
-// Persist user ID immediately
-localStorage.setItem("memora_user_id", state.userId);
+// Older versions kept a guessable user ID here. The server now uses a private cookie.
+localStorage.removeItem("memora_user_id");
 
 // ============================================================================
 // DOM Element Cache
 // ============================================================================
 const dom = {
   // Sidebar & Navigation
-  userIdDisplay: document.getElementById("user-id-display"),
   convIdDisplay: document.getElementById("conv-id-display"),
   btnNewChat: document.getElementById("btn-new-chat"),
   btnSwitchUser: document.getElementById("btn-switch-user"),
@@ -223,11 +221,7 @@ const dom = {
   // Modals
   profileModal: document.getElementById("profile-modal"),
   btnCloseProfileModal: document.getElementById("btn-close-profile-modal"),
-  profileCurrentId: document.getElementById("profile-current-id"),
-  btnCopyUserId: document.getElementById("btn-copy-user-id"),
-  profileSwitchId: document.getElementById("profile-switch-id"),
-  btnApplySwitchUser: document.getElementById("btn-apply-switch-user"),
-  btnCreateNewUser: document.getElementById("btn-create-new-user"),
+  btnDeleteMyData: document.getElementById("btn-delete-my-data"),
   
   editMemoryModal: document.getElementById("edit-memory-modal"),
   btnCloseEditMemory: document.getElementById("btn-close-edit-memory"),
@@ -237,16 +231,6 @@ const dom = {
   editMemoryContent: document.getElementById("edit-memory-content"),
   editMemoryImportance: document.getElementById("edit-memory-importance"),
   
-  btnOpenSettings: document.getElementById("btn-open-settings"),
-  settingsModal: document.getElementById("settings-modal"),
-  btnCloseSettings: document.getElementById("btn-close-settings"),
-  btnCancelSettings: document.getElementById("btn-cancel-settings"),
-  settingsForm: document.getElementById("settings-form"),
-  settingsLlmProvider: document.getElementById("settings-llm-provider"),
-  settingsGroqKey: document.getElementById("settings-groq-key"),
-  settingsAnthropicKey: document.getElementById("settings-anthropic-key"),
-  groqKeyGroup: document.getElementById("groq-key-group"),
-  anthropicKeyGroup: document.getElementById("anthropic-key-group"),
 
   // Apply via Email (Outreach)
   outreachHeaderAuthPill: document.getElementById("outreach-header-auth-pill"),
@@ -326,14 +310,12 @@ document.addEventListener("DOMContentLoaded", () => {
   setupCompanyInsightsHandlers();
   setupOutreachHandlers();
   setupJobHandlers();
-  setupSettingsHandlers();
   checkHealth();
   
   // Load initial data
   loadMemories();
   loadResumes();
   loadJobs();
-  loadSettings();
   checkGmailStatus();
   switchTab("tab-chat");
   
@@ -342,11 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function renderUserInfo() {
-  if (dom.userIdDisplay) dom.userIdDisplay.textContent = state.userId;
   if (dom.convIdDisplay) dom.convIdDisplay.textContent = state.conversationId ? state.conversationId.substring(0, 8) + '...' : "(new)";
-  if (dom.profileCurrentId) dom.profileCurrentId.value = state.userId;
-  const sidebarUserId = document.getElementById("sidebar-user-id");
-  if (sidebarUserId) sidebarUserId.textContent = state.userId.substring(0, 10);
 }
 
 // ============================================================================
@@ -465,7 +443,6 @@ function switchTab(tabId) {
 function setupProfileModal() {
   if (dom.btnSwitchUser) {
     dom.btnSwitchUser.addEventListener("click", () => {
-      dom.profileCurrentId.value = state.userId;
       dom.profileModal.classList.remove("hidden");
     });
   }
@@ -476,48 +453,17 @@ function setupProfileModal() {
     });
   }
 
-  if (dom.btnCopyUserId) {
-    dom.btnCopyUserId.addEventListener("click", () => {
-      navigator.clipboard.writeText(state.userId);
-      showToast("User ID copied to clipboard!", "success");
-    });
-  }
-
-  if (dom.btnApplySwitchUser) {
-    dom.btnApplySwitchUser.addEventListener("click", () => {
-      const newId = dom.profileSwitchId.value.trim();
-      if (!newId) {
-        showToast("Please enter a valid user ID", "error");
-        return;
+  if (dom.btnDeleteMyData) {
+    dom.btnDeleteMyData.addEventListener("click", async () => {
+      if (!confirm("Delete all your chats, memories, resumes and jobs? This cannot be undone.")) return;
+      try {
+        const resp = await fetch("/session", { method: "DELETE" });
+        if (!resp.ok) throw new Error("Could not delete your data. Please try again.");
+        localStorage.removeItem("memora_conv_id");
+        window.location.reload();
+      } catch (err) {
+        showToast(err.message, "error");
       }
-      state.userId = newId;
-      state.conversationId = null;
-      localStorage.setItem("memora_user_id", newId);
-      localStorage.removeItem("memora_conv_id");
-      dom.profileModal.classList.add("hidden");
-      renderUserInfo();
-      resetChatView();
-      loadMemories();
-      loadResumes();
-      loadJobs();
-      showToast(`Switched profile to ${newId}`, "success");
-    });
-  }
-
-  if (dom.btnCreateNewUser) {
-    dom.btnCreateNewUser.addEventListener("click", () => {
-      const newId = `user-${Math.random().toString(36).substring(2, 10)}`;
-      state.userId = newId;
-      state.conversationId = null;
-      localStorage.setItem("memora_user_id", newId);
-      localStorage.removeItem("memora_conv_id");
-      dom.profileModal.classList.add("hidden");
-      renderUserInfo();
-      resetChatView();
-      loadMemories();
-      loadResumes();
-      loadJobs();
-      showToast(`Created new profile ${newId}`, "success");
     });
   }
 }
@@ -555,7 +501,6 @@ function setupChatHandlers() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_external_id: state.userId,
           conversation_id: state.conversationId,
           message: messageToSend
         })
@@ -573,7 +518,6 @@ function setupChatHandlers() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              user_external_id: state.userId,
               conversation_id: null,
               message: messageToSend
             })
@@ -603,7 +547,7 @@ function setupChatHandlers() {
 
     } catch (err) {
       removeTypingIndicator(typingId);
-      appendMessage("assistant", `⚠️ Error: ${err.message}. You can configure your Groq API key in Settings.`);
+      appendMessage("assistant", `⚠️ Error: ${err.message}`);
       showToast(err.message, "error");
     }
   });
@@ -919,7 +863,7 @@ function setupMemoryVaultHandlers() {
 
 async function loadMemories() {
   try {
-    const resp = await fetch(`/memories/${state.userId}`);
+    const resp = await fetch(`/memories`);
     if (!resp.ok) return;
 
     const data = await resp.json();
@@ -1182,7 +1126,6 @@ function setupMatcherHandlers() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_external_id: state.userId,
           title: title,
           resume_text: text,
           file_name: "manual_entry.txt"
@@ -1225,7 +1168,6 @@ function setupMatcherHandlers() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_external_id: state.userId,
           resume_text: resumeText,
           job_description: jdText,
           job_url: dom.matcherJobUrl.value.trim() || null,
@@ -1278,7 +1220,6 @@ function setupMatcherHandlers() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_external_id: state.userId,
           company: company,
           role_title: role,
           job_url: dom.matcherJobUrl.value.trim() || null,
@@ -1337,7 +1278,6 @@ async function fetchSuggestedEdits(showToastNotification = true) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        user_external_id: state.userId,
         resume_text: resumeText,
         job_description: jdText,
         company: dom.matcherCompany.value.trim() || null,
@@ -1558,7 +1498,6 @@ function setupAtsCheckerHandlers() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_external_id: state.userId,
           resume_text: text,
           file_name: "resume.pdf"
         })
@@ -1587,7 +1526,6 @@ function setupAtsCheckerHandlers() {
 async function handleAtsFileUpload(file) {
   showToast(`Parsing resume (${file.name})...`, "info");
   const formData = new FormData();
-  formData.append("user_external_id", state.userId);
   formData.append("title", file.name.replace(/\.[^/.]+$/, ""));
   formData.append("file", file);
 
@@ -2107,8 +2045,7 @@ async function fetchCompanyInsights() {
       company: company,
       company_url: url || null,
       role_title: role || null,
-      about_text: about || null,
-      user_external_id: state.userId
+      about_text: about || null
     };
 
     const resp = await fetch("/insights/analyze", {
@@ -2350,7 +2287,7 @@ function setupOutreachHandlers() {
   if (dom.btnOutreachConnectGmail) {
     dom.btnOutreachConnectGmail.addEventListener("click", async () => {
       try {
-        const resp = await fetch(`/api/outreach/gmail/connect?user_external_id=${encodeURIComponent(state.userId)}`);
+        const resp = await fetch(`/api/outreach/gmail/connect`);
         const data = await resp.json();
         if (data.configured && data.auth_url) {
           const authWin = window.open(data.auth_url, "Google OAuth", "width=550,height=650");
@@ -2359,7 +2296,7 @@ function setupOutreachHandlers() {
           }
         } else {
           showToast(
-            "Google OAuth is running in local mode. Please configure GOOGLE_CLIENT_ID in .env or settings for live OAuth consent.",
+            data.message || "Gmail sending is not set up on this server.",
             "warning"
           );
         }
@@ -2373,7 +2310,7 @@ function setupOutreachHandlers() {
   if (dom.btnOutreachDisconnectGmail) {
     dom.btnOutreachDisconnectGmail.addEventListener("click", async () => {
       try {
-        const resp = await fetch(`/api/outreach/gmail/disconnect?user_external_id=${encodeURIComponent(state.userId)}`, {
+        const resp = await fetch(`/api/outreach/gmail/disconnect`, {
           method: "POST"
         });
         if (resp.ok) {
@@ -2452,7 +2389,6 @@ async function parseOutreachJD(urlParam = null) {
       body: JSON.stringify({
         text: text || null,
         url: url || null,
-        user_external_id: state.userId,
         resume_id: resumeId
       })
     });
@@ -2562,7 +2498,6 @@ async function draftOutreachEmail() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        user_external_id: state.userId,
         resume_id: resumeId,
         selected_role: role,
         parsed_jd: parsed_jd,
@@ -2642,7 +2577,7 @@ async function draftOutreachEmail() {
 
 async function checkGmailStatus() {
   try {
-    const resp = await fetch(`/api/outreach/gmail/status?user_external_id=${encodeURIComponent(state.userId)}`);
+    const resp = await fetch(`/api/outreach/gmail/status`);
     if (!resp.ok) return;
 
     const data = await resp.json();
@@ -2712,7 +2647,6 @@ async function sendOutreachApplication() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        user_external_id: state.userId,
         to_email: recipient,
         subject: subject,
         body: body,
@@ -2754,7 +2688,6 @@ async function sendOutreachApplication() {
 async function handleResumeFileUpload(file) {
   showToast(`Parsing resume (${file.name})...`, "info");
   const formData = new FormData();
-  formData.append("user_external_id", state.userId);
   formData.append("title", file.name.replace(/\.[^/.]+$/, ""));
   formData.append("file", file);
 
@@ -2784,7 +2717,7 @@ async function handleResumeFileUpload(file) {
 
 async function loadResumes() {
   try {
-    const resp = await fetch(`/matcher/resumes/${state.userId}`);
+    const resp = await fetch(`/matcher/resumes`);
     if (!resp.ok) return;
 
     const resumes = await resp.json();
@@ -2912,7 +2845,6 @@ function setupJobHandlers() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_external_id: state.userId,
           company: company,
           role_title: role,
           job_url: url || null,
@@ -2936,8 +2868,8 @@ function setupJobHandlers() {
 async function loadJobs() {
   try {
     const [jobsResp, dueResp] = await Promise.all([
-      fetch(`/jobs/${state.userId}`),
-      fetch(`/jobs/${state.userId}/due-followups`)
+      fetch(`/jobs`),
+      fetch(`/jobs/due-followups`)
     ]);
 
     const jobs = jobsResp.ok ? await jobsResp.json() : [];
@@ -3150,101 +3082,6 @@ window.deleteJob = async function(jobId) {
     showToast(err.message, "error");
   }
 };
-
-// ============================================================================
-// AI Model & API Key Settings Handlers
-// ============================================================================
-function setupSettingsHandlers() {
-  if (dom.btnOpenSettings) {
-    dom.btnOpenSettings.addEventListener("click", () => {
-      loadSettings();
-      dom.settingsModal.classList.remove("hidden");
-    });
-  }
-
-  if (dom.btnCloseSettings) {
-    dom.btnCloseSettings.addEventListener("click", () => dom.settingsModal.classList.add("hidden"));
-  }
-
-  if (dom.btnCancelSettings) {
-    dom.btnCancelSettings.addEventListener("click", () => dom.settingsModal.classList.add("hidden"));
-  }
-
-  if (dom.settingsLlmProvider) {
-    dom.settingsLlmProvider.addEventListener("change", () => {
-      const provider = dom.settingsLlmProvider.value;
-      if (provider === "groq") {
-        dom.groqKeyGroup.classList.remove("hidden");
-        dom.anthropicKeyGroup.classList.add("hidden");
-      } else {
-        dom.groqKeyGroup.classList.add("hidden");
-        dom.anthropicKeyGroup.classList.remove("hidden");
-      }
-    });
-  }
-
-  if (dom.settingsForm) {
-    dom.settingsForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const provider = dom.settingsLlmProvider.value;
-      const groqKey = dom.settingsGroqKey.value.trim();
-      const anthropicKey = dom.settingsAnthropicKey.value.trim();
-
-      try {
-        const resp = await fetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            llm_provider: provider,
-            groq_api_key: groqKey || undefined,
-            anthropic_api_key: anthropicKey || undefined
-          })
-        });
-
-        if (!resp.ok) throw new Error("Failed to save settings");
-
-        dom.settingsModal.classList.add("hidden");
-        showToast("AI API Key saved successfully!", "success");
-      } catch (err) {
-        showToast(`Settings error: ${err.message}`, "error");
-      }
-    });
-  }
-}
-
-async function loadSettings() {
-  try {
-    const resp = await fetch("/api/settings");
-    if (!resp.ok) return;
-
-    const data = await resp.json();
-    if (dom.settingsLlmProvider) dom.settingsLlmProvider.value = data.llm_provider || "groq";
-
-    if (dom.settingsGroqKey) {
-      dom.settingsGroqKey.placeholder = data.groq_api_key_configured
-        ? "•••••••••••• (API Key Active & Configured)"
-        : "Enter your Groq key (e.g. gsk_...)";
-    }
-
-    if (dom.settingsAnthropicKey) {
-      dom.settingsAnthropicKey.placeholder = data.anthropic_api_key_configured
-        ? "•••••••••••• (API Key Active & Configured)"
-        : "Enter your Anthropic key (sk-ant-...)";
-    }
-
-    if (dom.settingsLlmProvider) {
-      if (data.llm_provider === "anthropic") {
-        dom.groqKeyGroup.classList.add("hidden");
-        dom.anthropicKeyGroup.classList.remove("hidden");
-      } else {
-        dom.groqKeyGroup.classList.remove("hidden");
-        dom.anthropicKeyGroup.classList.add("hidden");
-      }
-    }
-  } catch (err) {
-    console.error("Failed to load settings:", err);
-  }
-}
 
 // ============================================================================
 // Utilities & Health Check

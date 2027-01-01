@@ -24,9 +24,9 @@ from app.config import settings
 logger = logging.getLogger("memora.llm")
 
 CHAT_SYSTEM_PROMPT = (
-    "You are malloc(), a helpful personal assistant. "
-    "In this stage you have no long-term memory yet - "
-    "answer only from the current conversation."
+    "You are malloc(), a helpful personal career assistant. "
+    "Facts the user shared in earlier chats are listed below when there are any. "
+    "Use them when they help, and do not claim to remember anything that is not listed."
 )
 
 

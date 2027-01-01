@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User, UserResume, JobMatch
+from app.ownership import get_current_user, get_owned, get_primary_resume
 from app.services.scraper import fetch_job_from_url, ScrapedJob
 from app.services.resume_parser import extract_resume_text, ResumeParseError
 from app.services.job_matcher import analyze_resume_vs_job, MatchAnalysisResult, MatcherError
@@ -28,7 +29,6 @@ class FetchJobRequest(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
-    user_external_id: str
     resume_text: Optional[str] = None
     job_description: str
     job_url: Optional[str] = None
@@ -39,20 +39,10 @@ class AnalyzeRequest(BaseModel):
 from app.schemas import ResumeCreate, ResumeOut
 
 class SaveResumeRequest(BaseModel):
-    user_external_id: str
     title: str = "Master Resume"
     resume_text: str
     file_name: Optional[str] = "manual_entry.txt"
     is_primary: bool = False
-
-
-def _get_or_create_user(db: Session, external_id: str) -> User:
-    user = db.query(User).filter(User.external_id == external_id).first()
-    if user is None:
-        user = User(external_id=external_id)
-        db.add(user)
-        db.flush()
-    return user
 
 
 @router.post("/fetch-job", response_model=ScrapedJob)
@@ -66,14 +56,11 @@ def fetch_job(payload: FetchJobRequest):
     return fetch_job_from_url(url)
 
 
-@router.get("/resumes/{user_external_id}", response_model=list[ResumeOut])
-def list_user_resumes(user_external_id: str, db: Session = Depends(get_db)) -> list[UserResume]:
+@router.get("/resumes", response_model=list[ResumeOut])
+def list_user_resumes(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[UserResume]:
     """
     Lists all saved resumes for the user.
     """
-    user = db.query(User).filter(User.external_id == user_external_id).first()
-    if not user:
-        return []
     return (
         db.query(UserResume)
         .filter(UserResume.user_id == user.id)
@@ -84,9 +71,9 @@ def list_user_resumes(user_external_id: str, db: Session = Depends(get_db)) -> l
 
 @router.post("/upload-resume")
 async def upload_resume(
-    user_external_id: str = Form(...),
     title: Optional[str] = Form(None),
     file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -101,7 +88,6 @@ async def upload_resume(
     except ResumeParseError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    user = _get_or_create_user(db, user_external_id)
     resume_title = title.strip() if title and title.strip() else (file.filename or "Master Resume")
 
     # If this is the user's first resume, mark as primary
@@ -130,11 +116,10 @@ async def upload_resume(
 
 
 @router.post("/save-resume")
-def save_resume_text(payload: SaveResumeRequest, db: Session = Depends(get_db)):
+def save_resume_text(payload: SaveResumeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Saves or updates user's resume text directly from an editor or text paste.
     """
-    user = _get_or_create_user(db, payload.user_external_id)
     existing_count = db.query(UserResume).filter(UserResume.user_id == user.id).count()
 
     user_resume = UserResume(
@@ -157,30 +142,19 @@ def save_resume_text(payload: SaveResumeRequest, db: Session = Depends(get_db)):
 
 
 @router.delete("/resumes/{resume_id}", status_code=204)
-def delete_user_resume(resume_id: str, db: Session = Depends(get_db)):
-    resume = db.query(UserResume).filter(UserResume.id == resume_id).first()
-    if not resume:
-        raise HTTPException(status_code=404, detail="Resume not found")
+def delete_user_resume(resume_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    resume = get_owned(db, UserResume, resume_id, user, "Resume")
     db.delete(resume)
     db.commit()
     return None
 
 
-@router.get("/resume/{user_external_id}")
-def get_user_resume(user_external_id: str, db: Session = Depends(get_db)):
+@router.get("/resume")
+def get_user_resume(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Retrieves the user's primary or most recently updated master resume.
     """
-    user = db.query(User).filter(User.external_id == user_external_id).first()
-    if not user:
-        return {"has_resume": False, "resume_text": "", "file_name": None, "title": None}
-
-    user_resume = (
-        db.query(UserResume)
-        .filter(UserResume.user_id == user.id)
-        .order_by(UserResume.is_primary.desc(), UserResume.updated_at.desc())
-        .first()
-    )
+    user_resume = get_primary_resume(db, user)
     if not user_resume:
         return {"has_resume": False, "resume_text": "", "file_name": None, "title": None}
 
@@ -195,15 +169,13 @@ def get_user_resume(user_external_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/analyze", response_model=MatchAnalysisResult)
-def analyze_match(payload: AnalyzeRequest, db: Session = Depends(get_db)):
+def analyze_match(payload: AnalyzeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Compares candidate resume against job description and generates a match score + actionable breakdown.
     """
-    user = _get_or_create_user(db, payload.user_external_id)
-
     resume_text = payload.resume_text
     if not resume_text or not resume_text.strip():
-        user_resume = db.query(UserResume).filter(UserResume.user_id == user.id).first()
+        user_resume = get_primary_resume(db, user)
         if not user_resume or not user_resume.resume_text.strip():
             raise HTTPException(
                 status_code=400,
@@ -242,16 +214,14 @@ from app.schemas import SuggestEditsRequest, SuggestEditsOut
 from app.services.resume_editor import generate_resume_edits
 
 @router.post("/suggest-edits", response_model=SuggestEditsOut)
-def suggest_resume_edits(payload: SuggestEditsRequest, db: Session = Depends(get_db)):
+def suggest_resume_edits(payload: SuggestEditsRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Generates actionable, opt-in resume edits (bullet rewrites, evidenced keyword surfacing, grammar polish)
     with strict programmatic fabrication validation.
     """
-    user = _get_or_create_user(db, payload.user_external_id)
-
     resume_text = payload.resume_text
     if not resume_text or not resume_text.strip():
-        user_resume = db.query(UserResume).filter(UserResume.user_id == user.id).first()
+        user_resume = get_primary_resume(db, user)
         if not user_resume or not user_resume.resume_text.strip():
             raise HTTPException(
                 status_code=400,

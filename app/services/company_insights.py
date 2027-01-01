@@ -19,6 +19,8 @@ from pathlib import Path
 import httpx
 from bs4 import BeautifulSoup
 
+from app.services.safe_fetch import fetch_public_page
+
 # Suppress Windows torchvision DLL initialization crash
 if "torchvision" not in sys.modules:
     sys.modules["torchvision"] = None
@@ -196,8 +198,8 @@ def fetch_company_web_data(company_name: str, company_url: Optional[str] = None)
     }
 
     try:
-        with httpx.Client(timeout=6.0, follow_redirects=True, headers=headers) as client:
-            resp = client.get(clean_url)
+        with httpx.Client(timeout=6.0, headers=headers) as client:
+            resp = fetch_public_page(client, clean_url)
             if resp.status_code == 200:
                 soup = BeautifulSoup(resp.text, "html.parser")
                 

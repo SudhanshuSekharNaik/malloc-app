@@ -480,6 +480,10 @@ COMMON_EXCLUSIONS = {
 }
 
 
+def _has_phrase(phrase: str, text: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
+
+
 def check_email_fabrications(
     draft_body: str,
     resume_text: str,
@@ -487,7 +491,8 @@ def check_email_fabrications(
 ) -> List[Dict[str, str]]:
     """
     Validates that proper nouns, technical tools, skills, and metrics in the email draft
-    are traceable to the user's resume text or the JD itself.
+    are traceable to the user's resume text. A skill that only the JD mentions is
+    flagged too: repeating it back could claim experience the user does not have.
     Flags any ungrounded assertions for user review before sending.
     """
     flags: List[Dict[str, str]] = []
@@ -508,17 +513,12 @@ def check_email_fabrications(
         if term_lower in COMMON_EXCLUSIONS or len(term_clean) < 3:
             continue
 
-        # Check if term is grounded in resume or JD
-        in_resume = bool(re.search(r"\b" + re.escape(term_lower) + r"\b", resume_lower))
-        in_jd = bool(re.search(r"\b" + re.escape(term_lower) + r"\b", jd_lower))
-
-        # Also check individual keywords if multi-word term (e.g. "Android development")
         words = [w for w in re.findall(r"\w+", term_lower) if w not in COMMON_EXCLUSIONS and len(w) > 2]
-        if words and all((w in resume_lower or w in jd_lower) for w in words):
-            in_resume = True
+        in_resume = _has_phrase(term_lower, resume_lower) or (
+            bool(words) and all(_has_phrase(w, resume_lower) for w in words)
+        )
 
-        # If not present in resume and not present in JD context, flag it
-        if not in_resume and not in_jd:
+        if not in_resume:
             # Find snippet in draft containing the ungrounded term
             snippet = ""
             for sentence in re.split(r"[.!?\n]", draft_body):
@@ -528,7 +528,11 @@ def check_email_fabrications(
 
             flags.append({
                 "term": term_clean,
-                "reason": f"'{term_clean}' was mentioned in the email draft but was not found in your uploaded resume.",
+                "reason": (
+                    f"'{term_clean}' comes from the job post but is not in your resume. Do not claim it unless it is true."
+                    if _has_phrase(term_lower, jd_lower)
+                    else f"'{term_clean}' was mentioned in the email draft but was not found in your uploaded resume."
+                ),
                 "snippet": snippet or term_clean
             })
 
@@ -712,8 +716,9 @@ def draft_application_email(
         except Exception:
             pass
 
-    # 4. Check for fabrications against resume & JD
-    fabrication_flags = check_email_fabrications(body, resume_text, parsed_jd.get("raw_text", ""))
+    # 4. Check for fabrications. Naming the role being applied for is not a claim.
+    claims = re.sub(re.escape(selected_role), "", body, flags=re.I)
+    fabrication_flags = check_email_fabrications(claims, resume_text, parsed_jd.get("raw_text", ""))
 
     # 5. Evaluate weak secondary detector signal
     ai_score, ai_note = evaluate_ai_detector_score(body)
@@ -735,38 +740,32 @@ def draft_application_email(
 # Step 4 — Google OAuth2 & Gmail API Sender (gmail.send scope ONLY)
 # ============================================================================
 
-def create_gmail_oauth_url(user_id: str, redirect_uri: Optional[str] = None) -> Tuple[str, str]:
+def create_gmail_oauth_url(state: str) -> str:
     """
     Constructs the Google OAuth2 consent URL.
     Scope is strictly restricted to 'https://www.googleapis.com/auth/gmail.send' (send-only).
-    Returns (auth_url, state_param).
     """
     client_id = settings.google_client_id.strip() if settings.google_client_id else ""
-    red_uri = redirect_uri or settings.google_redirect_uri
-
-    state_payload = base64.urlsafe_b64encode(json.dumps({"user_id": user_id}).encode()).decode()
 
     params = {
         "client_id": client_id,
-        "redirect_uri": red_uri,
+        "redirect_uri": settings.google_redirect_uri,
         "response_type": "code",
         "scope": f"{GMAIL_SEND_SCOPE} https://www.googleapis.com/auth/userinfo.email",
         "access_type": "offline",
         "prompt": "consent",
-        "state": state_payload
+        "state": state
     }
 
-    auth_url = f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
-    return auth_url, state_payload
+    return f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
 
 
-def exchange_oauth_code(code: str, redirect_uri: Optional[str] = None) -> Dict[str, Any]:
+def exchange_oauth_code(code: str) -> Dict[str, Any]:
     """
     Exchanges Google authorization code for access and refresh tokens.
     """
     client_id = settings.google_client_id.strip()
     client_secret = settings.google_client_secret.strip()
-    red_uri = redirect_uri or settings.google_redirect_uri
 
     if not client_id or not client_secret:
         raise ValueError("Google OAuth credentials (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) are not configured in settings.")
@@ -775,7 +774,7 @@ def exchange_oauth_code(code: str, redirect_uri: Optional[str] = None) -> Dict[s
         "code": code,
         "client_id": client_id,
         "client_secret": client_secret,
-        "redirect_uri": red_uri,
+        "redirect_uri": settings.google_redirect_uri,
         "grant_type": "authorization_code"
     }
 
@@ -809,7 +808,10 @@ def refresh_access_token_if_needed(token_record: Any, db: Any) -> str:
     Refreshes access token if expired and updates database record.
     """
     now = datetime.now(timezone.utc)
-    if token_record.expires_at and token_record.expires_at > (now + timedelta(seconds=60)):
+    expires_at = token_record.expires_at
+    if expires_at and expires_at.tzinfo is None:  # databases return UTC without the timezone
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at and expires_at > now + timedelta(seconds=60):
         return token_record.access_token
 
     if not token_record.refresh_token:

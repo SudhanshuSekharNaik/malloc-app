@@ -218,7 +218,7 @@ def test_gmail_oauth_scope_is_send_only():
     """Verify that OAuth authorization URL uses 'https://www.googleapis.com/auth/gmail.send' ONLY."""
     assert GMAIL_SEND_SCOPE == "https://www.googleapis.com/auth/gmail.send"
 
-    auth_url, state_param = create_gmail_oauth_url("user-test-123")
+    auth_url = create_gmail_oauth_url("random-state")
     assert "scope=" in auth_url
     assert "https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fgmail.send" in auth_url or "gmail.send" in auth_url
     # Ensure read or full permissions are NOT requested
@@ -285,13 +285,11 @@ def test_draft_does_not_call_send():
 # Test 8: End-to-End FastAPI Router Integration
 # ============================================================================
 
-def test_api_parse_jd_endpoint(setup_db):
+def test_api_parse_jd_endpoint(setup_db, login):
     """Test POST /api/outreach/parse-jd."""
     db = setup_db
     # Create test user and resume
-    user = User(external_id="test-outreach-user")
-    db.add(user)
-    db.commit()
+    user = login(client, db)
 
     resume = UserResume(
         user_id=user.id,
@@ -304,7 +302,6 @@ def test_api_parse_jd_endpoint(setup_db):
 
     resp = client.post("/api/outreach/parse-jd", json={
         "text": RAYO_INNOVATIONS_JD,
-        "user_external_id": "test-outreach-user"
     })
     assert resp.status_code == 200
     data = resp.json()
@@ -334,12 +331,10 @@ def test_api_draft_email_endpoint(setup_db):
         assert data["recipient"] == "hr@rayoinnovations.com"
 
 
-def test_api_gmail_status_and_disconnect(setup_db):
+def test_api_gmail_status_and_disconnect(setup_db, login):
     """Test GET /api/outreach/gmail/status and POST /api/outreach/gmail/disconnect."""
     db = setup_db
-    user = User(external_id="oauth-user-test")
-    db.add(user)
-    db.commit()
+    user = login(client, db)
 
     token = UserGmailToken(
         user_id=user.id,
@@ -351,27 +346,25 @@ def test_api_gmail_status_and_disconnect(setup_db):
     db.commit()
 
     # Status check
-    status_resp = client.get("/api/outreach/gmail/status?user_external_id=oauth-user-test")
+    status_resp = client.get("/api/outreach/gmail/status")
     assert status_resp.status_code == 200
     assert status_resp.json()["connected"] is True
     assert status_resp.json()["email"] == "applicant@gmail.com"
 
     # Disconnect
-    disc_resp = client.post("/api/outreach/gmail/disconnect?user_external_id=oauth-user-test")
+    disc_resp = client.post("/api/outreach/gmail/disconnect")
     assert disc_resp.status_code == 200
 
     # Verify status is now disconnected
-    status_resp_after = client.get("/api/outreach/gmail/status?user_external_id=oauth-user-test")
+    status_resp_after = client.get("/api/outreach/gmail/status")
     assert status_resp_after.json()["connected"] is False
 
 
 @patch("app.routers.outreach.send_gmail_message")
-def test_api_send_application_and_log_tracker(mock_send, setup_db):
+def test_api_send_application_and_log_tracker(mock_send, setup_db, login):
     """Test POST /api/outreach/send logs to tracker and calls Gmail sender."""
     db = setup_db
-    user = User(external_id="sender-user-test")
-    db.add(user)
-    db.commit()
+    user = login(client, db)
 
     token = UserGmailToken(
         user_id=user.id,
@@ -389,7 +382,6 @@ def test_api_send_application_and_log_tracker(mock_send, setup_db):
     }
 
     send_resp = client.post("/api/outreach/send", json={
-        "user_external_id": "sender-user-test",
         "to_email": "hr@rayoinnovations.com",
         "subject": "Application for Android Developer — Jane Doe",
         "body": "Hi team, please review my application.",

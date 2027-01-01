@@ -211,7 +211,6 @@ def test_ats_check_file_upload(mock_ner, mock_role):
 def test_ats_saved_resume_reference(mock_ner, mock_role):
     # First save a resume
     save_resp = client.post("/matcher/save-resume", json={
-        "user_external_id": "test-ats-user",
         "title": "Backend Resume",
         "resume_text": SAMPLE_PERFECT_RESUME,
         "is_primary": True

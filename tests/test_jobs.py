@@ -2,10 +2,6 @@
 Job tracker tests. No LLM involved in this feature yet - pure CRUD +
 the due-followups date logic, so no mocking needed here.
 """
-import os
-
-os.environ["DATABASE_URL"] = "sqlite:///./test_memora.db"
-
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -27,7 +23,7 @@ def reset_db():
 def test_create_job_defaults_applied_date_and_followup():
     resp = client.post(
         "/jobs",
-        json={"user_external_id": "j1", "company": "Acme Corp", "role_title": "Backend Engineer"},
+        json={"company": "Acme Corp", "role_title": "Backend Engineer"},
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -37,22 +33,22 @@ def test_create_job_defaults_applied_date_and_followup():
 
 
 def test_list_jobs_for_user():
-    client.post("/jobs", json={"user_external_id": "j2", "company": "A", "role_title": "X"})
-    client.post("/jobs", json={"user_external_id": "j2", "company": "B", "role_title": "Y"})
-    resp = client.get("/jobs/j2")
+    client.post("/jobs", json={"company": "A", "role_title": "X"})
+    client.post("/jobs", json={"company": "B", "role_title": "Y"})
+    resp = client.get("/jobs")
     assert resp.status_code == 200
     assert len(resp.json()) == 2
 
 
 def test_list_jobs_unknown_user_returns_empty():
-    resp = client.get("/jobs/no-such-user")
+    resp = client.get("/jobs")
     assert resp.status_code == 200
     assert resp.json() == []
 
 
 def test_update_job_status():
     create = client.post(
-        "/jobs", json={"user_external_id": "j3", "company": "Acme", "role_title": "Eng"}
+        "/jobs", json={"company": "Acme", "role_title": "Eng"}
     )
     job_id = create.json()["id"]
 
@@ -68,14 +64,14 @@ def test_update_unknown_job_404():
 
 def test_delete_job():
     create = client.post(
-        "/jobs", json={"user_external_id": "j4", "company": "Acme", "role_title": "Eng"}
+        "/jobs", json={"company": "Acme", "role_title": "Eng"}
     )
     job_id = create.json()["id"]
 
     resp = client.delete(f"/jobs/{job_id}")
     assert resp.status_code == 204
 
-    listed = client.get("/jobs/j4")
+    listed = client.get("/jobs")
     assert listed.json() == []
 
 
@@ -86,7 +82,6 @@ def test_due_followups_only_returns_overdue_open_applications():
     client.post(
         "/jobs",
         json={
-            "user_external_id": "j5",
             "company": "Overdue Co",
             "role_title": "Eng",
             "applied_date": (now - timedelta(days=20)).isoformat(),
@@ -97,7 +92,6 @@ def test_due_followups_only_returns_overdue_open_applications():
     client.post(
         "/jobs",
         json={
-            "user_external_id": "j5",
             "company": "Too Soon Co",
             "role_title": "Eng",
             "applied_date": now.isoformat(),
@@ -108,7 +102,6 @@ def test_due_followups_only_returns_overdue_open_applications():
     rejected = client.post(
         "/jobs",
         json={
-            "user_external_id": "j5",
             "company": "Rejected Co",
             "role_title": "Eng",
             "applied_date": (now - timedelta(days=20)).isoformat(),
@@ -117,7 +110,7 @@ def test_due_followups_only_returns_overdue_open_applications():
     )
     client.patch(f"/jobs/{rejected.json()['id']}", json={"status": "rejected"})
 
-    resp = client.get("/jobs/j5/due-followups")
+    resp = client.get("/jobs/due-followups")
     assert resp.status_code == 200
     companies = [j["company"] for j in resp.json()]
     assert companies == ["Overdue Co"]

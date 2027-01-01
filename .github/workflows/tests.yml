@@ -1,0 +1,19 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # The ML models are optional and the tests never load them, so skip those large packages.
+      - run: |
+          grep -vE "torch|transformers|whisper|streamlit" requirements.txt > requirements-ci.txt
+          pip install -r requirements-ci.txt pytest
+      - run: python -m pytest -q

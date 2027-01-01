@@ -33,6 +33,8 @@ Rules:
 - Do NOT extract small talk, one-off statements with no future relevance, or anything already \
 obvious from context (e.g. "I am drinking coffee" -> IGNORE).
 - Do NOT fabricate anything not actually stated by the user.
+- Do NOT extract a fact that the "Already saved" list covers. If the user changed their mind, \
+STORE the new fact.
 - If nothing worth storing is present, action must be IGNORE and content must be null.
 - Respond with ONLY a single JSON object, no markdown fences, no explanation, matching exactly:
 
@@ -67,7 +69,7 @@ def _strip_code_fences(text: str) -> str:
     return text.strip()
 
 
-def extract_memory(user_message: str, assistant_reply: str) -> MemoryExtraction:
+def extract_memory(user_message: str, assistant_reply: str, known_facts: str = "") -> MemoryExtraction:
     """
     Runs one extraction call over a single chat turn.
     Raises ExtractionError on any failure (LLM call, bad JSON, schema
@@ -75,6 +77,8 @@ def extract_memory(user_message: str, assistant_reply: str) -> MemoryExtraction:
     anything, per the "extraction never breaks chat" rule.
     """
     turn_text = f"User: {user_message}\nAssistant: {assistant_reply}"
+    if known_facts:
+        turn_text = f"Already saved:\n{known_facts}\n\n{turn_text}"
 
     try:
         raw = call_llm(

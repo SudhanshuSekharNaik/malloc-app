@@ -6,10 +6,6 @@ FastAPI routing, conversation/message persistence, and error handling,
 not the real Groq/Anthropic API or extraction quality. A real API key
 is only needed for manual end-to-end smoke testing (see README).
 """
-import os
-
-os.environ["DATABASE_URL"] = "sqlite:///./test_memora.db"
-
 import pytest
 from fastapi.testclient import TestClient
 from unittest.mock import patch
@@ -54,7 +50,7 @@ def test_api_info():
 @patch("app.routers.chat.extract_memory", return_value=IGNORE_RESULT)
 @patch("app.routers.chat.call_llm", return_value="Hi there!")
 def test_chat_creates_conversation(mock_llm, mock_extract):
-    resp = client.post("/chat", json={"user_external_id": "u1", "message": "hello"})
+    resp = client.post("/chat", json={"message": "hello"})
     assert resp.status_code == 200
     body = resp.json()
     assert body["reply"] == "Hi there!"
@@ -65,12 +61,12 @@ def test_chat_creates_conversation(mock_llm, mock_extract):
 @patch("app.routers.chat.extract_memory", return_value=IGNORE_RESULT)
 @patch("app.routers.chat.call_llm", return_value="second reply")
 def test_chat_continues_conversation(mock_llm, mock_extract):
-    first = client.post("/chat", json={"user_external_id": "u2", "message": "first"})
+    first = client.post("/chat", json={"message": "first"})
     conv_id = first.json()["conversation_id"]
 
     second = client.post(
         "/chat",
-        json={"user_external_id": "u2", "conversation_id": conv_id, "message": "second"},
+        json={"conversation_id": conv_id, "message": "second"},
     )
     assert second.status_code == 200
     assert second.json()["conversation_id"] == conv_id
@@ -84,14 +80,14 @@ def test_chat_continues_conversation(mock_llm, mock_extract):
 def test_chat_unknown_conversation_returns_404():
     resp = client.post(
         "/chat",
-        json={"user_external_id": "u3", "conversation_id": "does-not-exist", "message": "hi"},
+        json={"conversation_id": "does-not-exist", "message": "hi"},
     )
     assert resp.status_code == 404
 
 
 @patch("app.routers.chat.call_llm", side_effect=LLMError("simulated outage"))
 def test_chat_llm_failure_returns_502(mock_llm):
-    resp = client.post("/chat", json={"user_external_id": "u4", "message": "hello"})
+    resp = client.post("/chat", json={"message": "hello"})
     assert resp.status_code == 502
     # user message should not be orphaned without a matching assistant reply
     # in a broken state — conversation should simply not have advanced.
@@ -113,11 +109,11 @@ def test_chat_store_action_creates_memory(mock_llm, mock_extract):
         confidence=0.9,
     )
     resp = client.post(
-        "/chat", json={"user_external_id": "u5", "message": "I always use Python for backends"}
+        "/chat", json={"message": "I always use Python for backends"}
     )
     assert resp.status_code == 200
 
-    memories = client.get("/memories/u5")
+    memories = client.get("/memories")
     assert memories.status_code == 200
     body = memories.json()
     assert len(body) == 1
@@ -128,10 +124,10 @@ def test_chat_store_action_creates_memory(mock_llm, mock_extract):
 @patch("app.routers.chat.extract_memory", return_value=IGNORE_RESULT)
 @patch("app.routers.chat.call_llm", return_value="Enjoy!")
 def test_chat_ignore_action_stores_nothing(mock_llm, mock_extract):
-    resp = client.post("/chat", json={"user_external_id": "u6", "message": "I'm drinking coffee"})
+    resp = client.post("/chat", json={"message": "I'm drinking coffee"})
     assert resp.status_code == 200
 
-    memories = client.get("/memories/u6")
+    memories = client.get("/memories")
     assert memories.status_code == 200
     assert memories.json() == []
 
@@ -140,13 +136,13 @@ def test_chat_ignore_action_stores_nothing(mock_llm, mock_extract):
 @patch("app.routers.chat.call_llm", return_value="Sure, here you go.")
 def test_chat_succeeds_even_if_extraction_fails(mock_llm, mock_extract):
     """The core rule: a broken extractor must never break the chat response."""
-    resp = client.post("/chat", json={"user_external_id": "u7", "message": "anything"})
+    resp = client.post("/chat", json={"message": "anything"})
     assert resp.status_code == 200
     assert resp.json()["reply"] == "Sure, here you go."
 
 
 def test_memories_empty_for_unknown_user():
-    resp = client.get("/memories/no-such-user")
+    resp = client.get("/memories")
     assert resp.status_code == 200
     assert resp.json() == []
 
@@ -161,8 +157,8 @@ def test_edit_and_delete_memory(mock_llm, mock_extract):
         importance=0.5,
         confidence=0.8,
     )
-    client.post("/chat", json={"user_external_id": "u-edit", "message": "Remember this"})
-    memories = client.get("/memories/u-edit").json()
+    client.post("/chat", json={"message": "Remember this"})
+    memories = client.get("/memories").json()
     assert len(memories) == 1
     mem_id = memories[0]["id"]
 
@@ -180,5 +176,5 @@ def test_edit_and_delete_memory(mock_llm, mock_extract):
     assert del_resp.status_code == 204
 
     # Verify deleted
-    assert client.get("/memories/u-edit").json() == []
+    assert client.get("/memories").json() == []
 

@@ -9,7 +9,6 @@ Run the FastAPI backend first (`uvicorn app.main:app --reload`), then:
     streamlit run streamlit_app.py
 """
 import os
-import uuid
 from datetime import datetime
 
 import requests
@@ -32,8 +31,8 @@ st.set_page_config(page_title="malloc()", page_icon=":brain:", layout="wide")
 st.title("malloc()")
 st.caption("memory allocated for you")
 
-if "user_id" not in st.session_state:
-    st.session_state.user_id = f"streamlit-{uuid.uuid4().hex[:8]}"
+if "http" not in st.session_state:
+    st.session_state.http = requests.Session()  # keeps this visitor's private session cookie
 if "conversation_id" not in st.session_state:
     st.session_state.conversation_id = None
 if "messages" not in st.session_state:
@@ -49,7 +48,6 @@ def check_backend_health(url: str) -> bool:
 
 with st.sidebar:
     st.subheader("Session")
-    st.text(f"user: {st.session_state.user_id}")
     st.text(f"conversation: {st.session_state.conversation_id or '(new)'}")
     if st.button("New conversation"):
         st.session_state.conversation_id = None
@@ -89,10 +87,9 @@ with chat_tab:
             placeholder = st.empty()
             placeholder.markdown("Thinking...")
             try:
-                resp = requests.post(
+                resp = st.session_state.http.post(
                     f"{API_URL}/chat",
                     json={
-                        "user_external_id": st.session_state.user_id,
                         "conversation_id": st.session_state.conversation_id,
                         "message": prompt,
                     },
@@ -125,13 +122,12 @@ with insights_tab:
     if st.button("Generate Company Intelligence", key="st_btn_run_insights", type="primary"):
         with st.spinner("Synthesizing company intelligence via transformers pipelines..."):
             try:
-                resp = requests.post(
+                resp = st.session_state.http.post(
                     f"{API_URL}/insights/analyze",
                     json={
                         "company": insight_comp,
                         "role_title": insight_role or None,
                         "about_text": insight_about or None,
-                        "user_external_id": st.session_state.user_id
                     },
                     timeout=30
                 )
@@ -184,11 +180,10 @@ with insights_tab:
 
 # ---------------------------------------------------------------- Job Tracker tab
 with jobs_tab:
-    user_id = st.session_state.user_id
 
     # Reminder banner - what's overdue for follow-up
     try:
-        due_resp = requests.get(f"{API_URL}/jobs/{user_id}/due-followups", timeout=10)
+        due_resp = st.session_state.http.get(f"{API_URL}/jobs/due-followups", timeout=10)
         due_resp.raise_for_status()
         due = due_resp.json()
     except requests.exceptions.RequestException:
@@ -216,10 +211,9 @@ with jobs_tab:
                 st.error("Company and Role are required.")
             else:
                 try:
-                    resp = requests.post(
+                    resp = st.session_state.http.post(
                         f"{API_URL}/jobs",
                         json={
-                            "user_external_id": user_id,
                             "company": company,
                             "role_title": role_title,
                             "job_url": job_url or None,
@@ -236,7 +230,7 @@ with jobs_tab:
 
     st.subheader("Your applications")
     try:
-        list_resp = requests.get(f"{API_URL}/jobs/{user_id}", timeout=10)
+        list_resp = st.session_state.http.get(f"{API_URL}/jobs", timeout=10)
         list_resp.raise_for_status()
         jobs = list_resp.json()
     except requests.exceptions.RequestException as exc:
@@ -266,7 +260,7 @@ with jobs_tab:
 
             if c3.button("Update", key=f"update_{job['id']}"):
                 try:
-                    requests.patch(
+                    st.session_state.http.patch(
                         f"{API_URL}/jobs/{job['id']}",
                         json={"status": new_status},
                         timeout=10,
@@ -277,7 +271,7 @@ with jobs_tab:
 
             if c3.button("Delete", key=f"delete_{job['id']}"):
                 try:
-                    requests.delete(f"{API_URL}/jobs/{job['id']}", timeout=10).raise_for_status()
+                    st.session_state.http.delete(f"{API_URL}/jobs/{job['id']}", timeout=10).raise_for_status()
                     st.rerun()
                 except requests.exceptions.RequestException as exc:
                     st.error(f"Delete failed: {exc}")

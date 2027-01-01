@@ -162,13 +162,11 @@ def test_suggest_edits_endpoints(mock_rewrite, mock_polish):
     mock_rewrite.return_value = "Architected high-throughput backend microservices handling 25k req/min with FastAPI."
     # Save resume first
     client.post("/matcher/save-resume", json={
-        "user_external_id": "test-edits-user",
         "resume_text": SAMPLE_RESUME_WITH_EVIDENCE
     })
     
     # 1. Test POST /matcher/suggest-edits
     resp = client.post("/matcher/suggest-edits", json={
-        "user_external_id": "test-edits-user",
         "job_description": SAMPLE_JOB_DESC,
         "company": "Enterprise Corp"
     })
@@ -179,7 +177,6 @@ def test_suggest_edits_endpoints(mock_rewrite, mock_polish):
 
     # 2. Test alias POST /api/resume/suggest-edits
     resp_alias = client.post("/api/resume/suggest-edits", json={
-        "user_external_id": "test-edits-user",
         "job_description": SAMPLE_JOB_DESC
     })
     assert resp_alias.status_code == 200
@@ -189,7 +186,6 @@ def test_suggest_edits_endpoints(mock_rewrite, mock_polish):
 
 def test_suggest_edits_empty_inputs():
     resp = client.post("/matcher/suggest-edits", json={
-        "user_external_id": "nonexistent-user",
         "resume_text": "",
         "job_description": SAMPLE_JOB_DESC
     })

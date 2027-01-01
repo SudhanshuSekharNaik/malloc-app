@@ -50,7 +50,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="/static/style.css?v=2.5.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=2.6.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
 </head>
 
@@ -76,7 +76,7 @@
           <p class="font-label-mono text-secondary text-glow-secondary mt-1.5 text-[9.5px] uppercase tracking-widest">CAREER_INTELLIGENCE</p>
         </div>
         <div class="flex items-center gap-1.5">
-          <button id="btn-switch-user" class="p-1.5 text-on-surface-variant hover:text-primary transition-colors tech-corner" title="Switch User Profile">
+          <button id="btn-switch-user" class="p-1.5 text-on-surface-variant hover:text-primary transition-colors tech-corner" title="Your data">
             <span class="material-symbols-outlined text-[18px]">account_circle</span>
           </button>
           <button id="btn-close-sidebar" class="md:hidden p-1.5 text-on-surface-variant hover:text-error transition-colors" title="Close Menu">
@@ -186,16 +186,9 @@
           <span class="font-label-mono text-secondary text-[11px] font-bold">SYS_NOMINAL</span>
         </div>
 
-        <!-- Settings Button -->
-        <button id="btn-open-settings" class="px-3 py-1.5 bg-primary/10 border border-primary/40 text-primary font-label-mono text-[11px] uppercase hover:bg-primary/20 transition-all glow-primary flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[16px]">settings</span>
-          <span class="hidden md:inline">API_KEY_CFG</span>
-        </button>
-
         <!-- Active Operator ID -->
         <div class="hidden md:flex items-center gap-2 pl-3 border-l border-outline-variant/40">
-          <span class="font-label-mono text-[10px] text-on-surface-variant">OP_ID:</span>
-          <span class="font-label-mono text-[11px] text-secondary font-bold" id="user-id-display">loading...</span>
+          <span class="font-label-mono text-[11px] text-secondary font-bold">PRIVATE SESSION</span>
           <span class="hidden" id="conv-id-display">(new)</span>
         </div>
       </div>
@@ -1562,28 +1555,13 @@
   <div id="profile-modal" class="modal-overlay hidden fixed inset-0 flex items-center justify-center p-4 z-50">
     <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-secondary w-full max-w-md">
       <div class="flex justify-between items-center border-b border-outline-variant/30 pb-3 mb-4">
-        <h3 class="font-headline-lg text-[18px] text-secondary uppercase">// OPERATOR_PROFILE</h3>
+        <h3 class="font-headline-lg text-[18px] text-secondary uppercase">// YOUR DATA</h3>
         <button id="btn-close-profile-modal" class="text-on-surface-variant hover:text-error">✕</button>
       </div>
 
       <div class="space-y-4">
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Active Operator ID</label>
-          <div class="flex gap-2">
-            <input type="text" id="profile-current-id" readonly class="flex-1 p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-primary"/>
-            <button id="btn-copy-user-id" class="px-3 py-2 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] uppercase">Copy</button>
-          </div>
-        </div>
-
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Switch / Restore ID</label>
-          <input type="text" id="profile-switch-id" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="Enter existing user ID..."/>
-        </div>
-
-        <div class="flex flex-col gap-2 pt-2">
-          <button id="btn-apply-switch-user" class="w-full py-2 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] uppercase hover:bg-secondary/20">Apply ID Switch</button>
-          <button id="btn-create-new-user" class="w-full py-2 border border-outline-variant text-on-surface font-label-mono text-[11px] uppercase hover:border-primary">Generate Fresh Identity</button>
-        </div>
+        <p class="text-[13px] text-on-surface">Your chats, memories, resumes and jobs are tied to this browser. Other visitors and other devices can't see them.</p>
+        <button id="btn-delete-my-data" class="w-full py-2 border border-error text-error font-label-mono text-[11px] uppercase hover:bg-error/10">Delete my data and start over</button>
       </div>
     </div>
   </div>
@@ -1610,42 +1588,6 @@
         <div class="flex justify-end gap-3 pt-2">
           <button type="button" id="btn-cancel-edit-memory" class="px-4 py-2 border border-outline-variant text-on-surface font-label-mono text-[11px] uppercase">Cancel</button>
           <button type="submit" class="px-5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] uppercase glow-primary">Save Memory</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="settings-modal" class="modal-overlay hidden fixed inset-0 flex items-center justify-center p-4 z-50">
-    <div class="bg-surface-container border border-outline-variant p-6 tech-card glow-primary w-full max-w-lg">
-      <div class="flex justify-between items-center border-b border-outline-variant/30 pb-3 mb-4">
-        <h3 class="font-headline-lg text-[18px] text-primary uppercase">// AI_ENGINE_CONFIGURATION</h3>
-        <button id="btn-close-settings" class="text-on-surface-variant hover:text-error">✕</button>
-      </div>
-
-      <form id="settings-form" class="space-y-4">
-        <div>
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Primary LLM Engine</label>
-          <select id="settings-llm-provider" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface">
-            <option value="groq">Groq (Llama-3.3-70b-versatile) — Free & Fast</option>
-            <option value="anthropic">Anthropic (Claude-3.5-Sonnet)</option>
-          </select>
-        </div>
-
-        <div id="groq-key-group">
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Groq API Key</label>
-          <input type="password" id="settings-groq-key" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="gsk_..."/>
-          <p class="font-label-mono text-[10px] text-on-surface-variant mt-1">Get free key at <a href="https://console.groq.com/keys" target="_blank" class="text-secondary underline">console.groq.com/keys</a></p>
-        </div>
-
-        <div id="anthropic-key-group" class="hidden">
-          <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Anthropic API Key</label>
-          <input type="password" id="settings-anthropic-key" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="sk-ant-..."/>
-        </div>
-
-        <div class="flex justify-end gap-3 pt-3">
-          <button type="button" id="btn-cancel-settings" class="px-4 py-2 border border-outline-variant text-on-surface font-label-mono text-[11px] uppercase">Cancel</button>
-          <button type="submit" class="px-5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] uppercase glow-primary">Save Engine Keys</button>
         </div>
       </form>
     </div>
@@ -1687,6 +1629,6 @@
   <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 flex flex-col gap-2 z-50 pointer-events-none"></div>
 
   <!-- Core JavaScript -->
-  <script src="/static/app.js?v=2.5.0"></script>
+  <script src="/static/app.js?v=2.6.0"></script>
 </body>
 </html>

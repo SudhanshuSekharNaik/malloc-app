@@ -10,6 +10,8 @@ from pydantic import BaseModel
 import httpx
 from bs4 import BeautifulSoup
 
+from app.services.safe_fetch import fetch_public_page
+
 logger = logging.getLogger("memora.scraper")
 
 USER_AGENT = (
@@ -132,8 +134,8 @@ def fetch_job_from_url(url: str) -> ScrapedJob:
     }
 
     try:
-        with httpx.Client(timeout=15.0, follow_redirects=True, headers=headers) as client:
-            resp = client.get(url)
+        with httpx.Client(timeout=15.0, headers=headers) as client:
+            resp = fetch_public_page(client, url)
             resp.raise_for_status()
             return parse_job_html(url, resp.text)
     except Exception as exc:

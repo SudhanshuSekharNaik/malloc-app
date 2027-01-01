@@ -100,7 +100,6 @@ def test_resume_text_extractor():
 def test_save_and_get_user_resume():
     # Save resume text
     resp = client.post("/matcher/save-resume", json={
-        "user_external_id": "test-user-1",
         "resume_text": SAMPLE_RESUME_TEXT,
         "file_name": "master_resume.txt"
     })
@@ -108,7 +107,7 @@ def test_save_and_get_user_resume():
     assert resp.json()["status"] == "saved"
 
     # Retrieve resume
-    get_resp = client.get("/matcher/resume/test-user-1")
+    get_resp = client.get("/matcher/resume")
     assert get_resp.status_code == 200
     data = get_resp.json()
     assert data["has_resume"] is True
@@ -119,7 +118,6 @@ def test_upload_resume_file():
     file_bytes = io.BytesIO(SAMPLE_RESUME_TEXT.encode("utf-8"))
     resp = client.post(
         "/matcher/upload-resume",
-        data={"user_external_id": "test-user-2"},
         files={"file": ("my_resume.txt", file_bytes, "text/plain")}
     )
     assert resp.status_code == 200
@@ -131,13 +129,11 @@ def test_upload_resume_file():
 def test_analyze_match_endpoint(mock_llm):
     # First save resume
     client.post("/matcher/save-resume", json={
-        "user_external_id": "test-user-3",
         "resume_text": SAMPLE_RESUME_TEXT
     })
 
     # Run analysis
     resp = client.post("/matcher/analyze", json={
-        "user_external_id": "test-user-3",
         "job_description": "We need a Senior AI Backend Engineer proficient in Python and FastAPI.",
         "company": "TechNova",
         "role_title": "Senior AI Backend Engineer"
@@ -156,7 +152,6 @@ def test_analyze_match_endpoint(mock_llm):
 def test_multi_resume_management():
     # Save first resume
     resp1 = client.post("/matcher/save-resume", json={
-        "user_external_id": "test-multi-user",
         "title": "Full-Stack Resume",
         "resume_text": SAMPLE_RESUME_TEXT,
         "is_primary": True
@@ -166,7 +161,6 @@ def test_multi_resume_management():
 
     # Save second resume
     resp2 = client.post("/matcher/save-resume", json={
-        "user_external_id": "test-multi-user",
         "title": "AI/ML Specialist Resume",
         "resume_text": "AI/ML Engineer with PyTorch, TensorFlow, LLMs, and RAG.",
         "is_primary": False
@@ -175,7 +169,7 @@ def test_multi_resume_management():
     res2_id = resp2.json()["id"]
 
     # List resumes
-    list_resp = client.get("/matcher/resumes/test-multi-user")
+    list_resp = client.get("/matcher/resumes")
     assert list_resp.status_code == 200
     resumes = list_resp.json()
     assert len(resumes) == 2
@@ -188,14 +182,13 @@ def test_multi_resume_management():
     assert del_resp.status_code == 204
 
     # Verify count is now 1
-    list_resp2 = client.get("/matcher/resumes/test-multi-user")
+    list_resp2 = client.get("/matcher/resumes")
     assert len(list_resp2.json()) == 1
 
 
 def test_heuristic_fallback_matcher_without_api_key():
     # Without mock_llm, calls fallback heuristic matcher if key unconfigured
     resp = client.post("/matcher/analyze", json={
-        "user_external_id": "test-fallback-user",
         "resume_text": "Senior Python and FastAPI backend engineer with Docker and PostgreSQL.",
         "job_description": "We are seeking a Python engineer experienced with FastAPI, Docker, PostgreSQL, and Kubernetes.",
         "company": "NextGen Systems",

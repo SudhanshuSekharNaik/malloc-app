@@ -8,7 +8,7 @@
 
 ```bash
 # 1. Navigate to memora directory
-cd memora
+cd malloc-app
 
 # 2. Run the FastAPI application server
 uvicorn app.main:app --host 0.0.0.0 --port 8000
@@ -24,10 +24,20 @@ Interactive API Documentation is available at **`http://localhost:8000/docs`**.
 | :--- | :--- | :--- |
 | `LLM_PROVIDER` | `groq` | `"groq"` (free) or `"anthropic"` |
 | `GROQ_API_KEY` | *(Required if groq)* | Get free key at [console.groq.com/keys](https://console.groq.com/keys) |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq LLM model name |
+| `GROQ_MODEL` | `groq/compound-mini` | Groq LLM model name |
 | `ANTHROPIC_API_KEY` | *(Optional)* | Anthropic API key |
-| `DATABASE_URL` | `sqlite:///./memora.db` | Database connection URL |
+| `DATABASE_URL` | `sqlite:///./memora.db` | Use a hosted Postgres URL in production |
+| `SEMANTIC_MEMORY` | `true` | Set `false` on small servers |
+| `TOKEN_ENCRYPTION_KEY` | *(Optional)* | Needed for Gmail sending, see `.env.example` |
 | `PORT` | `8000` | Web server port |
+
+---
+
+## ⚠️ Upgrading from an older version
+
+Users are now identified by a private browser cookie instead of an ID in the page.
+Data saved by older versions stays in the database but is no longer shown, and Gmail
+must be connected again. Back up your database first if you need the old data.
 
 ---
 
@@ -37,7 +47,8 @@ Interactive API Documentation is available at **`http://localhost:8000/docs`**.
 2. Go to [dashboard.render.com](https://dashboard.render.com) -> **New +** -> **Blueprint**.
 3. Select this repository. Render automatically reads `render.yaml`.
 4. Enter your `GROQ_API_KEY` in the environment variable prompt.
-5. Click **Apply**. Render will deploy your FastAPI service with a live HTTPS URL.
+5. Set `DATABASE_URL` to a hosted Postgres URL. **Without it, all data is erased each time the free service sleeps.**
+6. Click **Apply**. Render will deploy your FastAPI service with a live HTTPS URL.
 
 ---
 
@@ -91,7 +102,7 @@ This gives you an instant, secure public `https://*.trycloudflare.com` URL.
 
 - **`GET /`**: Serves the modern glassmorphic web application (Chat, Voice, Memory Vault, Job Tracker).
 - **`POST /chat`**: AI Assistant turn with automatic background memory extraction.
-- **`GET /memories/{user_id}`**: Retrieves active extracted user memories.
+- **`GET /memories`**: Retrieves active extracted user memories.
 - **`POST /media/transcribe`**: Transcribes audio recordings using faster-whisper.
 - **`POST /media/caption`**: Captions uploaded images using Salesforce BLIP.
 - **`CRUD /jobs`**: Manages job application pipeline and follow-up deadlines.
