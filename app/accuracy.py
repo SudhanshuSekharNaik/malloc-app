@@ -26,6 +26,7 @@ from app.services.job_boards import Opening, search_openings, starter_boards
 from app.services.job_verdict import Verdict, judge_job
 from app.services.liveness import Liveness, check_liveness
 from app.services.resume_parser import extract_resume_text
+from app.services.scraper import only_the_job
 
 APP = Path(__file__).parent
 CHOICES = ("apply", "maybe", "skip")
@@ -57,7 +58,7 @@ def _jobs(folder: Path) -> list[dict]:
     jobs = _load(folder / "jobs.json", [])
     if not jobs:
         raise SystemExit("There are no jobs yet. Run the collect step first.")
-    return jobs
+    return [{**job, "description": only_the_job(job["url"], job["description"])} for job in jobs]
 
 
 # --- Collect -----------------------------------------------------------------

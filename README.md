@@ -74,7 +74,7 @@ Choices worth explaining:
 | Data | Postgres on Neon when hosted, SQLite on your computer |
 | Frontend | Plain HTML, CSS and JavaScript with no build step. Light and dark themes |
 | Optional local models | Faster-Whisper for voice, BLIP for images, MiniLM for ranking memories, BERT for resume and spam checks |
-| Tests | 343 pytest tests, run by GitHub Actions on every push |
+| Tests | 347 pytest tests, run by GitHub Actions on every push |
 
 ## Run it yourself
 

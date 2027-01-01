@@ -3,7 +3,7 @@ Reads openings from Internshala, an Indian job site, and from pasted LinkedIn al
 
 Only public listing pages are read, when the user asks, a few at a time and under
 an honest name. The page format follows career-ops' provider (MIT). The site
-shows no posting dates, so the user must confirm that a job is still open.
+shows no dates in its lists, but each job page has an "Apply By" date, which liveness.py reads.
 """
 import re
 import time

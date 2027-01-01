@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from typing import Optional
+from urllib.parse import urlparse
 
 from pydantic import BaseModel
 import httpx
@@ -67,6 +68,22 @@ def find_job_posting_data(page: str) -> Optional[dict]:
         nodes = data if isinstance(data, list) else (data.get("@graph") or [data]) if isinstance(data, dict) else []
         found += [node for node in nodes if isinstance(node, dict) and node.get("@type") == "JobPosting"]
     return found[0] if len(found) == 1 else None
+
+
+INTERNSHALA_JOB = re.compile(r"^(?:Start Date\n(?:(?!Start Date$).*\n){1,40}?)?About the (?:job|internship)\n", re.MULTILINE)
+INTERNSHALA_END = re.compile(r"^(?:Activity on Internshala|Apply now|Additional Questions|Similar (?:jobs|internships)\b.*)$", re.MULTILINE)
+INTERNSHALA_EXTRAS = re.compile(r"^(?:Share on \w+|Copy link|Continue with Google|Earn certifications in these skills(?:\nLearn .*)*)\n", re.MULTILINE)
+
+
+def only_the_job(url: str, text: str) -> str:
+    """Internshala puts menus, sign-up forms and other jobs around the description, and the AI would read those too."""
+    start = INTERNSHALA_JOB.search(text) if (urlparse(url).hostname or "").endswith("internshala.com") else None
+    if not start:
+        return text
+    job = text[start.start():]
+    end = INTERNSHALA_END.search(job)
+    job = INTERNSHALA_EXTRAS.sub("", job[:end.start()] if end else job)
+    return re.sub(r"^(.+)\n\1$", r"\1", job, flags=re.MULTILINE).strip()  # the page repeats some lines for phones
 
 
 def parse_job_html(url: str, html_content: str) -> ScrapedJob:
@@ -130,6 +147,8 @@ def parse_job_html(url: str, html_content: str) -> ScrapedJob:
         description = "\n".join([line.strip() for line in description.splitlines() if line.strip()])
     else:
         description = clean_text(html_content)
+
+    description = only_the_job(url, description)
 
     # Job sites publish the same posting as structured data, which is cleaner than the page.
     posting = find_job_posting_data(html_content)

@@ -160,7 +160,16 @@ def _check_board(client: httpx.Client, target: dict) -> Optional[Liveness]:
                     evidence=f"Listed on the company's {board.title()} board right now.")
 
 
-def _valid_through(page: str) -> Optional[date]:
+APPLY_BY = re.compile(r"^Apply By\n(\d{1,2} [A-Za-z]{3})' ?(\d{2})$", re.MULTILINE)
+
+
+def _valid_through(page: str, description: str) -> Optional[date]:
+    shown = APPLY_BY.search(description)  # Internshala
+    if shown:
+        try:
+            return datetime.strptime(f"{shown[1]} {shown[2]}", "%d %b %y").date()
+        except ValueError:
+            pass
     posting = find_job_posting_data(page) or {}
     try:
         return date.fromisoformat(str(posting.get("validThrough", ""))[:10])
@@ -185,7 +194,7 @@ def _check_page(client: httpx.Client, url: str) -> Liveness:
     if notice:
         return Liveness(status="closed", evidence=f'The page says: "{" ".join(notice["notice"].split())}"', **details)
 
-    expires = _valid_through(page)
+    expires = _valid_through(page, job.description)
     if expires and expires < datetime.now(timezone.utc).date():
         return Liveness(status="closed", evidence=f"The posting expired on {expires.isoformat()}.", **details)
     if expires:

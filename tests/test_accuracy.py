@@ -62,6 +62,12 @@ def test_labels_are_saved_at_once_and_can_change(folder):
     assert client.get("/jobs").json()["labels"] == {"1": "skip"}
 
 
+def test_jobs_collected_before_the_cleaning_was_added_are_cleaned_too(folder):
+    old = {**JOBS[0], "url": "https://internshala.com/job/detail/x1", "description": "Login\nAbout the job\nPython\nApply now\nOther jobs"}
+    (folder / "jobs.json").write_text(json.dumps([old]))
+    assert accuracy._jobs(folder)[0]["description"] == "About the job\nPython"
+
+
 def test_only_labelled_jobs_are_judged_and_a_stopped_run_continues(folder, monkeypatch):
     monkeypatch.setattr(accuracy.time, "sleep", lambda seconds: None)
     (folder / "labels.json").write_text(json.dumps({"1": "apply", "2": "skip"}))
