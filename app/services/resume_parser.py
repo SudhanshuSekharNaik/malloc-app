@@ -22,14 +22,18 @@ def parse_pdf_resume(file_bytes: bytes) -> str:
     try:
         reader = PdfReader(io.BytesIO(file_bytes))
         pages_text = []
+        links: list[str] = []
         for i, page in enumerate(reader.pages):
             text = page.extract_text()
             if text:
                 pages_text.append(text.strip())
+            links += [str(a.get_object().get("/A", {}).get("/URI", "")) for a in page.get("/Annots") or []]
         full_text = "\n\n".join(pages_text).strip()
         if not full_text:
             raise ResumeParseError("No readable text found in PDF. It may be a scanned image.")
-        return full_text
+        # Resumes often show only "LinkedIn" or "GitHub": keep the address behind the word.
+        links = [link for link in dict.fromkeys(links) if link.startswith("http") and link not in full_text]
+        return f"{full_text}\n\nLinks: {', '.join(links)}" if links else full_text
     except Exception as exc:
         logger.exception("PDF parsing error")
         raise ResumeParseError(f"Failed to parse PDF resume: {exc}") from exc

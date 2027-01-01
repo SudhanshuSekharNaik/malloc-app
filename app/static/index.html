@@ -50,7 +50,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="/static/style.css?v=3.0.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=3.1.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
 </head>
 
@@ -250,7 +250,7 @@
                         <span class="font-label-mono text-[10px] text-on-surface-variant">ONLINE</span>
                       </div>
                       <div class="border border-outline-variant bg-surface-container p-4 tech-card font-body-md text-[13.5px] text-on-surface leading-relaxed">
-                        Paste a job link and I'll tell you whether to apply. I can also find openings, tailor your resume, draft messages and track applications. Add your resume in the RESUME tab first.
+                        Paste a job link and I'll tell you whether to apply. I can also find and score openings, make a tailored resume PDF, prepare form answers, draft messages and track applications. Add your resume in the RESUME tab, then tell me your experience, target role, location and expected salary.
                       </div>
                     </div>
                   </div>
@@ -345,20 +345,26 @@
               <div>
                 <h4 class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-wider mb-2.5">// QUICK_COMMANDS</h4>
                 <div class="flex flex-col gap-2">
-                  <button onclick="useSuggestion('Find new openings that fit me')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /find_jobs
+                  <button onclick="useSuggestion('/scan')" title="find openings" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /scan <span class="text-on-surface-variant normal-case">find openings</span>
                   </button>
-                  <button onclick="useSuggestion('Should I apply to this job? ')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /check_job
+                  <button onclick="useSuggestion('/pipeline')" title="find and score the best" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /pipeline <span class="text-on-surface-variant normal-case">find and score the best</span>
                   </button>
-                  <button onclick="useSuggestion('Watch these companies for openings: ')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /watch_company
+                  <button onclick="useSuggestion('/apply ')" title="job link: form answers" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /apply <span class="text-on-surface-variant normal-case">job link: form answers</span>
                   </button>
-                  <button onclick="useSuggestion('Which follow-ups are due?')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /follow_ups
+                  <button onclick="useSuggestion('/pdf')" title="tailored resume" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /pdf <span class="text-on-surface-variant normal-case">tailored resume</span>
                   </button>
-                  <button onclick="useSuggestion('What do you remember about me?')" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
-                    /my_memory
+                  <button onclick="useSuggestion('/cover')" title="cover letter" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /cover <span class="text-on-surface-variant normal-case">cover letter</span>
+                  </button>
+                  <button onclick="useSuggestion('/titles')" title="more job titles" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /titles <span class="text-on-surface-variant normal-case">more job titles</span>
+                  </button>
+                  <button onclick="useSuggestion('/tracker')" title="my applications" class="w-full text-left border border-outline-variant bg-surface-container/50 px-3 py-2 font-label-mono text-[11px] text-on-surface hover:border-primary hover:text-primary transition-all uppercase tech-corner">
+                    /tracker <span class="text-on-surface-variant normal-case">my applications</span>
                   </button>
                 </div>
               </div>
@@ -1111,8 +1117,8 @@
   <!-- Core JavaScript -->
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=3.0.0"></script>
-  <script src="/static/app.js?v=3.0.0"></script>
-  <script src="/static/agent-cards.js?v=3.0.0"></script>
+  <script src="/static/chat-format.js?v=3.1.0"></script>
+  <script src="/static/app.js?v=3.1.0"></script>
+  <script src="/static/agent-cards.js?v=3.1.0"></script>
 </body>
 </html>

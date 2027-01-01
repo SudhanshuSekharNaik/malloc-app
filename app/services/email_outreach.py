@@ -531,7 +531,7 @@ def check_email_fabrications(
                 "reason": (
                     f"'{term_clean}' comes from the job post but is not in your resume. Do not claim it unless it is true."
                     if _has_phrase(term_lower, jd_lower)
-                    else f"'{term_clean}' was mentioned in the email draft but was not found in your uploaded resume."
+                    else f"'{term_clean}' is in this text but was not found in your uploaded resume."
                 ),
                 "snippet": snippet or term_clean
             })

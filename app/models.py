@@ -162,6 +162,17 @@ class JobMatch(Base):
     user = relationship("User")
 
 
+class TailoredResumeFile(Base):
+    """A resume the agent tailored for one job. The PDF is made when it is downloaded."""
+    __tablename__ = "tailored_resumes"
+
+    id = Column(String, primary_key=True, default=_uuid)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    company = Column(String, nullable=True)
+    content_json = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=_now)
+
+
 class WatchedCompany(Base):
     """A company whose job board the agent searches for this user."""
     __tablename__ = "watched_companies"

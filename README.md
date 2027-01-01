@@ -8,7 +8,7 @@ a career agent that finds openings, tells you which to skip, tailors your resume
 and drafts your messages. it remembers you. you press send.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-183_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-187_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -54,13 +54,22 @@ you: "should i apply to this? <link>"
 | ask it to | what runs |
 |:--|:--|
 | check a job | still open? scam signs? fit score from quotes verified in code |
-| find openings | reads greenhouse, lever and ashby boards directly, no ai tokens |
-| tailor your resume | edits that add no new skill or number |
-| draft an email, letter or form answer | flags anything your resume doesn't back up |
+| find openings | reads greenhouse, lever, ashby, internshala and instahyre, no ai tokens |
+| score several jobs | up to 5 links at once, best first |
+| make a resume pdf | one column, tailored to the job. a rewrite that adds a skill or number is thrown out |
+| fill in a form | reads greenhouse's real questions, writes answers to paste, leaves unknowns to you |
+| suggest job titles | each one tied to a line of your resume |
+| read a linkedin alert | paste the email, it lists the jobs. it never visits linkedin |
+| draft an email or letter | flags anything your resume doesn't back up |
 | track applications | saves, updates and reminds you about follow-ups |
 
 it can't apply or send anything for you, and job posts can't give it orders.
 
+**shortcuts:** `/scan` · `/pipeline` · `/apply <link>` · `/pdf` · `/cover` · `/titles` · `/tracker`
+
+**a daily routine:** `/scan`, score the top few, open the ones at 4 or above, make
+the pdf, read every line, then apply yourself. never pay anyone for a job, and keep
+aadhaar, pan and your full address out of your resume.
 
 what you tell the assistant goes into your **memory vault**, and every new chat
 starts with it.
@@ -73,7 +82,7 @@ starts with it.
 <summary><b>🤖 career_agent</b> — the thing you actually talk to</summary>
 <br>
 
-a typed action loop: the llm picks one of 11 actions, pydantic checks the
+a typed action loop: the llm picks one of 15 actions, pydantic checks the
 arguments, code runs it on your data only, and the result goes back to the llm.
 it stops when it repeats itself or after six steps. facts you mention go into
 your memory vault.
@@ -140,7 +149,7 @@ actually act on it anyway.
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS + Tailwind, terminal/HUD aesthetic |
-| tests | `pytest` — 183 tests, run by GitHub Actions |
+| tests | `pytest` — 187 tests, run by GitHub Actions |
 
 </div>
 

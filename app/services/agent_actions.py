@@ -5,6 +5,7 @@ Actions only touch the current user's records. None of them can apply to a job
 or send a message: that is always left to the user.
 """
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Literal, Optional
@@ -12,19 +13,23 @@ from typing import Callable, Literal, Optional
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.models import JobApplication, JobMatch, Memory, User, WatchedCompany
+from app.models import JobApplication, JobMatch, Memory, TailoredResumeFile, User, WatchedCompany
 from app.ownership import get_primary_resume
 from app.services.authenticity_checker import analyze_job_authenticity
+from app.services.applying import COMMON_QUESTIONS, answer_form, read_form_questions
+from app.services.career_ideas import suggest_titles
 from app.services.company_insights import get_company_insights
 from app.services.drafting import DraftKind, draft_message
 from app.services.job_boards import Board, find_boards, search_openings, starter_boards
-from app.services.job_verdict import judge_job
+from app.services.job_sites import read_linkedin_alert
+from app.services.job_verdict import Verdict, judge_job
 from app.services.liveness import check_liveness
-from app.services.resume_editor import generate_resume_edits
+from app.services.resume_tailor import tailor_resume
 from app.services.scraper import looks_like_job
 
 MAX_PREFERENCES = 20
 MAX_WATCHED = 40
+MAX_SCORED = 5
 SHORT_ID = 8
 OPEN_STATUSES = ("applied", "interview", "no_response")
 
@@ -39,6 +44,7 @@ class Context:
     user: User
     message: str
     previous_messages: list[str] = field(default_factory=list)
+    known_facts: str = ""
 
     def resume_text(self) -> str:
         resume = get_primary_resume(self.db, self.user)
@@ -68,6 +74,26 @@ class CheckJob(BaseModel):
     url: Optional[str] = Field(None, description="Job link. Leave out when the user pasted the description instead.")
 
 
+def _preferences(ctx: Context) -> list[str]:
+    return [
+        content for (content,) in ctx.db.query(Memory.content)
+        .filter(Memory.user_id == ctx.user.id, Memory.status == "active")
+        .order_by(Memory.importance.desc(), Memory.updated_at.desc()).limit(MAX_PREFERENCES)
+    ]
+
+
+def _save_check(ctx: Context, url: Optional[str], job_text: str, verdict: Verdict) -> dict:
+    job = JobMatch(
+        user_id=ctx.user.id, job_url=url, company=verdict.company, role_title=verdict.role_title,
+        job_description=job_text, match_score=(verdict.score or 0) * 20, verdict=verdict.decision,
+        analysis_json=verdict.model_dump_json(exclude={"liveness": {"description"}}),
+    )
+    ctx.db.add(job)
+    ctx.db.commit()
+    return {"job_id": job.id[:SHORT_ID], "job_url": url,
+            **verdict.model_dump(mode="json", exclude={"liveness": {"description"}})}
+
+
 def check_job(ctx: Context, args: CheckJob) -> dict:
     resume_text = ctx.resume_text()
     # An older paste may be another job, so it only counts when no link was given.
@@ -78,21 +104,27 @@ def check_job(ctx: Context, args: CheckJob) -> dict:
     if not job_text and not (liveness and liveness.status == "closed"):
         raise ActionError("No job description could be read. Ask the user to paste the full description here.")
 
-    preferences = [
-        content for (content,) in ctx.db.query(Memory.content)
-        .filter(Memory.user_id == ctx.user.id, Memory.status == "active")
-        .order_by(Memory.importance.desc(), Memory.updated_at.desc()).limit(MAX_PREFERENCES)
-    ]
-    verdict = judge_job(job_text, resume_text, preferences, liveness, args.url)
-    job = JobMatch(
-        user_id=ctx.user.id, job_url=args.url, company=verdict.company, role_title=verdict.role_title,
-        job_description=job_text, match_score=(verdict.score or 0) * 20, verdict=verdict.decision,
-        analysis_json=verdict.model_dump_json(exclude={"liveness": {"description"}}),
-    )
-    ctx.db.add(job)
-    ctx.db.commit()
-    return {"job_id": job.id[:SHORT_ID], "job_url": args.url,
-            **verdict.model_dump(mode="json", exclude={"liveness": {"description"}})}
+    return _save_check(ctx, args.url, job_text, judge_job(job_text, resume_text, _preferences(ctx), liveness, args.url))
+
+
+class ScoreJobs(BaseModel):
+    urls: list[str] = Field(min_length=1, max_length=MAX_SCORED, description="Job links from find_jobs or the user")
+
+
+def score_jobs(ctx: Context, args: ScoreJobs) -> dict:
+    resume_text, preferences = ctx.resume_text(), _preferences(ctx)
+
+    def judge(url: str) -> tuple[str, Optional[Verdict], str]:  # no database use: this runs in threads
+        liveness = check_liveness(url)
+        if not liveness.description and liveness.status != "closed":
+            return url, None, ""
+        return url, judge_job(liveness.description, resume_text, preferences, liveness, url), liveness.description
+
+    with ThreadPoolExecutor(max_workers=2) as pool:  # gentle on free AI limits
+        judged = list(pool.map(judge, dict.fromkeys(args.urls)))
+    jobs = [_save_check(ctx, url, text, verdict) for url, verdict, text in judged if verdict]
+    jobs.sort(key=lambda job: (job["decision"] in ("apply", "maybe"), job["score"] or 0), reverse=True)
+    return {"jobs": jobs, "could_not_read": [url for url, verdict, _ in judged if verdict is None]}
 
 
 class JobId(BaseModel):
@@ -137,12 +169,31 @@ def _watched(ctx: Context) -> list[WatchedCompany]:
 def find_jobs(ctx: Context, args: FindJobs) -> dict:
     watched = [Board(ats=w.ats, board=w.board, name=w.name) for w in _watched(ctx)]
     result = search_openings(watched or starter_boards(), args.keywords, args.locations, args.exclude)
-    return {"searched": "the companies you watch" if watched else "a starter list of companies",
+    checked = dict(ctx.db.query(JobMatch.job_url, JobMatch.verdict).filter(JobMatch.user_id == ctx.user.id))
+    for opening in result.openings:
+        opening.earlier_verdict = checked.get(opening.url, "")
+    return {"searched": "the places you chose" if watched else "the starter list",
             **result.model_dump(mode="json")}
 
 
+class NoArgs(BaseModel):
+    pass
+
+
+def read_job_alert(ctx: Context, args: NoArgs) -> dict:
+    jobs = read_linkedin_alert(ctx.message)
+    if not jobs:
+        raise ActionError("No job links were found in the message. Ask the user to copy the whole LinkedIn alert email, links included.")
+    return {"openings": jobs, "matched": len(jobs)}
+
+
+def suggest_job_titles(ctx: Context, args: NoArgs) -> dict:
+    return {"titles": suggest_titles(ctx.resume_text(), ctx.known_facts)}
+
+
 class Companies(BaseModel):
-    companies: list[str] = Field(min_length=1, max_length=10, description="Company names or job board links")
+    companies: list[str] = Field(min_length=1, max_length=10,
+                                 description="Company names or job board links. Internshala and Instahyre also work")
 
 
 def watch_companies(ctx: Context, args: Companies) -> dict:
@@ -176,10 +227,27 @@ def stop_watching(ctx: Context, args: Companies) -> dict:
 
 # --- Applying ----------------------------------------------------------------
 
-def tailor_resume(ctx: Context, args: JobId) -> dict:
+def make_resume(ctx: Context, args: JobId) -> dict:
     job, details = ctx.job(args.job_id)
-    result = generate_resume_edits(ctx.resume_text(), details["description"], job.company, job.role_title)
-    return result.model_dump()
+    result = tailor_resume(ctx.resume_text(), details["description"], job.role_title)
+    saved = TailoredResumeFile(user_id=ctx.user.id, company=job.company, content_json=result.content.model_dump_json())
+    ctx.db.add(saved)
+    ctx.db.commit()
+    return {"download": f"/tailored-resumes/{saved.id}.pdf", "changes": result.changes, "left_out": result.left_out,
+            "rewrites_refused": result.kept_original}
+
+
+class PrepareApplication(BaseModel):
+    job_id: str = Field(description="ID of a checked job")
+    questions: list[str] = Field(default_factory=list, max_length=15, description="Form questions the user pasted, if any")
+
+
+def prepare_application(ctx: Context, args: PrepareApplication) -> dict:
+    job, details = ctx.job(args.job_id)
+    from_form = args.questions or read_form_questions(job.job_url)
+    answers = answer_form(details, from_form or COMMON_QUESTIONS, ctx.resume_text(), ctx.known_facts)
+    return {"job_url": job.job_url, "answers": answers,
+            "source": "the questions you pasted" if args.questions else "the real form" if from_form else "common questions"}
 
 
 class Draft(BaseModel):
@@ -272,12 +340,17 @@ class Action:
 ACTIONS: dict[str, Action] = {
     "check_job": Action(CheckJob, check_job,
                         "Judge one job: still open, scam signs, fit with the resume, apply or skip. Returns a job_id."),
-    "find_jobs": Action(FindJobs, find_jobs, "Search the job boards of watched companies for openings."),
+    "score_jobs": Action(ScoreJobs, score_jobs, f"Judge up to {MAX_SCORED} job links at once and rank them, best first."),
+    "find_jobs": Action(FindJobs, find_jobs, "Search company job boards, Internshala and Instahyre for openings."),
+    "read_job_alert": Action(NoArgs, read_job_alert, "Read the jobs in a LinkedIn alert email the user pasted."),
+    "suggest_job_titles": Action(NoArgs, suggest_job_titles, "More job titles that fit the resume."),
     "watch_companies": Action(Companies, watch_companies, "Add companies to search. Only when the user asks."),
     "stop_watching": Action(Companies, stop_watching, "Remove companies from the search. Only when the user asks."),
     "research_company": Action(CompanyInfo, research_company, "Facts about a company, with quotes."),
     "review_scam_risk": Action(JobId, review_scam_risk, "A deeper scam review, when a job looks suspicious or the user asks."),
-    "tailor_resume": Action(JobId, tailor_resume, "Suggest truthful resume edits for a job."),
+    "make_resume": Action(JobId, make_resume, "Make a tailored resume PDF for a job, without inventing anything."),
+    "prepare_application": Action(PrepareApplication, prepare_application,
+                                  "Prepare answers for a job's application form, for the user to paste in."),
     "draft_message": Action(Draft, draft, "Draft an email, cover letter, form answer or LinkedIn message."),
     "save_application": Action(SaveApplication, save_application,
                                "Track a job. Only after the user says they applied or asks to save it."),

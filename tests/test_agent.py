@@ -76,7 +76,7 @@ def test_action_result_is_given_back_to_the_model(me):
 @pytest.mark.parametrize("request_text,problem", [
     (act("apply_to_job", url="x"), "No such action"),
     (act("find_jobs", keywords=[]), "Invalid args"),
-    (act("tailor_resume", job_id="%"), "Unknown job ID"),
+    (act("make_resume", job_id="%"), "Unknown job ID"),
 ])
 def test_bad_requests_are_explained_to_the_model(me, request_text, problem):
     body, *_ = chat(me, "go", request_text, "Sorry.")
@@ -186,7 +186,7 @@ def test_companies_are_found_by_name_or_link():
     assert [(b.ats, b.board) for b in find_boards("sarvam ai")] == [("ashby", "sarvam")]
     assert [(b.ats, b.board) for b in find_boards("https://jobs.lever.co/cred/123")] == [("lever", "cred")]
     assert find_boards("No Such Company Xyz") == []
-    assert len(starter_boards()) == 16
+    assert len(starter_boards()) == 18
 
 
 def test_watched_companies_replace_the_starter_list(me):
@@ -194,7 +194,7 @@ def test_watched_companies_replace_the_starter_list(me):
         chat(me, "find", act("find_jobs", keywords=["ai"]), "ok")
         chat(me, "watch", act("watch_companies", companies=["Sarvam AI", "Nope Xyz"]), "ok")
         chat(me, "find again", act("find_jobs", keywords=["ai"]), "ok")
-    assert [len(c.args[0]) for c in search.call_args_list] == [16, 1]
+    assert [len(c.args[0]) for c in search.call_args_list] == [18, 1]
 
 
 BOARDS = [Board(ats="greenhouse", board="a", name="A"), Board(ats="lever", board="b", name="B"),

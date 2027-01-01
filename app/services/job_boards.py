@@ -16,6 +16,7 @@ from typing import Optional
 import httpx
 from pydantic import BaseModel
 
+from app.services.job_sites import SITES, USER_AGENT, read_site
 from app.services.liveness import resolve_board
 
 logger = logging.getLogger("memora.job_boards")
@@ -50,6 +51,8 @@ class Opening(BaseModel):
     url: str
     posted: Optional[datetime] = None
     is_new: bool = False
+    site: str = ""  # set for job sites that list many companies
+    earlier_verdict: str = ""  # set when the user already checked this job
 
 
 @lru_cache(maxsize=1)
@@ -69,6 +72,8 @@ def find_boards(company: str) -> list[Board]:
         known = next((b for b in _registry() if (b.ats, b.board.lower()) == (linked[0], linked[1].lower())), None)
         return [known or Board(ats=linked[0], board=linked[1], name=linked[1])]
     wanted = _simple(company)
+    if wanted in SITES:
+        return [Board(ats=wanted, board=wanted, name=SITES[wanted])]
     if len(wanted) < 2:
         return []
     exact = [b for b in _registry() if wanted in (_simple(b.name), _simple(b.board))]
@@ -77,7 +82,8 @@ def find_boards(company: str) -> list[Board]:
 
 def starter_boards() -> list[Board]:
     names = {(b.ats, b.board): b for b in _registry()}
-    return [names.get(key) or Board(ats=key[0], board=key[1], name=key[1]) for key in STARTER_BOARDS]
+    companies = [names.get(key) or Board(ats=key[0], board=key[1], name=key[1]) for key in STARTER_BOARDS]
+    return companies + [Board(ats=site, board=site, name=name) for site, name in SITES.items()]
 
 
 def _when(value) -> Optional[datetime]:
@@ -108,9 +114,12 @@ def _read_opening(board: Board, job: dict) -> Opening:
     return Opening(company=board.name, is_new=bool(posted and datetime.now(timezone.utc) - posted < NEW_FOR), **fields)
 
 
-def _read_board(client: httpx.Client, board: Board) -> Optional[list[Opening]]:
+def _read_board(client: httpx.Client, board: Board, keywords: list[str], locations: list[str]) -> Optional[list[Opening]]:
     """Returns None when the board could not be read."""
     try:
+        if board.ats in SITES:
+            return [Opening(**{**job, "company": job["company"] or "Company not shown"}, site=board.name)
+                    for job in read_site(client, board.ats, keywords, locations)]
         resp = client.get(LIST_API[board.ats].format(board.board))
         resp.raise_for_status()
         data = resp.json()
@@ -133,6 +142,16 @@ def _has_phrase(phrase: str, text: str) -> bool:
     return bool(phrase.strip()) and set(re.findall(r"[\w+#]+", phrase.lower())) <= words
 
 
+# Boards use either name for these cities.
+CITY_NAMES = [{"bengaluru", "bangalore"}, {"gurugram", "gurgaon"}, {"mumbai", "bombay"}, {"chennai", "madras"}]
+
+
+def _in_place(opening: Opening, locations: list[str]) -> bool:
+    where = f"{opening.location} India" if opening.site else opening.location
+    wanted = {name for place in locations for name in [place, *next((c for c in CITY_NAMES if place.lower() in c), [])]}
+    return any(_has_phrase(place, where) for place in wanted)
+
+
 class SearchResult(BaseModel):
     openings: list[Opening]
     matched: int
@@ -146,10 +165,10 @@ def search_openings(
 ) -> SearchResult:
     """Filters openings by title and place. The best matches come first, then the newest."""
     own_client = client is None
-    client = client or httpx.Client(timeout=20)
+    client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
     try:
         with ThreadPoolExecutor(max_workers=8) as pool:
-            results = list(pool.map(lambda board: _read_board(client, board), boards))
+            results = list(pool.map(lambda board: _read_board(client, board, keywords, locations), boards))
     finally:
         if own_client:
             client.close()
@@ -157,7 +176,7 @@ def search_openings(
     ranked = []
     for opening in (o for found in results if found for o in found):
         hits = sum(_has_phrase(k, opening.title) for k in keywords)
-        in_place = any(_has_phrase(place, opening.location) for place in locations)
+        in_place = _in_place(opening, locations)
         if (keywords and not hits) or any(_has_phrase(x, opening.title) for x in exclude):
             continue
         if locations and opening.location and not in_place:

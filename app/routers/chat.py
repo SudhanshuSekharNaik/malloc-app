@@ -35,7 +35,7 @@ def chat(
     known_facts = format_memories(get_relevant_memories(db, user, payload.message))
     asked_before = [m["content"] for m in history[:-1] if m["role"] == "user"]
     try:
-        answer = run_agent(Context(db, user, payload.message, asked_before), history, known_facts)
+        answer = run_agent(Context(db, user, payload.message, asked_before, known_facts), history, known_facts)
     except LLMError as exc:
         logger.error("Chat request failed: %s", exc)
         raise HTTPException(status_code=502, detail="The assistant is temporarily unavailable") from exc

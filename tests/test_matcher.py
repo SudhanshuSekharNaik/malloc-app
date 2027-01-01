@@ -4,13 +4,10 @@ Tests for AI Resume vs Job Matcher.
 import io
 import json
 import pytest
-from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.database import Base, engine
-from app.llm import LLMError
 from app.main import app
-from app.services.job_matcher import NotAJobError, analyze_resume_vs_job
 from app.services.scraper import parse_job_html
 from app.services.resume_parser import extract_resume_text
 
@@ -57,25 +54,6 @@ SAMPLE_JOB_HTML = """
 </body>
 </html>
 """
-
-MOCK_MATCH_JSON = json.dumps({
-    "match_score": 88,
-    "verdict": "Strong Match",
-    "company": "TechNova",
-    "role_title": "Senior AI Backend Engineer",
-    "summary": "Candidate matches strong technical background in Python, FastAPI, and Vector Search.",
-    "skills_matched": ["Python", "FastAPI", "PostgreSQL", "Docker", "Vector Search"],
-    "missing_skills": ["Kubernetes"],
-    "experience_fit": "Candidate has 5+ years matching the Senior Engineer seniority requirement.",
-    "key_strengths": [
-        "Direct experience building high-throughput FastAPI microservices",
-        "Hands-on AI and vector search integration"
-    ],
-    "recommendations": [
-        "Highlight familiarity with container orchestration in the technical summary."
-    ],
-    "tailored_pitch": "With proven experience architecting scalable FastAPI microservices and AI agent memory systems, I am excited to help TechNova scale its intelligent agent platform."
-})
 
 
 @pytest.fixture(autouse=True)
@@ -127,12 +105,6 @@ def test_upload_resume_file():
     assert "Jane Doe" in resp.json()["resume_text"]
 
 
-@patch("app.services.job_matcher.call_llm", return_value=MOCK_MATCH_JSON)
-def test_resume_is_compared_with_a_job(mock_llm):
-    result = analyze_resume_vs_job(SAMPLE_RESUME_TEXT, "We need a Python and FastAPI engineer.")
-    assert "Kubernetes" in result.missing_skills
-
-
 def test_multi_resume_management():
     # Save first resume
     resp1 = client.post("/matcher/save-resume", json={
@@ -170,12 +142,6 @@ def test_multi_resume_management():
     assert len(list_resp2.json()) == 1
 
 
-def test_skills_are_compared_without_an_api_key():
-    with patch("app.services.job_matcher.call_llm", side_effect=LLMError("GROQ_API_KEY is not configured")):
-        result = analyze_resume_vs_job(SAMPLE_RESUME_TEXT, "Python engineer with FastAPI, Docker and Kubernetes.")
-    assert "Kubernetes" in result.missing_skills and "FastAPI" in result.skills_matched
-
-
 SEARCH_PAGE = """<title>Search Jobs | Acme</title><meta property="og:site_name" content="Acme"><main>Careers Expand Menu
 Search jobs at Acme. Clear Search. PRO TIP Try searching using a descriptive phrase describing your perfect job.</main>"""
 
@@ -192,8 +158,3 @@ def test_structured_job_data_is_preferred_over_the_page():
     scraped = parse_job_html("https://example.com/jobdetails?id=1", page)
     assert (scraped.success, scraped.role_title, scraped.company) == (True, "AI Engineer", "Acme")
     assert scraped.description == "Build LLM agents in Python and deploy them with Docker for clients."
-
-
-def test_text_without_a_job_gets_no_score():
-    with patch("app.services.job_matcher.call_llm", return_value='{"is_job": false}'), pytest.raises(NotAJobError):
-        analyze_resume_vs_job(SAMPLE_RESUME_TEXT, "Search jobs. Clear search.")

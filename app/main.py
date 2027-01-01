@@ -9,7 +9,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import Base, engine
 from app.ownership import ensure_session
-from app.routers import chat, media, memories, jobs, matcher, ats, outreach, session
+from app.routers import chat, media, memories, jobs, matcher, ats, outreach, resume_pdf, session
 
 logging.basicConfig(level=logging.INFO)
 
@@ -51,6 +51,7 @@ app.include_router(ats.router)
 app.include_router(ats.router, prefix="/api")
 app.include_router(outreach.router)
 app.include_router(outreach.router, prefix="/api")
+app.include_router(resume_pdf.router)
 app.include_router(session.router)
 app.include_router(session.router, prefix="/api")
 
