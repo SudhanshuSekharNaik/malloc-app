@@ -37,6 +37,7 @@
       const step = (label, message, kind) => ask(label, message, `${label}: ${jobName(r)}`, kind);
       const next = [step("Make resume PDF", `Make a tailored resume PDF for ${id}`, r.decision === "apply" ? "primary" : ""),
         step("Prepare the form", `Prepare my application form answers for ${id}`), step("Draft an email", `Draft an application email for ${id}`),
+        `<button type="button" class="button small" data-practise="${attr(r.job_id)}">Practise interview</button>`,
         step("I applied", `I applied to ${id}. Save it.`)];
       return card(jobName(r), `
         <div class="verdict ${r.decision}"><b>${DECISIONS[r.decision]}</b>${r.score === null ? "" : meter(r.score)}</div>

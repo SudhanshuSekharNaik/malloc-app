@@ -68,7 +68,7 @@ def test_claiming_someone_elses_user_id_does_nothing(alice):
 
 def test_session_cookie_is_private_and_only_its_hash_is_stored():
     client = TestClient(app)
-    header = client.get("/", headers={"x-forwarded-proto": "https"}).headers["set-cookie"].lower()
+    header = client.get("/app", headers={"x-forwarded-proto": "https"}).headers["set-cookie"].lower()
     assert "httponly" in header and "samesite=lax" in header and "secure" in header
 
     local = TestClient(app)

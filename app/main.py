@@ -9,7 +9,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import Base, engine
 from app.ownership import ensure_session
-from app.routers import chat, media, memories, jobs, matcher, ats, outreach, resume_pdf, session
+from app.routers import chat, media, memories, jobs, matcher, ats, outreach, resume_pdf, session, interview
 
 logging.basicConfig(level=logging.INFO)
 
@@ -52,29 +52,23 @@ app.include_router(ats.router, prefix="/api")
 app.include_router(outreach.router)
 app.include_router(outreach.router, prefix="/api")
 app.include_router(resume_pdf.router)
+app.include_router(interview.router)
 app.include_router(session.router)
 app.include_router(session.router, prefix="/api")
 
-@app.get("/")
-def root(request: Request):
-    """Serves the rich web UI for browsers, or API status for JSON clients."""
-    index_file = STATIC_DIR / "index.html"
-    no_cache_headers = {
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        "Pragma": "no-cache",
-        "Expires": "0"
-    }
-    if index_file.exists():
-        response = FileResponse(index_file, headers=no_cache_headers)
-        ensure_session(request, response)  # before the page starts parallel API calls
-        return response
-    return {
-        "name": "malloc() API",
-        "status": "online",
-        "version": "0.1.0-stage1",
-        "docs": "/docs",
-        "health": "/health",
-    }
+NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate"}
+
+
+@app.get("/", include_in_schema=False)
+def landing() -> FileResponse:
+    return FileResponse(STATIC_DIR / "landing.html", headers=NO_CACHE)
+
+
+@app.get("/app", include_in_schema=False)
+def web_app(request: Request) -> FileResponse:
+    response = FileResponse(STATIC_DIR / "index.html", headers=NO_CACHE)
+    ensure_session(request, response)  # before the page starts parallel API calls
+    return response
 
 
 @app.get("/api")

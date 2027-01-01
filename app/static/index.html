@@ -10,20 +10,20 @@
     try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
   <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
-  <link rel="stylesheet" href="/static/style.css?v=4.1.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=5.0.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
 </head>
 <body>
   <header id="topbar">
     <button type="button" id="btn-toggle-sidebar" class="icon-button" aria-label="Open menu"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#menu"/></svg></button>
-    <span class="wordmark">malloc()</span>
+    <a class="wordmark" href="/">malloc()</a>
     <button type="button" class="icon-button" data-theme-toggle aria-label="Switch between light and dark"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#moon"/></svg></button>
   </header>
   <div id="sidebar-backdrop"></div>
 
   <nav id="main-sidebar" aria-label="Main">
     <div class="brand">
-      <span class="wordmark">malloc()</span>
+      <a class="wordmark" href="/">malloc()</a>
       <button type="button" id="btn-close-sidebar" class="icon-button" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"/></svg></button>
     </div>
     <button type="button" id="btn-new-chat" class="button"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#plus"/></svg>New chat</button>
@@ -35,6 +35,7 @@
       <button type="button" class="nav-item" data-tab="tab-ats"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#scan-text"/></svg><span>Resume check</span></button>
       <button type="button" class="nav-item" data-tab="tab-outreach"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mail"/></svg><span>Email</span></button>
       <button type="button" class="nav-item" data-tab="tab-jobs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#briefcase"/></svg><span>Applications</span><span class="count due hidden" id="jobs-due-badge">0</span></button>
+      <button type="button" class="nav-item" data-tab="tab-interview"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#messages-square"/></svg><span>Interview</span></button>
       <button type="button" class="nav-item" data-tab="tab-docs"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#code"/></svg><span>API</span></button>
     </div>
     <div class="sidebar-foot">
@@ -284,6 +285,18 @@
       <div id="jobs-list" class="ledger"></div>
     </section>
 
+    <!-- Interview practice -->
+    <section id="tab-interview" class="tab-pane page">
+      <header class="page-head"><div><h1>Interview practice</h1><p>Five questions for a real job, with feedback on each answer</p></div></header>
+      <div id="interview-setup" class="stack narrow">
+        <label class="field"><span>Job</span><select id="interview-job"><option value="">Another role</option></select></label>
+        <label class="field" id="interview-role-field"><span>Role</span><input type="text" id="interview-role" maxlength="120" placeholder="ML Engineer, fresher"/></label>
+        <div><button type="button" id="btn-start-interview" class="button primary">Start practice</button></div>
+        <p class="muted small-text">Answers are not saved.</p>
+      </div>
+      <div id="interview-stage" class="stack narrow hidden"></div>
+    </section>
+
     <!-- API -->
     <section id="tab-docs" class="tab-pane page">
       <header class="page-head">
@@ -340,9 +353,10 @@
 
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=4.1.0"></script>
-  <script src="/static/motion.js?v=4.1.0"></script>
-  <script src="/static/app.js?v=4.2.0"></script>
-  <script src="/static/agent-cards.js?v=4.1.0"></script>
+  <script src="/static/chat-format.js?v=5.0.0"></script>
+  <script src="/static/motion.js?v=5.0.0"></script>
+  <script src="/static/app.js?v=5.0.0"></script>
+  <script src="/static/agent-cards.js?v=5.0.0"></script>
+  <script src="/static/interview.js?v=5.0.0"></script>
 </body>
 </html>

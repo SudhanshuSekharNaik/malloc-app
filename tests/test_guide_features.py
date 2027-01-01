@@ -1,6 +1,7 @@
 """Tailored PDF, scoring several jobs, title ideas, form answers, job alerts and Indian job sites."""
 import io
 import json
+import re
 from unittest.mock import patch
 
 import httpx
@@ -268,7 +269,9 @@ def test_resume_check_reads_phone_numbers_in_any_grouping(phone, status):
 
 
 def test_page_loads_nothing_from_other_websites(me):
-    page = me.get("/").text
-    assert "malloc()" in page and 'src="http' not in page and 'href="http' not in page
+    for address in ("/", "/app"):
+        page = me.get(address).text
+        assert "malloc()" in page
+        assert not re.search(r'<(?:script|link|img|iframe)[^>]*(?:src|href)="(?:https?:)?//', page)
     for path in ("style.css", "motion.js", "app.js", "agent-cards.js", "icons.svg", "fonts/schibsted-grotesk.woff2"):
         assert me.get(f"/static/{path}").status_code == 200

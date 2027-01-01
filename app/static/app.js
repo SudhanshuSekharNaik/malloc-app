@@ -216,7 +216,15 @@ document.addEventListener("DOMContentLoaded", () => {
   checkGmailStatus();
   resetChatView();
   switchTab("tab-chat");
-  
+
+  // A message typed on the landing page is sent here.
+  const firstMessage = sessionStorage.getItem("malloc_ask");
+  if (firstMessage) {
+    sessionStorage.removeItem("malloc_ask");
+    dom.chatInput.value = firstMessage;
+    dom.chatForm.requestSubmit();
+  }
+
   // Poll health and due follow-ups periodically
   setInterval(checkHealth, 30000);
 });

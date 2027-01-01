@@ -8,7 +8,7 @@ a career agent that finds openings, tells you which to skip, tailors your resume
 and drafts your messages. it remembers you. you press send.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-214_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-232_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -60,6 +60,7 @@ you: "should i apply to this? <link>"
 | fill in a form | reads greenhouse's real questions, writes answers to paste, leaves unknowns to you |
 | suggest job titles | each one tied to a line of your resume |
 | read a linkedin alert | paste the email, it lists the jobs. it never visits linkedin |
+| practise an interview | five questions for that job. praise must quote your own words |
 | draft an email or letter | flags anything your resume doesn't back up |
 | track applications | saves, updates and reminds you about follow-ups |
 
@@ -73,6 +74,10 @@ aadhaar, pan and your full address out of your resume.
 
 what you tell the assistant goes into your **memory vault**, and every new chat
 starts with it.
+
+<br>
+
+the landing page is at `/` and the app is at `/app`.
 
 <br>
 
@@ -156,7 +161,7 @@ actually act on it anyway.
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS and plain CSS, no build step, light and dark |
-| tests | `pytest` — 214 tests, run by GitHub Actions |
+| tests | `pytest` — 232 tests, run by GitHub Actions |
 
 </div>
 
