@@ -58,6 +58,19 @@ app.include_router(reach.router)
 app.include_router(session.router)
 app.include_router(session.router, prefix="/api")
 
+MAX_REQUEST_BYTES = 10 * 1024 * 1024
+
+
+@app.middleware("http")
+async def refuse_large_requests(request: Request, call_next):
+    size = request.headers.get("content-length", "")
+    if "chunked" in request.headers.get("transfer-encoding", "").lower():
+        return JSONResponse(status_code=411, content={"detail": "Send the size of the request."})
+    if size.isdigit() and int(size) > MAX_REQUEST_BYTES:
+        return JSONResponse(status_code=413, content={"detail": "This file is too large. The limit is 10 MB."})
+    return await call_next(request)
+
+
 NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate"}
 
 
@@ -93,6 +106,7 @@ def get_settings():
         "groq_api_key_configured": bool(settings.groq_api_key and settings.groq_api_key.strip()),
         "anthropic_api_key_configured": bool(settings.anthropic_api_key and settings.anthropic_api_key.strip()),
         "groq_model": settings.groq_model,
+        "local_models": settings.local_models,
         "memora_model": settings.memora_model,
     }
 

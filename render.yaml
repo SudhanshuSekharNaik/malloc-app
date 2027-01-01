@@ -30,3 +30,8 @@ services:
       # The embedding model may not fit in the free plan's memory
       - key: SEMANTIC_MEMORY
         value: "false"
+      - key: LOCAL_MODELS
+        value: "false"
+      # One visitor must not use up the free AI quota
+      - key: AI_REQUESTS_PER_DAY
+        value: "10"

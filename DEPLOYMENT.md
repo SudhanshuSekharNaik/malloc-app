@@ -26,6 +26,8 @@ Interactive API Documentation is available at **`http://localhost:8000/docs`**.
 | `GROQ_API_KEY` | *(Required if groq)* | Get free key at [console.groq.com/keys](https://console.groq.com/keys) |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq LLM model name |
 | `ANTHROPIC_API_KEY` | *(Optional)* | Anthropic API key |
+| `AI_REQUESTS_PER_DAY` | `0` | AI requests a day for one visitor. 0 means no limit. Use about 10 on a public site |
+| `LOCAL_MODELS` | `true` | Set to `false` on servers with less than 2 GB of memory |
 | `AGENT_MODEL` | `openai/gpt-oss-120b` | Model that runs the career agent |
 | `DATABASE_URL` | `sqlite:///./memora.db` | Use a hosted Postgres URL in production |
 | `SEMANTIC_MEMORY` | `true` | Set `false` on small servers |

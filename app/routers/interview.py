@@ -9,6 +9,7 @@ from app.database import get_db
 from app.llm import LLMError
 from app.models import JobMatch, User
 from app.ownership import get_current_user, get_owned, get_primary_resume
+from app.usage import limit_ai
 from app.services.interview import MIN_ANSWER_WORDS, Feedback, Kind, Question, give_feedback, write_questions
 
 router = APIRouter(prefix="/interview", tags=["interview"])
@@ -66,13 +67,13 @@ def list_jobs(user: User = Depends(get_current_user), db: Session = Depends(get_
     return [JobChoice(id=job_id, name=name) for name, job_id in list(by_name.items())[:30]]
 
 
-@router.post("/questions", response_model=list[Question])
+@router.post("/questions", response_model=list[Question], dependencies=[Depends(limit_ai)])
 def questions(target: Target, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     role, description, resume_text = _context(target, user, db)
     return _ask_ai(lambda: write_questions(role, description, resume_text))
 
 
-@router.post("/feedback", response_model=Feedback)
+@router.post("/feedback", response_model=Feedback, dependencies=[Depends(limit_ai)])
 def feedback(payload: Answer, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if len(payload.answer.split()) < MIN_ANSWER_WORDS:
         raise HTTPException(400, "Answer in at least two full sentences, as you would in the interview.")

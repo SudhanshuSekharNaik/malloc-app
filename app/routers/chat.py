@@ -10,6 +10,7 @@ from app.memory_extraction import extract_memory, ExtractionError
 from app.memory_retrieval import format_memories, get_relevant_memories
 from app.models import User, Conversation, Message, Memory
 from app.ownership import get_current_user, get_owned
+from app.usage import limit_ai
 from app.schemas import ChatRequest, ChatResponse, ConversationOut
 from app.services.agent import run_agent
 from app.services.agent_actions import Context
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 MAX_PERSONAL_MESSAGE = 1500
 
 
-@router.post("", response_model=ChatResponse)
+@router.post("", response_model=ChatResponse, dependencies=[Depends(limit_ai)])
 def chat(
     payload: ChatRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> ChatResponse:

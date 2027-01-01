@@ -68,7 +68,8 @@ def _reply_tokens(messages: list[dict], wanted: int) -> int:
     return max(MIN_REPLY_TOKENS, min(wanted, settings.groq_tokens_per_minute - used))
 
 
-def _call_groq(history: list[dict], model: str | None, system: str, max_tokens: int, effort: str | None) -> str:
+def _call_groq(history: list[dict], model: str | None, system: str, max_tokens: int, effort: str | None,
+               tool: dict | None) -> str:
     from groq import APIStatusError, Groq, GroqError
 
     if not settings.groq_api_key.strip():
@@ -83,10 +84,12 @@ def _call_groq(history: list[dict], model: str | None, system: str, max_tokens: 
 
     def ask(name: str) -> str:
         options = {"extra_body": {"reasoning_effort": effort}} if effort and "gpt-oss" in name else {}
+        if tool:
+            options["tools"] = [{"type": "function", "function": tool}]
         try:
             choice = client.chat.completions.create(model=name, messages=messages, max_tokens=max_tokens, **options).choices[0]
             text = _clean_llm_response(choice.message.content or "")
-            if not text and choice.message.tool_calls:
+            if choice.message.tool_calls:
                 call = choice.message.tool_calls[0].function
                 text = _tool_call_as_text(call.name, call.arguments)
             if not text:
@@ -158,19 +161,21 @@ def _call_anthropic(history: list[dict], model: str | None, system: str, max_tok
 
 
 def call_llm(
-    history: list[dict], model: str | None = None, system: str = "", max_tokens: int = 1024, effort: str | None = None
+    history: list[dict], model: str | None = None, system: str = "", max_tokens: int = 1024, effort: str | None = None,
+    tool: dict | None = None,
 ) -> str:
     """
     history: list of {"role": "user"|"assistant", "content": str}, oldest first.
     system: the system prompt.
             Memory extraction passes its own extraction-specific prompt.
     effort: how long the model may think first, "low", "medium" or "high". Groq only.
+    tool: a function the model may call instead of answering. The call is returned as JSON text. Groq only.
     Returns the assistant's reply text.
     Raises LLMError on failure - callers turn this into an HTTP 502 (chat)
     or log-and-skip (extraction - see app/memory_extraction.py).
     """
     if settings.llm_provider == "groq":
-        return _call_groq(history, model, system, max_tokens, effort)
+        return _call_groq(history, model, system, max_tokens, effort, tool)
     elif settings.llm_provider == "anthropic":
         return _call_anthropic(history, model, system, max_tokens)
     else:

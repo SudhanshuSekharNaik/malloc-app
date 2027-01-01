@@ -20,6 +20,7 @@ from app.config import settings
 from app.database import get_db
 from app.models import User, UserResume, JobApplication, UserGmailToken
 from app.ownership import get_current_user, get_owned, get_primary_resume, is_https
+from app.usage import limit_ai
 from app.schemas import (
     ParseJDRequest, ParseJDResponse, ParsedJDSchema,
     DraftEmailRequest, DraftEmailResponse,
@@ -45,7 +46,7 @@ router = APIRouter(prefix="/outreach", tags=["outreach"])
 # Step 1: Parse Informal Job Posting
 # ============================================================================
 
-@router.post("/parse-jd", response_model=ParseJDResponse)
+@router.post("/parse-jd", response_model=ParseJDResponse, dependencies=[Depends(limit_ai)])
 def parse_job_description(payload: ParseJDRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Step 1: Parses an informal or emoji-bulleted job posting text or URL into structured fields.
@@ -83,8 +84,8 @@ def parse_job_description(payload: ParseJDRequest, user: User = Depends(get_curr
 # Step 3: Draft Grounded Application Email
 # ============================================================================
 
-@router.post("/draft-email", response_model=DraftEmailResponse)
-@router.post("/draft", response_model=DraftEmailResponse)
+@router.post("/draft-email", response_model=DraftEmailResponse, dependencies=[Depends(limit_ai)])
+@router.post("/draft", response_model=DraftEmailResponse, dependencies=[Depends(limit_ai)])
 def generate_email_draft(payload: DraftEmailRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """
     Step 3: Drafts a concise, humanly written application email grounded strictly in the user's resume.

@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     memory_model: str = "openai/gpt-oss-20b"  # each model has its own limit, so this leaves more for answers
     groq_tokens_per_minute: int = 7500  # the free plan allows 8,000 per model
 
+    # How many times a day one visitor may ask the AI. 0 means no limit, which suits your own computer.
+    ai_requests_per_day: int = 0
+
+    # Voice, image captions and the email style check load models that need about 2 GB of memory.
+    local_models: bool = True
+
     # Use a hosted Postgres URL in production: free hosts wipe local SQLite files.
     database_url: str = "sqlite:///./memora.db"
 

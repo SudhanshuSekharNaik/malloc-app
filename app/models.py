@@ -10,7 +10,7 @@ never the raw conversation.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, Float, ForeignKey, UniqueConstraint
+from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from app.crypto import EncryptedText
@@ -34,6 +34,15 @@ class User(Base):
     created_at = Column(DateTime, default=_now)
 
     conversations = relationship("Conversation", back_populates="user", cascade="all, delete-orphan")
+
+
+class AiUsage(Base):
+    """How often a visitor or network asked the AI on one day (UTC)."""
+    __tablename__ = "ai_usage"
+
+    day = Column(String, primary_key=True)
+    who = Column(String, primary_key=True)
+    used = Column(Integer, nullable=False, default=0)
 
 
 class Conversation(Base):

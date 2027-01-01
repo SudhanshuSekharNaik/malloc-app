@@ -59,6 +59,12 @@ def test_an_action_sent_as_a_tool_call_is_still_used(ask, answer):
     assert _requested_action(text) == ACTION and len(models) == 1
 
 
+def test_a_tool_is_offered_only_when_given(ask):
+    _, _, [body] = ask(reply("ok"), tool={"name": "action", "parameters": {}})
+    assert body["tools"] == [{"type": "function", "function": {"name": "action", "parameters": {}}}]
+    assert "tools" not in ask(reply("ok"))[2][0]
+
+
 def test_an_empty_or_missing_model_falls_back_to_the_next(ask):
     assert ask(reply(""), GONE, reply("<think>x</think>Hello"))[:2] == ("Hello", llm.GROQ_MODELS)
 

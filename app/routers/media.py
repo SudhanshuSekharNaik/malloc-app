@@ -12,13 +12,21 @@ import logging
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 
+from app.config import settings
 from app.speech import transcribe, TranscriptionError
 from app.vision import caption_image, CaptionError
 
 logger = logging.getLogger("memora.media")
-router = APIRouter(prefix="/media", tags=["media"])
+
+
+def need_local_models() -> None:
+    if not settings.local_models:
+        raise HTTPException(503, "Voice and images are turned off on this site. Type your message instead.")
+
+
+router = APIRouter(prefix="/media", tags=["media"], dependencies=[Depends(need_local_models)])
 
 
 def _save_upload(upload: UploadFile, suffix: str) -> str:

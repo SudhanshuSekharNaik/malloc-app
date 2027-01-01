@@ -45,7 +45,9 @@ NEW_FOR = timedelta(days=7)
 MAX_RESULTS = 10
 MAX_PER_COMPANY = 2  # so one large employer can't fill the whole list
 SENIOR = re.compile(r"\b(?:senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|architect|vp|president|chief|expert|distinguished|"
-                    r"fellow|[lps]mts|iii|iv|v)\b", re.IGNORECASE)
+                    r"fellow|[lps]mts|ii|iii|iv|v)\b"
+                    r"|\b(?:engineer|developer|scientist|analyst|sde|mts)[\s-]*[2-9]\b", re.IGNORECASE)
+YEARS = re.compile(r"(\d+)\s*(?:\+|(?:-|–|to)\s*\d+\s*\+?)?\s*(?:yrs?|years?)\b", re.IGNORECASE)
 EARLY = re.compile(r"\b(?:intern|internship|graduate|grad|trainee|junior|jr|fresher|freshers|apprentice|entry|associate|early career|campus|i)\b", re.IGNORECASE)
 
 
@@ -157,6 +159,11 @@ def _new_client() -> httpx.Client:
     return httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}, cookies=no_cookies)
 
 
+def _for_experienced(title: str) -> bool:
+    years = YEARS.search(title)
+    return bool(SENIOR.search(title)) or bool(years and int(years[1]) >= 2)
+
+
 def _shortlist(openings: list[Opening]) -> list[Opening]:
     """The best few from each company first, then the rest in order."""
     first, rest, seen = [], [], {}
@@ -186,7 +193,7 @@ def search_openings(
         in_place = opening.place_confirmed or _in_place(opening, locations)
         if (keywords and not hits) or any(has_phrase(x, opening.title) for x in exclude):
             continue
-        if level == "fresher" and SENIOR.search(opening.title):
+        if level == "fresher" and _for_experienced(opening.title):
             continue
         if locations and opening.location and not in_place:
             continue
@@ -194,8 +201,11 @@ def search_openings(
         early = level == "fresher" and bool(EARLY.search(opening.title))
         ranked.append(((hits, early, in_place, posted), opening))
     ranked.sort(key=lambda item: item[0], reverse=True)
+    unique = {}  # large companies often post the same job twice
+    for _, opening in ranked:
+        unique.setdefault((opening.company, opening.title.lower(), opening.location), opening)
     return SearchResult(
-        openings=_shortlist([opening for _, opening in ranked]), matched=len(ranked),
+        openings=_shortlist(list(unique.values())), matched=len(unique),
         companies_read=sum(isinstance(found, list) for found in results),
         companies_failed=[b.name for b, found in zip(boards, results) if not isinstance(found, list)],
     )

@@ -74,6 +74,8 @@ NER_MODEL_NAME = "yashpwr/resume-ner-bert-v2"
 # ============================================================================
 
 def _safe_import_transformers_pipeline():
+    if not settings.local_models:
+        raise RuntimeError("local models are turned off")
     from transformers import pipeline
     return pipeline
 

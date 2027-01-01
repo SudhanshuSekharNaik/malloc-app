@@ -2,8 +2,8 @@
 The career agent: a loop in which the LLM picks an action, code runs it, and the
 LLM sees the result, until it can answer.
 
-Actions are requested as plain JSON instead of a provider's own tool calls, so
-the loop behaves the same on every model in the fallback chain.
+Every action goes through one small tool, and plain JSON works too, so the loop
+behaves the same on every model in the fallback chain.
 """
 import json
 import logging
@@ -27,8 +27,8 @@ MAX_REPLY_TOKENS = 2500
 
 SYSTEM_PROMPT = """You are malloc(), a career agent. You do the work with actions instead of telling the user how to do it.
 
-To use an action, reply with ONLY one JSON object: {"action": "name", "args": {...}}
-Write it as your normal reply text. There are no built-in tools. You will then get its result. Use one action at a time. When you have what you need, reply to the user in plain text.
+To use an action, call the tool "action", or reply with ONLY one JSON object: {"action": "name", "args": {...}}
+You will then get its result. Use one action at a time. When you have what you need, reply to the user in plain text.
 
 Actions:
 %s
@@ -78,6 +78,13 @@ def _describe(args_model: type[BaseModel]) -> str:
 
 
 ACTION_LIST = "\n".join(f"- {name}: {a.use} Args: {_describe(a.args)}" for name, a in ACTIONS.items())
+
+ACTION_TOOL = {
+    "name": "action",
+    "description": "Runs one of the actions listed in the instructions.",
+    "parameters": {"type": "object", "required": ["action"], "properties": {
+        "action": {"type": "string", "enum": list(ACTIONS)}, "args": {"type": "object"}}},
+}
 
 
 def _situation(ctx: Context, known_facts: str) -> str:
@@ -142,7 +149,8 @@ def run_agent(ctx: Context, history: list[dict], known_facts: str) -> AgentReply
         last_turn = len(steps) >= MAX_STEPS
         try:
             raw = call_llm(messages + ([{"role": "user", "content": WRAP_UP}] if last_turn else []),
-                           model=model, system=system, max_tokens=MAX_REPLY_TOKENS, effort="low")
+                           model=model, system=system, max_tokens=MAX_REPLY_TOKENS, effort="low",
+                           tool=None if last_turn else ACTION_TOOL)
         except LLMError:
             if not steps:
                 raise

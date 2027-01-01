@@ -281,6 +281,17 @@ def test_fresher_search_hides_senior_roles_and_puts_early_ones_first():
     assert len(search_titles({"acme": titles})) == len(titles)
 
 
+@pytest.mark.parametrize("title, kept", [
+    ("Software Engineer - AI Developer Tools - 7+ yrs", False), ("Engineer, 3-5 years", False), ("Data Engineer 3 - PySpark", False),
+    ("Engineer II", False), ("AI Engineer (0-2 years)", True), ("Engineer, 1 year", True), ("Engineer, 2027 batch", True), ("AI Engineer", True)])
+def test_fresher_search_reads_experience_in_the_title(title, kept):
+    assert bool(search_titles({"acme": [title]}, level="fresher")) is kept
+
+
+def test_the_same_job_posted_twice_is_shown_once():
+    assert search_titles({"acme": ["AI Engineer", "AI Engineer", "ML Engineer"]}) == [("acme", "AI Engineer"), ("acme", "ML Engineer")]
+
+
 def test_one_large_company_cannot_fill_the_list():
     found = search_titles({"big": [f"Engineer {n}" for n in range(20)], "small": ["Engineer"]})
     assert len(found) == 10 and ("small", "Engineer") in found[:3]

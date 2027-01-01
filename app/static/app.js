@@ -197,7 +197,17 @@ const dom = {
 // ============================================================================
 // Initialization
 // ============================================================================
+// Small servers turn voice and images off, so their buttons would only fail.
+async function hideUnavailableTools() {
+  const settings = await fetch("/api/settings").then((r) => r.json()).catch(() => ({}));
+  if (settings.local_models === false) {
+    dom.btnVoiceRecord.hidden = true;
+    dom.btnAttachImage.hidden = true;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  hideUnavailableTools();
   setupNavigation();
   setupProfileModal();
   setupChatHandlers();

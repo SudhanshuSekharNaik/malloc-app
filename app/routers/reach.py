@@ -18,6 +18,7 @@ from app.database import get_db
 from app.llm import LLMError
 from app.models import JobApplication, OutreachMessage, TailoredResumeFile, User, UserGmailToken
 from app.ownership import get_current_user, get_owned, get_primary_resume
+from app.usage import limit_ai
 from app.services.cold_outreach import analyse, write_first_message, write_follow_up
 from app.services.company_site import EMAIL, Site, SiteError, accepts_mail, read_recent_site
 from app.services.email_outreach import refresh_access_token_if_needed, send_gmail_message
@@ -109,7 +110,7 @@ def _openings(site: Site) -> dict:
     return {"count": found.matched, "jobs": [o.model_dump(mode="json", include={"title", "location", "url"}) for o in found.openings[:5]]}
 
 
-@router.post("/find")
+@router.post("/find", dependencies=[Depends(limit_ai)])
 def find(payload: Find, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     site = _read(payload.website)
     resume = get_primary_resume(db, user)
@@ -123,7 +124,7 @@ def find(payload: Find, user: User = Depends(get_current_user), db: Session = De
     }
 
 
-@router.post("/draft")
+@router.post("/draft", dependencies=[Depends(limit_ai)])
 def draft(payload: Draft, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     resume = get_primary_resume(db, user)
     if not resume:
@@ -196,7 +197,7 @@ def _first_message(application_id: str, user: User, db: Session) -> tuple[JobApp
     return job, messages[0]
 
 
-@router.post("/follow-up/{application_id}/draft")
+@router.post("/follow-up/{application_id}/draft", dependencies=[Depends(limit_ai)])
 def draft_follow_up(application_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
     job, first = _first_message(application_id, user, db)
     resume = get_primary_resume(db, user)
