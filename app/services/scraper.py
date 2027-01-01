@@ -4,8 +4,12 @@ Job Posting URL Scraper & Content Extractor.
 Extracts job title, company name, and full description text from LinkedIn,
 Indeed, Greenhouse, Lever, Workday, and generic career postings.
 """
-import re
+import html
+import json
 import logging
+import re
+from typing import Optional
+
 from pydantic import BaseModel
 import httpx
 from bs4 import BeautifulSoup
@@ -38,6 +42,31 @@ def clean_text(html_content: str) -> str:
     # Clean excessive whitespace
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     return "\n".join(lines)
+
+
+JOB_SIGNALS = (
+    r"responsibilit", r"qualif", r"requirement", r"experience (?:with|in|of)", r"\d\+? years", r"you will|you'll",
+    r"skills", r"job description|about the role", r"hiring|vacanc", r"salary|stipend", r"candidate", r"degree|freshers?",
+)
+NOT_A_TITLE = re.compile(r"^(?:search(?: jobs)?|jobs?|careers?|home|sign in|log ?in|job search|job details?)$", re.IGNORECASE)
+
+
+def looks_like_job(text: str) -> bool:
+    """Tells a job description from a menu, search or login page."""
+    return sum(bool(re.search(signal, text, re.IGNORECASE)) for signal in JOB_SIGNALS) >= 2
+
+
+def find_job_posting_data(page: str) -> Optional[dict]:
+    """Returns the page's JobPosting JSON-LD. Several postings mean a listing page, so none is returned."""
+    found = []
+    for tag in BeautifulSoup(page, "html.parser").find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(tag.string or "")
+        except (ValueError, RecursionError):
+            continue
+        nodes = data if isinstance(data, list) else (data.get("@graph") or [data]) if isinstance(data, dict) else []
+        found += [node for node in nodes if isinstance(node, dict) and node.get("@type") == "JobPosting"]
+    return found[0] if len(found) == 1 else None
 
 
 def parse_job_html(url: str, html_content: str) -> ScrapedJob:
@@ -102,6 +131,16 @@ def parse_job_html(url: str, html_content: str) -> ScrapedJob:
     else:
         description = clean_text(html_content)
 
+    # Job sites publish the same posting as structured data, which is cleaner than the page.
+    posting = find_job_posting_data(html_content)
+    if posting:
+        structured = clean_text(html.unescape(str(posting.get("description") or "")))
+        if len(structured) >= 50:
+            description = structured
+        role_title = str(posting.get("title") or role_title).strip()
+        employer = posting.get("hiringOrganization")
+        company = str((employer.get("name") if isinstance(employer, dict) else employer) or company).strip()
+
     # Fallback to meta description if content is too short
     if len(description) < 100 and og_desc:
         description = f"{og_title}\n\n{og_desc}"
@@ -110,13 +149,17 @@ def parse_job_html(url: str, html_content: str) -> ScrapedJob:
     if len(description) > 10000:
         description = description[:10000] + "\n...[truncated]"
 
+    if NOT_A_TITLE.match(role_title):
+        role_title = ""
+    if not posting and not looks_like_job(description):
+        # Never pass on a menu or search page: the AI would invent a job from it.
+        return ScrapedJob(
+            url=url, company=company, success=False,
+            message="We opened the page but found no job description on it. Please paste the description instead.",
+        )
     return ScrapedJob(
-        url=url,
-        company=company or "Unknown Company",
-        role_title=role_title or "Job Position",
-        description=description,
-        success=bool(description and len(description) >= 50),
-        message="Successfully extracted job posting" if len(description) >= 50 else "Limited text extracted. You can paste the description manually below."
+        url=url, company=company, role_title=role_title, description=description,
+        message="Successfully extracted job posting",
     )
 
 

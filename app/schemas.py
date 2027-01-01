@@ -153,62 +153,31 @@ class CompanyInsightsRequest(BaseModel):
     role_hint: Optional[str] = None
 
 
-class CompanyFactsOut(BaseModel):
-    employee_count_estimate: str = "unknown"
-    founded_year: Optional[int] = None
-
-
-class CompanyClassificationOut(BaseModel):
+class CompanyFact(BaseModel):
     label: str
-    confidence: float
-    all_scores: dict[str, float]
-    industry: Optional[str] = None
-    industry_confidence: Optional[float] = None
-    facts: CompanyFactsOut
-    disagreement_flag: bool = False
-    low_confidence_data: bool = False
-    data_quality_note: Optional[str] = None
-    url_mismatch_warning: Optional[str] = None
+    value: str
+    quote: str
 
 
-class SentimentBreakdownOut(BaseModel):
-    positive_count: int = 0
-    negative_count: int = 0
-    total: int = 0
-    signal_strength: str = "moderate"  # "low" | "moderate" | "high"
-    signal_strength_note: Optional[str] = None
-
-
-class CultureSynthesisOut(BaseModel):
-    status: str = "available"
-    sentiment_breakdown: SentimentBreakdownOut
-    praised_aspects: list[str] = []
-    criticized_aspects: list[str] = []
-
-
-class InterviewInsightsOut(BaseModel):
-    focus_areas: list[str] = []
-    process_stages: list[str] = []
-    prep_tips: list[str] = []
+class CompanyPoint(BaseModel):
+    point: str
+    quote: str
 
 
 class InterviewPrepOut(BaseModel):
-    technical_focus_areas: list[str] = []
-    behavioral_focus_areas: list[str] = []
-    suggested_questions_to_ask: list[str] = []
+    focus_areas: list[str] = []
+    questions_to_ask: list[str] = []
+    prep_tips: list[str] = []
 
 
 class CompanyInsightsOut(BaseModel):
-    company: Optional[str] = None
-    company_name: Optional[str] = None
-    company_url: Optional[str] = None
-    classification: CompanyClassificationOut
-    culture_synthesis: CultureSynthesisOut
-    interview_insights: Optional[InterviewInsightsOut] = None
-    interview_prep: Optional[InterviewPrepOut] = None
-    summary: Optional[str] = None
-    url_mismatch_warning: Optional[str] = None
-    generated_at: Optional[str] = None
+    company: str
+    sources: list[str]
+    facts: list[CompanyFact] = []
+    positives: list[CompanyPoint] = []
+    concerns: list[CompanyPoint] = []
+    interview: InterviewPrepOut
+    warning: Optional[str] = None
 
 
 # ============================================================================

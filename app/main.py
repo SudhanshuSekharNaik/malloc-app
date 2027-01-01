@@ -76,8 +76,8 @@ def api_suggest_edits(
 # Aliases for company insights
 @app.post("/api/company/insights", response_model=insights.CompanyInsightsOut, tags=["insights"])
 @app.post("/api/insights/company", response_model=insights.CompanyInsightsOut, tags=["insights"])
-def api_company_insights(payload: insights.CompanyInsightsRequest, db=Depends(insights.get_db)):
-    return insights.analyze_company(payload, db)
+def api_company_insights(payload: insights.CompanyInsightsRequest):
+    return insights.analyze_company(payload)
 
 
 

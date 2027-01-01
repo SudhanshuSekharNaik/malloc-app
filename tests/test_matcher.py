@@ -202,3 +202,28 @@ def test_heuristic_fallback_matcher_without_api_key():
     assert "Kubernetes" in data["missing_skills"]
     assert len(data["tailored_pitch"]) > 10
 
+
+SEARCH_PAGE = """<title>Search Jobs | Acme</title><meta property="og:site_name" content="Acme"><main>Careers Expand Menu
+Search jobs at Acme. Clear Search. PRO TIP Try searching using a descriptive phrase describing your perfect job.</main>"""
+
+
+def test_search_page_is_not_passed_on_as_a_job():
+    scraped = parse_job_html("https://example.com/jobdetails?id=1", SEARCH_PAGE)
+    assert (scraped.success, scraped.description, scraped.role_title) == (False, "", "")
+
+
+def test_structured_job_data_is_preferred_over_the_page():
+    data = {"@type": "JobPosting", "title": "AI Engineer", "hiringOrganization": {"name": "Acme"},
+            "description": "&lt;p&gt;Build LLM agents in Python and deploy them with Docker for clients.&lt;/p&gt;"}
+    page = f'<script type="application/ld+json">{json.dumps(data)}</script>{SEARCH_PAGE}'
+    scraped = parse_job_html("https://example.com/jobdetails?id=1", page)
+    assert (scraped.success, scraped.role_title, scraped.company) == (True, "AI Engineer", "Acme")
+    assert scraped.description == "Build LLM agents in Python and deploy them with Docker for clients."
+
+
+@pytest.mark.parametrize("path", ["/matcher/analyze", "/matcher/suggest-edits"])
+def test_text_without_a_job_gets_no_score(path):
+    with patch("app.services.job_matcher.call_llm", return_value='{"is_job": false}'):
+        resp = client.post(path, json={"resume_text": SAMPLE_RESUME_TEXT, "job_description": "Search jobs. Clear search."})
+    assert resp.status_code == 422
+    assert "no job description" in resp.json()["detail"]

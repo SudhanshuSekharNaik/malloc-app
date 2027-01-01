@@ -11,6 +11,8 @@ from functools import lru_cache
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
 
+from app.services.resume_parser import join_wrapped_bullets
+
 logger = logging.getLogger("memora.ats_checker")
 
 # ============================================================================
@@ -247,7 +249,7 @@ def check_length(text: str) -> ATSCheckItem:
 
 
 def check_bullet_density(text: str) -> ATSCheckItem:
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    lines = [line for line in join_wrapped_bullets(text).splitlines() if line]
     if not lines:
         return ATSCheckItem(name="bullet_point_density", status="warn", detail="No text lines found.")
 

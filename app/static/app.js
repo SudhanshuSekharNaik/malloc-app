@@ -170,33 +170,10 @@ const dom = {
   insightBtnLabel: document.getElementById("insight-btn-label"),
   btnInsightPresetStripe: document.getElementById("btn-insight-preset-stripe"),
   btnInsightPresetStartup: document.getElementById("btn-insight-preset-startup"),
-  btnInsightPresetConflict: document.getElementById("btn-insight-preset-conflict"),
   btnMatcherInspectInsights: document.getElementById("btn-matcher-inspect-insights"),
   insightEmptyState: document.getElementById("insight-empty-state"),
   insightLoadingState: document.getElementById("insight-loading-state"),
   insightResultsView: document.getElementById("insight-results-view"),
-  insightUrlMismatchAlert: document.getElementById("insight-url-mismatch-alert"),
-  insightUrlMismatchText: document.getElementById("insight-url-mismatch-text"),
-  insightLowDataAlert: document.getElementById("insight-low-data-alert"),
-  insightLowDataText: document.getElementById("insight-low-data-text"),
-  insightCompanyTitle: document.getElementById("insight-company-title"),
-  insightIndustryBadge: document.getElementById("insight-industry-badge"),
-  insightSizeLabel: document.getElementById("insight-size-label"),
-  insightSizeConfidence: document.getElementById("insight-size-confidence"),
-  insightDisagreementAlert: document.getElementById("insight-disagreement-alert"),
-  insightAllScoresList: document.getElementById("insight-all-scores-list"),
-  insightEmployeesVal: document.getElementById("insight-employees-val"),
-  insightFoundedVal: document.getElementById("insight-founded-val"),
-  insightSentimentSummary: document.getElementById("insight-sentiment-summary"),
-  insightSentimentPosBar: document.getElementById("insight-sentiment-pos-bar"),
-  insightSentimentNegBar: document.getElementById("insight-sentiment-neg-bar"),
-  insightSentimentBarTrack: document.getElementById("insight-sentiment-bar-track"),
-  insightSignalStrengthNote: document.getElementById("insight-signal-strength-note"),
-  insightPraisedList: document.getElementById("insight-praised-list"),
-  insightCriticizedList: document.getElementById("insight-criticized-list"),
-  insightFocusAreasTags: document.getElementById("insight-focus-areas-tags"),
-  insightProcessStagesList: document.getElementById("insight-process-stages-list"),
-  insightPrepTipsList: document.getElementById("insight-prep-tips-list"),
 
   // Jobs Tracker
   jobsAlertBanner: document.getElementById("jobs-alert-banner"),
@@ -413,9 +390,9 @@ function switchTab(tabId) {
     "tab-memory": { title: "MEMORY_VAULT_SYS", subtitle: "// Persistent structured extractions. Synthesized knowledge base." },
     "tab-verdict": { title: "APPLY_OR_SKIP_SYS", subtitle: "// Live-posting check & evidence-verified fit score" },
     "tab-matcher": { title: "RESUME_MATCHER_SYS", subtitle: "// Deep comparative technical fit & outreach composition" },
-    "tab-ats": { title: "ATS_PARSEABILITY_AUDIT", subtitle: "// Rule-based structure validation + HuggingFace BERT entity signals" },
-    "tab-authenticity": { title: "JOB_AUTHENTICITY_AUDIT", subtitle: "// Hybrid 3-Layer fraud risk detection & RAG reasoning engine" },
-    "tab-insights": { title: "COMPANY_INSIGHTS_SYS", subtitle: "// Multi-layer size classification, industry tagging & culture sentiment" },
+    "tab-ats": { title: "ATS_PARSEABILITY_AUDIT", subtitle: "// Can hiring software read your resume?" },
+    "tab-authenticity": { title: "JOB_AUTHENTICITY_AUDIT", subtitle: "// Rule checks + AI review against known scam patterns" },
+    "tab-insights": { title: "COMPANY_INSIGHTS_SYS", subtitle: "// Facts from the company's own text, with quotes" },
     "tab-outreach": { title: "APPLY_VIA_EMAIL_SYS", subtitle: "// Informal JD extraction, resume-grounded drafting, fabrication audit & Gmail sender" },
     "tab-jobs": { title: "JOB_TRACKER_SYS", subtitle: "// Monitoring active engagements & follow-up timelines" },
     "tab-docs": { title: "API_SWAGGER_EXPLORER", subtitle: "// FastAPI OpenAPI interactive documentation" }
@@ -912,7 +889,7 @@ function filterAndRenderMemories() {
             <p class="font-body-md text-body-md text-on-surface-variant max-w-md mb-6">
               ${state.memories.length === 0 ? "The Memory Vault is currently empty. As you interact with the AI Assistant or upload resumes, structured entities will be automatically indexed here." : "Try adjusting your search query or filter tags."}
             </p>
-            <button onclick="switchTab('tab-chat')" class="px-6 py-2.5 bg-primary/10 border border-primary text-primary font-label-mono text-label-mono font-bold hover:bg-primary hover:text-background transition-all glow-primary flex items-center gap-2">
+            <button onclick="switchTab('tab-chat')" class="px-6 py-2.5 bg-primary/10 border border-primary text-primary font-label-mono text-label-mono font-bold hover:bg-primary/20 transition-all glow-primary flex items-center gap-2">
               <span class="material-symbols-outlined text-[18px]">terminal</span>
               <span>INITIATE_CONVERSATION</span>
             </button>
@@ -1033,16 +1010,17 @@ function setupMatcherHandlers() {
       if (!resp.ok) throw new Error("Failed to fetch job details");
 
       const data = await resp.json();
-      if (data.company && !dom.matcherCompany.value) dom.matcherCompany.value = data.company;
-      if (data.role_title && !dom.matcherRole.value) dom.matcherRole.value = data.role_title;
+      dom.matcherCompany.value = data.company;
+      dom.matcherRole.value = data.role_title;
       
       if (data.description) {
         dom.matcherJdText.value = data.description;
       }
 
       if (!data.success) {
+        dom.matcherJdText.value = "";
         dom.matcherBotWarning.classList.remove("hidden");
-        showToast("Job page requires login. Please paste description text below.", "warning");
+        showToast(data.message, "warning");
       } else {
         showToast("Job extracted successfully!", "success");
       }
@@ -1501,7 +1479,7 @@ function setupAtsCheckerHandlers() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           resume_text: text,
-          file_name: "resume.pdf"
+          file_name: atsFileName(text)
         })
       });
 
@@ -1523,6 +1501,12 @@ function setupAtsCheckerHandlers() {
       dom.btnRunAtsCheck.disabled = false;
     }
   });
+}
+
+// The real name of the uploaded file, or a neutral one for pasted text.
+function atsFileName(text) {
+  const saved = state.resumes.find((r) => r.resume_text.trim() === text);
+  return (saved && saved.file_name) || "pasted_resume.txt";
 }
 
 async function handleAtsFileUpload(file) {
@@ -1577,7 +1561,11 @@ function renderAtsResults(res) {
 
   // Sub-scores
   dom.atsL1Val.textContent = `${res.layer1_score}%`;
-  dom.atsL2Val.textContent = res.layer2_score != null ? `${res.layer2_score}%` : "Rule-Based Active";
+  // The optional models only run where they are installed.
+  const hasModels = res.layer2_score != null;
+  dom.atsL2Val.textContent = `${res.layer2_score}%`;
+  dom.atsL2Val.parentElement.classList.toggle("hidden", !hasModels);
+  dom.atsMlChecksList.parentElement.classList.toggle("hidden", !hasModels);
 
   // Layer 1: Rule-Based Checks List
   dom.atsRuleChecksList.innerHTML = (res.rule_based_checks || []).map(c => {
@@ -1628,8 +1616,8 @@ function formatCheckTitle(name) {
     "multi_column_tables": "Single-Column Layout & Tables",
     "resume_length": "Resume Length & Word Count",
     "bullet_point_density": "Bullet Point Formatting & Scannability",
-    "skills_extractable": "BERT Technical Skills Extraction",
-    "designation_extractable": "BERT Job Designation Extraction",
+    "skills_extractable": "Technical Skills Extraction",
+    "designation_extractable": "Job Title Extraction",
     "role_coherence": "Role Classification & Domain Coherence",
     "contact_email_domain": "Contact Email & Domain Verification",
     "messaging_channel_screening": "Recruitment & Messaging Channels",
@@ -1847,8 +1835,9 @@ function renderAuthenticityReport(res) {
     `;
   }).join("");
 
-  // Layer 2: BERT ML Classifier
+  // The optional classifier only runs where it is installed.
   const l2 = res.layer2_classifier || {};
+  dom.authLayer2Content.parentElement.classList.toggle("hidden", l2.status !== "completed");
   if (l2.status === "completed") {
     const isFake = l2.predicted_label === "Fake Job";
     const badgeCls = isFake ? "status-fail" : "status-pass";
@@ -1884,7 +1873,7 @@ function renderAuthenticityReport(res) {
     `;
   }
 
-  // Layer 3: RAG Reasoning
+  // AI review
   const l3 = res.layer3_llm_reasoning || {};
   if (l3.status === "completed") {
     const patterns = l3.matched_patterns || [];
@@ -1901,13 +1890,13 @@ function renderAuthenticityReport(res) {
           </div>
         `).join("")
       : `<div class="p-3 bg-secondary/5 border border-secondary/20 text-secondary font-label-mono text-[11px]">
-          ✓ No known fraud patterns matched in knowledge base retrieval. Posting text appears consistent with standard hiring.
+          ✓ None of these scam patterns were found in the text.
         </div>`;
 
     dom.authLayer3Content.innerHTML = `
       <div class="space-y-2.5">
         <div class="font-label-mono text-[11px] text-on-surface-variant flex justify-between">
-          <span>Retrieved Fraud Knowledge Patterns: <strong>${l3.retrieved_patterns_count} categories evaluated</strong></span>
+          <span>Compared with <strong>${l3.retrieved_patterns_count} known scam patterns</strong></span>
           <span class="text-primary font-bold">LLM Risk: ${(l3.risk_level || 'low').toUpperCase()}</span>
         </div>
         <p class="font-label-mono text-[12px] text-on-surface bg-surface-container-low p-3 border border-outline-variant/40">
@@ -1922,7 +1911,7 @@ function renderAuthenticityReport(res) {
     dom.authLayer3Content.innerHTML = `
       <div class="auth-check-row">
         <div class="auth-check-main">
-          <span class="auth-check-title">RAG LLM Reasoning Layer</span>
+          <span class="auth-check-title">AI review</span>
           <span class="auth-check-detail">${escapeHtml(l3.reasoning_summary || 'LLM reasoning layer unavailable. Decision based on Layer 1 & 2 signals.')}</span>
         </div>
         <span class="ats-status-badge status-unavailable">⚙️ UNAVAILABLE</span>
@@ -1946,13 +1935,6 @@ const INSIGHT_PRESET_STARTUP = {
   url: "https://stealthrobotics.ai",
   role: "Senior Motion Planning Engineer",
   about: "Venture Stealth Robotics is an early stage seed funded robotics startup developing autonomous manipulation software. Founded in 2023 by ex-DeepMind researchers, we are a fast-moving team of 14 engineers based in San Francisco building next-generation warehouse logistics robots."
-};
-
-const INSIGHT_PRESET_CONFLICT = {
-  company: "MegaGlobal Enterprises",
-  url: "https://megaglobal.com",
-  role: "Lead Platform Architect",
-  about: "MegaGlobal is an early stage stealth startup. Founded in 1994, MegaGlobal employs over 50,000 engineers and operations staff across 40 countries, processing billions in enterprise commerce annually."
 };
 
 function setupCompanyInsightsHandlers() {
@@ -1979,22 +1961,12 @@ function setupCompanyInsightsHandlers() {
     });
   }
 
-  if (dom.btnInsightPresetConflict) {
-    dom.btnInsightPresetConflict.addEventListener("click", () => {
-      dom.insightCompanyInput.value = INSIGHT_PRESET_CONFLICT.company;
-      dom.insightUrlInput.value = INSIGHT_PRESET_CONFLICT.url;
-      dom.insightRoleInput.value = INSIGHT_PRESET_CONFLICT.role;
-      dom.insightAboutInput.value = INSIGHT_PRESET_CONFLICT.about;
-      fetchCompanyInsights();
-    });
-  }
-
   // If user edits company name manually, clear stale preset URLs that do not match
   if (dom.insightCompanyInput) {
     dom.insightCompanyInput.addEventListener("input", () => {
       const comp = dom.insightCompanyInput.value.toLowerCase().trim();
       const currUrl = (dom.insightUrlInput.value || "").toLowerCase().trim();
-      if (currUrl && !currUrl.includes(comp) && (currUrl.includes("stripe.com") || currUrl.includes("stealthrobotics.ai") || currUrl.includes("megaglobal.com"))) {
+      if (currUrl && !currUrl.includes(comp) && (currUrl.includes("stripe.com") || currUrl.includes("stealthrobotics.ai"))) {
         dom.insightUrlInput.value = "";
       }
     });
@@ -2006,12 +1978,11 @@ function setupCompanyInsightsHandlers() {
       const comp = dom.matcherCompany.value.trim() || (state.lastMatchResult && state.lastMatchResult.company) || "Target Company";
       const role = dom.matcherRole.value.trim() || (state.lastMatchResult && state.lastMatchResult.role_title) || "";
       const jd = dom.matcherJdText.value.trim() || "";
-      const url = dom.matcherJobUrl.value.trim() || "";
 
       dom.insightCompanyInput.value = comp;
       dom.insightRoleInput.value = role;
       dom.insightAboutInput.value = jd;
-      dom.insightUrlInput.value = url;
+      dom.insightUrlInput.value = "";  // the job link is not the company website
 
       switchTab("tab-insights");
       fetchCompanyInsights();
@@ -2040,7 +2011,7 @@ async function fetchCompanyInsights() {
   dom.insightResultsView.classList.add("hidden");
   dom.insightLoadingState.classList.remove("hidden");
   dom.btnRunInsights.disabled = true;
-  dom.insightBtnLabel.textContent = "SYNTHESIZING_INTELLIGENCE...";
+  dom.insightBtnLabel.textContent = "READING...";
 
   try {
     const payload = {
@@ -2064,7 +2035,7 @@ async function fetchCompanyInsights() {
     const data = await resp.json();
     state.lastInsightsResult = data;
     renderCompanyInsights(data);
-    showToast(`Company profile generated for ${data.company}!`, "success");
+    showToast(`Read ${data.sources.join(" and ")}`, "success");
   } catch (err) {
     showToast(err.message, "error");
     dom.insightLoadingState.classList.add("hidden");
@@ -2078,140 +2049,36 @@ async function fetchCompanyInsights() {
 function renderCompanyInsights(data) {
   dom.insightLoadingState.classList.add("hidden");
   dom.insightEmptyState.classList.add("hidden");
+
+  const card = (title, body) => `
+    <div class="bg-surface-container border border-outline-variant p-5 tech-card space-y-3">
+      <h3 class="font-label-mono text-[11px] text-primary uppercase">// ${title}</h3>${body}
+    </div>`;
+  const quoted = (title, quote) => `
+    <div class="auth-check-row"><div class="auth-check-main">
+      <span class="auth-check-title">${escapeHtml(title)}</span>
+      <span class="auth-check-detail">"${escapeHtml(quote)}"</span>
+    </div></div>`;
+  const quotedCard = (title, items, empty) => card(title, items.join("") || `<p class="auth-check-detail">${empty}</p>`);
+  const list = (title, items) => items.length
+    ? `<div><h4 class="auth-check-title">${title}</h4><ul class="list-disc list-inside auth-check-detail space-y-1 mt-2">${items.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul></div>`
+    : "";
+  const prep = data.interview;
+  const prepLists = list("Revise", prep.focus_areas) + list("Ask them", prep.questions_to_ask) + list("Tips", prep.prep_tips);
+
+  dom.insightResultsView.innerHTML = `
+    <div>
+      <p class="text-[24px] font-display-lg text-primary font-bold">${escapeHtml(data.company)}</p>
+      <p class="auth-check-detail">Taken only from ${escapeHtml(data.sources.join(" and "))}. Companies describe themselves favourably, so check reviews too.</p>
+      ${data.warning ? `<p class="text-warning text-[12px] mt-2">${escapeHtml(data.warning)}</p>` : ""}
+    </div>
+    ${quotedCard("Facts", data.facts.map((f) => quoted(`${f.label}: ${f.value}`, f.quote)), "The text states no clear facts.")}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      ${quotedCard("Could suit you", data.positives.map((p) => quoted(p.point, p.quote)), "Nothing specific in the text.")}
+      ${quotedCard("Worth asking about", data.concerns.map((p) => quoted(p.point, p.quote)), "Nothing stands out in the text.")}
+    </div>
+    ${prepLists ? card("Interview prep: AI suggestions, not the company's real process", `<div class="grid grid-cols-1 md:grid-cols-3 gap-6">${prepLists}</div>`) : ""}`;
   dom.insightResultsView.classList.remove("hidden");
-
-  // URL Mismatch Alert Banner
-  const mismatchWarn = data.url_mismatch_warning || (data.classification && data.classification.url_mismatch_warning);
-  if (mismatchWarn && dom.insightUrlMismatchAlert) {
-    dom.insightUrlMismatchText.textContent = mismatchWarn;
-    dom.insightUrlMismatchAlert.classList.remove("hidden");
-  } else if (dom.insightUrlMismatchAlert) {
-    dom.insightUrlMismatchAlert.classList.add("hidden");
-  }
-
-  // Classification Card
-  dom.insightCompanyTitle.textContent = data.company;
-  const cls = data.classification || {};
-  dom.insightSizeLabel.textContent = cls.label || "Company";
-  const confPct = Math.round((cls.confidence || 0) * 100);
-  dom.insightSizeConfidence.textContent = `Confidence: ${confPct}%`;
-
-  if (cls.industry) {
-    const indConfPct = cls.industry_confidence ? ` (${Math.round(cls.industry_confidence * 100)}%)` : '';
-    dom.insightIndustryBadge.textContent = `${cls.industry}${indConfPct}`;
-    dom.insightIndustryBadge.classList.remove("hidden");
-  } else {
-    dom.insightIndustryBadge.classList.add("hidden");
-  }
-
-  // Low Confidence Data Quality Alert
-  if (cls.low_confidence_data && dom.insightLowDataAlert) {
-    dom.insightLowDataText.textContent = cls.data_quality_note || "Limited grounding data available — workforce headcount and founding year could not be verified.";
-    dom.insightLowDataAlert.classList.remove("hidden");
-  } else if (dom.insightLowDataAlert) {
-    dom.insightLowDataAlert.classList.add("hidden");
-  }
-
-  // Disagreement Alert
-  if (cls.disagreement_flag && dom.insightDisagreementAlert) {
-    dom.insightDisagreementAlert.classList.remove("hidden");
-  } else if (dom.insightDisagreementAlert) {
-    dom.insightDisagreementAlert.classList.add("hidden");
-  }
-
-  // Zero-Shot Score Breakdown
-  const scores = cls.all_scores || {};
-  const scoreEntries = Object.entries(scores);
-  if (scoreEntries.length > 0) {
-    dom.insightAllScoresList.innerHTML = scoreEntries.map(([label, score]) => {
-      const pct = Math.round(score * 100);
-      const isTop = Math.abs(score - (cls.confidence || 0)) < 0.05;
-      return `
-        <div class="space-y-1">
-          <div class="flex justify-between items-center text-[10.5px]">
-            <span class="${isTop ? 'text-primary font-bold' : 'text-on-surface-variant'}">${escapeHtml(label)}</span>
-            <span class="${isTop ? 'text-primary font-bold' : 'text-on-surface-variant'}">${pct}%</span>
-          </div>
-          <div class="w-full h-1 bg-surface-container-low overflow-hidden">
-            <div class="h-full ${isTop ? 'bg-primary' : 'bg-primary/30'}" style="width: ${pct}%"></div>
-          </div>
-        </div>
-      `;
-    }).join("");
-  } else {
-    dom.insightAllScoresList.innerHTML = `<span class="text-on-surface-variant">Deterministic heuristic classification active.</span>`;
-  }
-
-  // Extracted Facts
-  const facts = cls.facts || {};
-  dom.insightEmployeesVal.textContent = facts.employee_count_estimate || "unknown";
-  dom.insightFoundedVal.textContent = facts.founded_year ? facts.founded_year.toString() : "unknown";
-
-  // Culture & Sentiment
-  const culture = data.culture_synthesis || {};
-  const sent = culture.sentiment_breakdown || { positive_count: 0, negative_count: 0, total: 0 };
-  const totalSent = sent.total || (sent.positive_count + sent.negative_count) || 1;
-  const posPct = Math.round((sent.positive_count / totalSent) * 100);
-  const negPct = 100 - posPct;
-
-  dom.insightSentimentSummary.textContent = `${sent.positive_count} POSITIVE / ${sent.negative_count} NEGATIVE (${posPct}% POSITIVE)`;
-  dom.insightSentimentPosBar.style.width = `${posPct}%`;
-  dom.insightSentimentNegBar.style.width = `${negPct}%`;
-
-  // Signal Strength & Note
-  if (dom.insightSignalStrengthNote) {
-    if (sent.signal_strength_note) {
-      dom.insightSignalStrengthNote.textContent = sent.signal_strength_note;
-      dom.insightSignalStrengthNote.classList.remove("hidden");
-    } else {
-      dom.insightSignalStrengthNote.classList.add("hidden");
-    }
-  }
-
-  if (dom.insightSentimentBarTrack) {
-    if (sent.signal_strength === "low") {
-      dom.insightSentimentBarTrack.classList.add("opacity-60");
-    } else {
-      dom.insightSentimentBarTrack.classList.remove("opacity-60");
-    }
-  }
-
-  // Praised Aspects
-  const praised = culture.praised_aspects || [];
-  dom.insightPraisedList.innerHTML = praised.map(p => `
-    <li class="flex items-start gap-1.5">
-      <span class="text-primary mt-0.5">•</span>
-      <span>${escapeHtml(p)}</span>
-    </li>
-  `).join("");
-
-  // Criticized Aspects
-  const criticized = culture.criticized_aspects || [];
-  dom.insightCriticizedList.innerHTML = criticized.map(c => `
-    <li class="flex items-start gap-1.5">
-      <span class="text-warning mt-0.5">•</span>
-      <span>${escapeHtml(c)}</span>
-    </li>
-  `).join("");
-
-  // Interview Intelligence
-  const interview = data.interview_insights || {};
-  const focusAreas = interview.focus_areas || [];
-  dom.insightFocusAreasTags.innerHTML = focusAreas.map(f => `
-    <span class="px-2.5 py-1 bg-secondary/10 border border-secondary/40 text-secondary font-label-mono text-[11px] uppercase">
-      ${escapeHtml(f)}
-    </span>
-  `).join("");
-
-  const stages = interview.process_stages || [];
-  dom.insightProcessStagesList.innerHTML = stages.map(s => `
-    <li>${escapeHtml(s)}</li>
-  `).join("");
-
-  const tips = interview.prep_tips || [];
-  dom.insightPrepTipsList.innerHTML = tips.map(t => `
-    <li>${escapeHtml(t)}</li>
-  `).join("");
 }
 
 // ============================================================================
@@ -2577,6 +2444,12 @@ async function draftOutreachEmail() {
   }
 }
 
+function updateSendButton() {
+  dom.btnSendOutreach.disabled = !state.gmailConnected;
+  dom.btnSendOutreach.innerHTML = `<span class="material-symbols-outlined text-[20px]">send</span>
+    <span>${state.gmailConnected ? "SEND APPLICATION VIA GMAIL" : "CONNECT GMAIL TO SEND"}</span>`;
+}
+
 async function checkGmailStatus() {
   try {
     const resp = await fetch(`/api/outreach/gmail/status`);
@@ -2584,11 +2457,12 @@ async function checkGmailStatus() {
 
     const data = await resp.json();
     state.gmailConnected = data.connected;
+    updateSendButton();
 
     if (data.connected) {
       if (dom.outreachAuthCardDot) dom.outreachAuthCardDot.className = "w-2.5 h-2.5 rounded-full bg-success";
       if (dom.outreachAuthCardStatus) dom.outreachAuthCardStatus.textContent = `Connected as ${data.email || 'Authenticated User'}`;
-      if (dom.outreachAuthCardDesc) dom.outreachAuthCardDesc.textContent = "Scope: https://www.googleapis.com/auth/gmail.send (Send-only access active).";
+      if (dom.outreachAuthCardDesc) dom.outreachAuthCardDesc.textContent = "Send-only access is active.";
       if (dom.btnOutreachConnectGmail) dom.btnOutreachConnectGmail.classList.add("hidden");
       if (dom.btnOutreachDisconnectGmail) dom.btnOutreachDisconnectGmail.classList.remove("hidden");
 
@@ -2600,7 +2474,9 @@ async function checkGmailStatus() {
     } else {
       if (dom.outreachAuthCardDot) dom.outreachAuthCardDot.className = "w-2.5 h-2.5 rounded-full bg-warning";
       if (dom.outreachAuthCardStatus) dom.outreachAuthCardStatus.textContent = "Gmail Not Connected";
-      if (dom.outreachAuthCardDesc) dom.outreachAuthCardDesc.textContent = "Requires one-time OAuth authorization (https://www.googleapis.com/auth/gmail.send).";
+      if (dom.outreachAuthCardDesc) dom.outreachAuthCardDesc.textContent = data.configured
+        ? "Connect once to allow sending. malloc() can never read your inbox."
+        : "Gmail sending is not set up on this server. You can still draft an email here and copy it.";
       if (dom.btnOutreachConnectGmail) dom.btnOutreachConnectGmail.classList.remove("hidden");
       if (dom.btnOutreachDisconnectGmail) dom.btnOutreachDisconnectGmail.classList.add("hidden");
 
@@ -2681,8 +2557,7 @@ async function sendOutreachApplication() {
   } catch (err) {
     showToast(err.message, "error");
   } finally {
-    dom.btnSendOutreach.disabled = false;
-    dom.btnSendOutreach.innerHTML = `<span class="material-symbols-outlined text-[20px]">send</span> <span>SEND APPLICATION VIA GMAIL</span>`;
+    updateSendButton();
   }
 }
 

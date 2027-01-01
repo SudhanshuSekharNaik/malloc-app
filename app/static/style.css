@@ -258,6 +258,7 @@ body {
    ========================================================================== */
 
 #main-sidebar {
+  height: 100vh;
   background: #0d0c11;
   border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -815,6 +816,7 @@ header {
 }
 
 .ats-check-title, .auth-check-title {
+  display: block;
   font-size: 13px;
   font-weight: 600;
   font-family: var(--font-mono);
@@ -822,6 +824,7 @@ header {
 }
 
 .ats-check-detail, .auth-check-detail {
+  display: block;
   font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.45;

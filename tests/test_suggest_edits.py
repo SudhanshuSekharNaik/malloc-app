@@ -1,12 +1,16 @@
 """
 Unit tests for Suggested Resume Edits Engine and Fabrication Guardrail.
 """
+import json
+
 import pytest
 from unittest.mock import patch, MagicMock
 from fastapi.testclient import TestClient
 
 from app.database import Base, engine
 from app.main import app
+from app.llm import LLMError
+from app.services.resume_parser import join_wrapped_bullets
 from app.services.resume_editor import (
     generate_resume_edits,
     validate_against_fabrication,
@@ -113,10 +117,9 @@ def test_fabrication_guardrail_flags_transplanted_metric():
     assert "40" in warning
 
 
-@patch("app.services.resume_editor.polish_grammar", side_effect=lambda x: x)
-@patch("app.services.resume_editor.rewrite_single_bullet")
-def test_clean_rewrite_flow_with_mock_layer2(mock_rewrite, mock_polish):
-    mock_rewrite.return_value = "Architected high-throughput backend microservices handling 25k req/min using FastAPI and PostgreSQL."
+@patch("app.services.resume_editor.rewrite_bullets")
+def test_clean_rewrite_flow_with_mock_layer2(mock_rewrite):
+    mock_rewrite.side_effect = lambda bullets, jd: ["Architected high-throughput backend microservices handling 25k req/min using FastAPI and PostgreSQL."] * len(bullets)
     
     result = generate_resume_edits(
         resume_text=SAMPLE_RESUME_WITH_EVIDENCE,
@@ -139,11 +142,10 @@ def test_clean_rewrite_flow_with_mock_layer2(mock_rewrite, mock_polish):
     assert rewrites[0].flagged_for_review is False
 
 
-@patch("app.services.resume_editor.polish_grammar", side_effect=lambda x: x)
-@patch("app.services.resume_editor.rewrite_single_bullet")
-def test_hallucinated_rewrite_is_dropped(mock_rewrite, mock_polish):
+@patch("app.services.resume_editor.rewrite_bullets")
+def test_hallucinated_rewrite_is_dropped(mock_rewrite):
     # Model generates a hallucinated metric ($5M revenue)
-    mock_rewrite.return_value = "Generated $5M in enterprise revenue by managing FastAPI microservices."
+    mock_rewrite.side_effect = lambda bullets, jd: ["Generated $5M in enterprise revenue by managing FastAPI microservices."] * len(bullets)
     
     result = generate_resume_edits(
         resume_text=SAMPLE_RESUME_WITH_EVIDENCE,
@@ -156,10 +158,9 @@ def test_hallucinated_rewrite_is_dropped(mock_rewrite, mock_polish):
         assert "$5m" not in r.suggested.lower()
 
 
-@patch("app.services.resume_editor.polish_grammar", side_effect=lambda x: x)
-@patch("app.services.resume_editor.rewrite_single_bullet")
-def test_suggest_edits_endpoints(mock_rewrite, mock_polish):
-    mock_rewrite.return_value = "Architected high-throughput backend microservices handling 25k req/min with FastAPI."
+@patch("app.services.resume_editor.rewrite_bullets")
+def test_suggest_edits_endpoints(mock_rewrite):
+    mock_rewrite.side_effect = lambda bullets, jd: ["Architected high-throughput backend microservices handling 25k req/min with FastAPI."] * len(bullets)
     # Save resume first
     client.post("/matcher/save-resume", json={
         "resume_text": SAMPLE_RESUME_WITH_EVIDENCE
@@ -192,12 +193,27 @@ def test_suggest_edits_empty_inputs():
     assert resp.status_code == 400
 
 
-def test_heuristic_fallback_when_model_unavailable():
-    # If ML rewrite returns None, heuristic rephraser takes over and produces a clean rewrite
-    with patch("app.services.resume_editor.rewrite_single_bullet", return_value=None):
-        with patch("app.services.resume_editor.polish_grammar", side_effect=lambda x: x):
-            result = generate_resume_edits(
-                resume_text=SAMPLE_RESUME_WITH_EVIDENCE,
-                job_description=SAMPLE_JOB_DESC
-            )
-            assert len(result.suggestions) >= 1
+def test_no_rewrites_when_the_ai_is_unavailable():
+    with patch("app.services.resume_editor.call_llm", side_effect=LLMError("down")):
+        result = generate_resume_edits(SAMPLE_RESUME_WITH_EVIDENCE, SAMPLE_JOB_DESC)
+    assert not [s for s in result.suggestions if s.type == "bullet_rewrite"]
+    assert result.unavailable_layers == ["AI bullet rewriting"]
+    assert any("Docker" in s.suggested for s in result.suggestions)
+
+
+def test_rewrite_that_adds_a_technology_is_dropped():
+    reply = json.dumps({"1": "Built backend microservices on Kubernetes handling 25k req/min with FastAPI."})
+    with patch("app.services.resume_editor.call_llm", return_value=reply):
+        result = generate_resume_edits(SAMPLE_RESUME_WITH_EVIDENCE, SAMPLE_JOB_DESC)
+    assert not [s for s in result.suggestions if s.type == "bullet_rewrite"]
+
+
+def test_bullets_wrapped_by_a_pdf_are_read_whole():
+    resume = """EXPERIENCE
+BabyCo | 2026
+–Automated preprocessing and validation of 5,000+ images, achieving 90% accuracy using EfficientNet and
+ResNet for colour analysis.
+Second Company
+–Built REST APIs."""
+    assert extract_bullets_with_sections(resume)[0][1].endswith("EfficientNet and ResNet for colour analysis.")
+    assert "Second Company" in join_wrapped_bullets(resume).splitlines()

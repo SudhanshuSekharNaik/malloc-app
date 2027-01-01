@@ -18,7 +18,7 @@ from app.models import User, UserResume, JobMatch
 from app.ownership import get_current_user, get_owned, get_primary_resume
 from app.services.scraper import fetch_job_from_url, ScrapedJob
 from app.services.resume_parser import extract_resume_text, ResumeParseError
-from app.services.job_matcher import analyze_resume_vs_job, MatchAnalysisResult, MatcherError
+from app.services.job_matcher import analyze_resume_vs_job, MatchAnalysisResult, MatcherError, NotAJobError
 
 logger = logging.getLogger("memora.matcher.router")
 router = APIRouter(prefix="/matcher", tags=["matcher"])
@@ -190,6 +190,8 @@ def analyze_match(payload: AnalyzeRequest, user: User = Depends(get_current_user
             company_hint=payload.company,
             role_hint=payload.role_title
         )
+    except NotAJobError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except MatcherError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
@@ -237,6 +239,8 @@ def suggest_resume_edits(payload: SuggestEditsRequest, user: User = Depends(get_
             role_hint=payload.role_title
         )
         return result
+    except NotAJobError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         logger.error("Error generating resume edits: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc

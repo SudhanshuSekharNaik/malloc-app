@@ -13,7 +13,7 @@ from app.database import Base, SessionLocal, engine
 from app.llm import LLMError
 from app.main import app
 from app.models import Memory
-from app.services.job_verdict import judge_job, quote_in
+from app.services.job_verdict import judge_job, quote_in, verify_evidence
 from app.services.liveness import Liveness, check_liveness, resolve_board_api
 
 JOB = (
@@ -200,6 +200,27 @@ def test_unrelated_resume_quotes_cannot_prove_skills():
     ])
     assert [r.status for r in verdict.requirements] == ["missing", "partial", "met"]
     assert verdict.decision == "skip"
+
+
+TOOLS = "Experience with pandas, NumPy, OpenCV, Jupyter, SQL, or related data and ML tooling"
+SKILLS = "Skills: PyTorch, YOLOv8, OpenCV, Pandas, NumPy. Comfortable with data."
+
+
+@pytest.mark.parametrize("status,quote", [
+    ("met", "Pandas, NumPy and OpenCV, Jupyter"),  # real skills in a different order, plus one that is not there
+    ("missing", None),                             # overlooked by the model
+])
+def test_listed_tools_in_the_resume_are_not_called_missing(status, quote):
+    item = {"requirements": [req("Data tooling", TOOLS, status, quote)]}
+    found = verify_evidence(item, TOOLS, SKILLS, [])[0][0]
+    assert found.status == "met"
+    assert "OpenCV" in found.resume_quote and "Jupyter" not in found.resume_quote
+
+
+def test_generic_words_do_not_count_as_evidence():
+    job = "Comfortable working with data, design or research"
+    found = verify_evidence({"requirements": [req("Data", job, "missing")]}, job, SKILLS, [])[0][0]
+    assert found.status == "missing"
 
 
 def test_repeated_requirement_counts_once():

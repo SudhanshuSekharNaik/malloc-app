@@ -227,7 +227,7 @@ def check_url_security_and_shorteners(url: Optional[str]) -> AuthenticityCheckIt
         return AuthenticityCheckItem(
             name="url_security_and_domain",
             status="pass",
-            detail=f"Secure HTTPS connection on verified domain ({hostname})."
+            detail=f"The link uses HTTPS ({hostname}). This does not prove who runs the site."
         )
     except Exception as exc:
         return AuthenticityCheckItem(
@@ -619,12 +619,18 @@ def compute_overall_authenticity_risk(
         return risk_level, risk_score, verdict_label, summary
 
     # Rule 3: Low Risk Condition
+    checks = ["the rule checks"]
+    if layer2_classifier.status == "completed":
+        checks.append("the ML classifier")
+    if layer3_llm.status == "completed":
+        checks.append("the AI review")
     risk_level = "low"
     risk_score = 15
     verdict_label = "Low Risk (Nominal)"
     summary = (
         "Standard professional posting patterns observed. No upfront fee requirements, generic email domains, "
-        "or private messenger screening signals were identified across rule checks, ML classification, and pattern retrieval."
+        f"or private messenger screening signals were identified by {' and '.join(checks)}. "
+        "A low score is not proof that the job is real, so confirm it on the company's own website."
     )
     return risk_level, risk_score, verdict_label, summary
 

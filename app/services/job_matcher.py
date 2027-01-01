@@ -24,8 +24,12 @@ Perform a rigorous, fair, and constructive evaluation:
 4. Provide concrete, actionable recommendations on how to tailor the resume for this exact role.
 5. Write a concise, compelling 2-3 sentence tailored pitch for a cover letter or LinkedIn outreach to the hiring manager.
 
+Use only what the resume and the posting state. Never fill gaps with what a company or role "typically" asks for.
+If the posting text is not a job description (a menu, search page, login page or error), reply only {"is_job": false}.
+
 You MUST reply ONLY with a valid JSON object strictly adhering to this schema:
 {
+  "is_job": true,
   "match_score": 85,
   "verdict": "Strong Match",
   "company": "Company Name",
@@ -67,6 +71,13 @@ class MatcherError(RuntimeError):
     """Raised when match analysis fails."""
 
 
+class NotAJobError(MatcherError):
+    """Raised when the text is not a job description, so no score would be honest."""
+
+    def __init__(self) -> None:
+        super().__init__("This text has no job description in it. Paste the real description, then score again.")
+
+
 def _heuristic_match(
     resume_text: str,
     job_description: str,
@@ -92,7 +103,7 @@ def _heuristic_match(
     # Find skills mentioned in JD
     jd_skills = [s for s in COMMON_SKILLS if re.search(r'\b' + re.escape(s.lower()) + r'\b', jd_lower)]
     if not jd_skills:
-        jd_skills = ["Software Engineering", "API Design", "Problem Solving", "Collaboration"]
+        raise NotAJobError()
 
     matched_skills = [s for s in jd_skills if re.search(r'\b' + re.escape(s.lower()) + r'\b', resume_lower)]
     missing_skills = [s for s in jd_skills if s not in matched_skills]
@@ -177,7 +188,7 @@ Analyze and return the comparison JSON object now:"""
     messages = [{"role": "user", "content": prompt}]
 
     try:
-        raw_response = call_llm(messages, system=MATCHER_SYSTEM_PROMPT)
+        raw_response = call_llm(messages, system=MATCHER_SYSTEM_PROMPT, max_tokens=2500)
     except LLMError as exc:
         err_msg = str(exc)
         logger.warning("LLM call failed (%s), utilizing heuristic matcher fallback", err_msg)
@@ -194,12 +205,16 @@ Analyze and return the comparison JSON object now:"""
 
     try:
         data = json.loads(cleaned)
+        if data.get("is_job") is False:
+            raise NotAJobError()
         # Ensure company and role are filled if hints provided
         if not data.get("company") and company_hint:
             data["company"] = company_hint
         if not data.get("role_title") and role_hint:
             data["role_title"] = role_hint
         return MatchAnalysisResult.model_validate(data)
+    except NotAJobError:
+        raise
     except Exception as exc:
         logger.error("Failed to parse LLM matcher output: %s\nRaw output: %s", exc, raw_response)
         return _heuristic_match(resume_text, job_description, company_hint, role_hint)

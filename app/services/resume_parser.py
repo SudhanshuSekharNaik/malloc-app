@@ -5,6 +5,7 @@ Extracts structured and plain text from PDF and TXT resume files.
 """
 import io
 import logging
+import re
 from pypdf import PdfReader
 
 logger = logging.getLogger("memora.resume_parser")
@@ -52,3 +53,24 @@ def extract_resume_text(file_bytes: bytes, filename: str) -> str:
             return file_bytes.decode("utf-8")
         except UnicodeDecodeError:
             return parse_pdf_resume(file_bytes)
+
+
+BULLET = re.compile(r"^(?:[•*\-–—◦▪●]|\d+[.)]\s)\s*")
+
+
+def join_wrapped_bullets(text: str) -> str:
+    """PDF text breaks long bullets over several lines. This puts each bullet back on one line."""
+    joined: list[str] = []
+    open_bullet = False
+    for line in (raw.strip() for raw in text.splitlines()):
+        if BULLET.match(line):
+            joined.append(line)
+            open_bullet = True
+        elif open_bullet and line and not line.isupper() and "|" not in line and len(joined[-1]) >= 60:
+            joined[-1] += f" {line}"
+        else:
+            joined.append(line)
+            open_bullet = False
+        if joined[-1].endswith((".", "!", ":")):
+            open_bullet = False
+    return "\n".join(joined)

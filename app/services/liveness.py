@@ -11,7 +11,6 @@ Rule: calling a live job "closed" costs the user a real opportunity, so
 Approach inspired by career-ops (MIT, github.com/career-ops-hq/career-ops).
 """
 import html
-import json
 import logging
 import re
 from datetime import date, datetime, timezone
@@ -19,11 +18,10 @@ from typing import Literal, Optional
 from urllib.parse import unquote, urlparse
 
 import httpx
-from bs4 import BeautifulSoup
 from pydantic import BaseModel
 
 from app.services.safe_fetch import fetch_public_page
-from app.services.scraper import USER_AGENT, clean_text, parse_job_html
+from app.services.scraper import USER_AGENT, clean_text, find_job_posting_data, parse_job_html
 
 logger = logging.getLogger("memora.liveness")
 
@@ -85,7 +83,7 @@ def resolve_board_api(url: str) -> Optional[dict]:
 def _check_board(client: httpx.Client, target: dict) -> Optional[Liveness]:
     """Returns None when the API is inconclusive and the page should be read instead."""
     board, org = target["board"], target["org"]
-    source = f"{board} API"
+    source = f"{board.title()} job board"
     resp = client.get(target["api"])
 
     # Only Greenhouse's 404 proves removal: Lever hides some live postings from
@@ -120,19 +118,9 @@ def _check_board(client: httpx.Client, target: dict) -> Optional[Liveness]:
 
 
 def _valid_through(page: str) -> Optional[date]:
-    """Reads validThrough from a page's single JobPosting JSON-LD block."""
-    found = []
-    for tag in BeautifulSoup(page, "html.parser").find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(tag.string or "")
-        except ValueError:
-            continue
-        nodes = data if isinstance(data, list) else data.get("@graph", [data]) if isinstance(data, dict) else []
-        found += [n for n in nodes if isinstance(n, dict) and n.get("@type") == "JobPosting"]
-    if len(found) != 1:  # several postings means a listing page, not this job
-        return None
+    posting = find_job_posting_data(page) or {}
     try:
-        return date.fromisoformat(str(found[0].get("validThrough", ""))[:10])
+        return date.fromisoformat(str(posting.get("validThrough", ""))[:10])
     except ValueError:
         return None
 
@@ -147,9 +135,8 @@ def _check_page(client: httpx.Client, url: str) -> Liveness:
 
     page = resp.text
     job = parse_job_html(url, page)
-    details = dict(source="job page", company="" if job.company == "Unknown Company" else job.company,
-                   role_title="" if job.role_title == "Job Position" else job.role_title,
-                   description=job.description if job.success else "")
+    details = dict(source="job page", company=job.company, role_title=job.role_title,
+                   description=job.description)
 
     notice = CLOSED_NOTICE.search(clean_text(page))
     if notice:

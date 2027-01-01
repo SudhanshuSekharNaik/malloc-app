@@ -50,7 +50,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="/static/style.css?v=2.8.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=2.9.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
 </head>
 
@@ -119,19 +119,18 @@
         <button class="nav-item w-full text-left" data-tab="tab-authenticity">
           <span class="material-symbols-outlined">security</span>
           <span class="flex-1">AUTHENTICITY</span>
-          <span class="cyber-badge cyber-badge-cyan">RAG</span>
+          <span class="cyber-badge cyber-badge-cyan">AI</span>
         </button>
 
         <button class="nav-item w-full text-left" data-tab="tab-insights">
           <span class="material-symbols-outlined">domain</span>
           <span class="flex-1">COMPANY_INSIGHTS</span>
-          <span class="cyber-badge cyber-badge-magenta">ML</span>
+          <span class="cyber-badge cyber-badge-magenta">AI</span>
         </button>
 
         <button class="nav-item w-full text-left" data-tab="tab-outreach">
           <span class="material-symbols-outlined">send</span>
           <span class="flex-1">APPLY_VIA_EMAIL</span>
-          <span class="cyber-badge cyber-badge-cyan">OAUTH</span>
         </button>
 
         <button class="nav-item w-full text-left" data-tab="tab-jobs">
@@ -317,7 +316,7 @@
 
                     <textarea id="chat-input" class="flex-1 bg-transparent border-none outline-none resize-none font-label-mono text-[13px] text-on-surface placeholder:text-text-muted p-2 min-h-[44px] max-h-32 focus:ring-0" placeholder="> EXECUTE COMMAND OR TYPE MESSAGE..." rows="1"></textarea>
 
-                    <button type="submit" id="btn-send" class="bg-primary/10 text-primary border border-primary p-2 hover:bg-primary hover:text-background transition-all duration-200 flex items-center justify-center h-10 w-10 shrink-0 glow-primary">
+                    <button type="submit" id="btn-send" class="bg-primary/10 text-primary border border-primary p-2 hover:bg-primary/20 transition-all duration-200 flex items-center justify-center h-10 w-10 shrink-0 glow-primary">
                       <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">send</span>
                     </button>
                   </form>
@@ -533,7 +532,7 @@
                     </div>
 
                     <div class="flex gap-2">
-                      <button type="button" id="btn-run-match" class="flex-1 py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-primary hover:text-background transition-all glow-primary flex items-center justify-center gap-2">
+                      <button type="button" id="btn-run-match" class="flex-1 py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined">bolt</span>
                         <span>MATCH & SCORE RESUME</span>
                       </button>
@@ -646,15 +645,15 @@
                   </div>
 
                   <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <button type="button" id="btn-add-matched-to-tracker" class="w-full py-3 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-secondary hover:text-background transition-all glow-secondary flex items-center justify-center gap-1.5">
+                    <button type="button" id="btn-add-matched-to-tracker" class="w-full py-3 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all glow-secondary flex items-center justify-center gap-1.5">
                       <span class="material-symbols-outlined text-[17px]">add_task</span>
                       <span>LOG TO TRACKER</span>
                     </button>
-                    <button type="button" id="btn-matcher-inspect-insights" class="w-full py-3 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-primary hover:text-background transition-all glow-primary flex items-center justify-center gap-1.5">
+                    <button type="button" id="btn-matcher-inspect-insights" class="w-full py-3 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-1.5">
                       <span class="material-symbols-outlined text-[17px]">domain</span>
                       <span>INSIGHTS</span>
                     </button>
-                    <button type="button" id="btn-matcher-apply-email" class="w-full py-3 bg-accent/10 border border-accent text-accent font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-accent hover:text-background transition-all glow-accent flex items-center justify-center gap-1.5">
+                    <button type="button" id="btn-matcher-apply-email" class="w-full py-3 bg-accent/10 border border-accent text-accent font-label-mono text-[11px] font-bold uppercase tracking-widest hover:bg-accent/20 transition-all glow-accent flex items-center justify-center gap-1.5">
                       <span class="material-symbols-outlined text-[17px]">send</span>
                       <span>APPLY VIA EMAIL</span>
                     </button>
@@ -673,7 +672,7 @@
           <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
             <div class="border-b border-outline-variant/30 pb-4">
               <h2 class="font-headline-lg text-headline-lg text-on-surface">ATS_PARSEABILITY_AUDIT</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// RULE-BASED STRUCTURE VALIDATION + HUGGINGFACE BERT ENTITY SIGNALS</p>
+              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// CAN HIRING SOFTWARE READ YOUR RESUME?</p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -690,9 +689,9 @@
                     </div>
 
                     <div class="p-6 border border-dashed border-outline-variant hover:border-primary cursor-pointer text-center transition-colors bg-surface-container-low" id="ats-resume-dropzone">
-                      <input type="file" id="ats-resume-file-input" accept=".pdf,.txt,.md,.docx" class="hidden"/>
+                      <input type="file" id="ats-resume-file-input" accept=".pdf,.txt,.md" class="hidden"/>
                       <span class="material-symbols-outlined text-primary text-[28px] mb-1">upload_file</span>
-                      <p class="font-label-mono text-[11px]">Click or drag & drop PDF/TXT/DOCX file</p>
+                      <p class="font-label-mono text-[11px]">Click or drag & drop PDF/TXT file</p>
                     </div>
 
                     <div>
@@ -700,7 +699,7 @@
                       <textarea id="ats-resume-text" rows="8" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Resume text will appear here automatically..."></textarea>
                     </div>
 
-                    <button type="button" id="btn-run-ats-check" class="w-full py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-primary hover:text-background transition-all glow-primary flex items-center justify-center gap-2">
+                    <button type="button" id="btn-run-ats-check" class="w-full py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-2">
                       <span class="material-symbols-outlined">verified_user</span>
                       <span>RUN ATS PARSEABILITY AUDIT</span>
                     </button>
@@ -716,7 +715,7 @@
                     <span class="material-symbols-outlined text-[36px] text-primary text-glow-primary">verified</span>
                   </div>
                   <p class="font-body-md text-[13px] text-on-surface-variant max-w-sm">
-                    Evaluates parseability, section structure, contact detectability, table formatting, and BERT entity extraction.
+                    Evaluates parseability, section structure, contact detectability, and table formatting.
                   </p>
                 </div>
 
@@ -724,7 +723,7 @@
                 <div id="ats-loading-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-secondary flex flex-col items-center justify-center text-center gap-4 min-h-[350px] hidden">
                   <div class="spinner"></div>
                   <h4 class="font-headline-lg text-[18px] text-secondary">AUDITING_PARSEABILITY...</h4>
-                  <p class="font-label-mono text-[11px] text-on-surface-variant">Executing deterministic checks and BERT entity models...</p>
+                  <p class="font-label-mono text-[11px] text-on-surface-variant">Checking format, sections and contact details...</p>
                 </div>
 
                 <!-- Results View -->
@@ -749,7 +748,7 @@
                   </div>
 
                   <div class="bg-surface-container border border-outline-variant p-5 tech-card">
-                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-3">// BERT_ENTITY_&_DOMAIN_SIGNALS</h4>
+                    <h4 class="font-label-mono text-[11px] text-primary uppercase mb-3">// OPTIONAL MODEL CHECKS</h4>
                     <div class="space-y-2" id="ats-ml-checks-list"></div>
                   </div>
 
@@ -770,7 +769,7 @@
           <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
             <div class="border-b border-outline-variant/30 pb-4">
               <h2 class="font-headline-lg text-headline-lg text-on-surface">JOB_AUTHENTICITY_AUDIT</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// HYBRID 3-LAYER FRAUD RISK DETECTION & RAG REASONING ENGINE</p>
+              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// RULE CHECKS + AI REVIEW AGAINST KNOWN SCAM PATTERNS</p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -838,7 +837,7 @@
                   </div>
                   <h3 class="font-headline-lg text-[20px] text-on-surface">AWAITING_JOB_POSTING_INPUT</h3>
                   <p class="font-label-mono text-[12px] text-on-surface-variant max-w-md">
-                    Input a job posting URL or paste the raw description text to run a 3-layer security audit across heuristic red flags, BERT classification, and RAG fraud pattern reasoning.
+                    Input a job posting URL or paste the raw description text to check it for scam warning signs.
                   </p>
                 </div>
 
@@ -846,7 +845,7 @@
                   <div class="spinner"></div>
                   <h4 class="font-headline-lg text-[18px] text-secondary" id="auth-loading-title">AUDITING_POSTING_LEGITIMACY...</h4>
                   <p class="font-label-mono text-[11px] text-on-surface-variant" id="auth-loading-subtitle">
-                    Running Layer 1 heuristics, Layer 2 BERT classifier, and Layer 3 RAG pattern retrieval...
+                    Running rule checks and the AI review...
                   </p>
                 </div>
 
@@ -867,7 +866,7 @@
 
                   <div class="bg-surface-container border border-outline-variant p-5 tech-card">
                     <div class="flex justify-between items-center mb-3">
-                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// LAYER 1: HEURISTIC RED-FLAG CHECKS</h4>
+                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// RULE CHECKS</h4>
                       <span class="font-label-mono text-[11px] text-on-surface-variant" id="auth-l1-counts">6 checks evaluated</span>
                     </div>
                     <div class="space-y-2.5" id="auth-layer1-list"></div>
@@ -875,7 +874,7 @@
 
                   <div class="bg-surface-container border border-outline-variant p-5 tech-card">
                     <div class="flex justify-between items-center mb-3">
-                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// LAYER 2: BERT ML CLASSIFIER SIGNAL</h4>
+                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// SCAM CLASSIFIER MODEL</h4>
                       <span class="cyber-badge cyber-badge-cyan">BERT-BASE</span>
                     </div>
                     <div class="space-y-3" id="auth-layer2-content"></div>
@@ -883,8 +882,8 @@
 
                   <div class="bg-surface-container border border-outline-variant p-5 tech-card">
                     <div class="flex justify-between items-center mb-3">
-                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// LAYER 3: RAG-AUGMENTED REASONING</h4>
-                      <span class="cyber-badge cyber-badge-magenta">RAG + LLM</span>
+                      <h4 class="font-label-mono text-[11px] text-primary uppercase">// AI REVIEW</h4>
+                      <span class="cyber-badge cyber-badge-magenta">LLM</span>
                     </div>
                     <div class="space-y-3" id="auth-layer3-content"></div>
                   </div>
@@ -901,7 +900,7 @@
           <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
             <div class="border-b border-outline-variant/30 pb-4">
               <h2 class="font-headline-lg text-headline-lg text-on-surface">COMPANY_INSIGHTS_SYS</h2>
-              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// TRANSFORMER-POWERED SIZE CLASSIFICATION, INDUSTRY TAGGING, CULTURE SENTIMENT &amp; INTERVIEW INTELLIGENCE</p>
+              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// FACTS FROM THE COMPANY'S OWN TEXT, WITH THE QUOTE BEHIND EACH ONE</p>
             </div>
 
             <!-- Preset & Search Bar -->
@@ -909,10 +908,9 @@
               <div class="flex items-center justify-between flex-wrap gap-2">
                 <h3 class="font-label-mono text-[12px] text-primary uppercase tracking-wider">// TARGET ENTITY PROFILING</h3>
                 <div class="flex gap-2 flex-wrap">
-                  <span class="font-label-mono text-[11px] text-on-surface-variant self-center">QUICK PRESETS:</span>
-                  <button type="button" class="preset-btn" id="btn-insight-preset-stripe">⚡ STRIPE (MNC)</button>
-                  <button type="button" class="preset-btn" id="btn-insight-preset-startup">🚀 ROBOTICS LAB (STARTUP)</button>
-                  <button type="button" class="preset-btn" id="btn-insight-preset-conflict">⚠️ CONFLICT DEMO (DISAGREEMENT)</button>
+                  <span class="font-label-mono text-[11px] text-on-surface-variant self-center">EXAMPLES:</span>
+                  <button type="button" class="preset-btn" id="btn-insight-preset-stripe">⚡ STRIPE</button>
+                  <button type="button" class="preset-btn" id="btn-insight-preset-startup">🚀 ROBOTICS STARTUP</button>
                 </div>
               </div>
 
@@ -922,7 +920,7 @@
                   <input type="text" id="insight-company-input" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="e.g. Stripe, OpenAI, Acme Corp"/>
                 </div>
                 <div class="md:col-span-4">
-                  <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Company Website / URL (Optional)</label>
+                  <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Company Website</label>
                   <input type="url" id="insight-url-input" class="w-full p-2.5 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://stripe.com"/>
                 </div>
                 <div class="md:col-span-4">
@@ -932,11 +930,11 @@
               </div>
 
               <div>
-                <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">About / Company Description / Job Post Snippets (Optional)</label>
+                <label class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Or paste its About page or a job description</label>
                 <textarea id="insight-about-input" rows="3" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface" placeholder="Paste company overview, about page, or job description snippets..."></textarea>
               </div>
 
-              <button type="button" id="btn-run-insights" class="w-full py-3.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-secondary hover:text-background transition-all glow-secondary flex items-center justify-center gap-2">
+              <button type="button" id="btn-run-insights" class="w-full py-3.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all glow-secondary flex items-center justify-center gap-2">
                 <span class="material-symbols-outlined">analytics</span>
                 <span id="insight-btn-label">GENERATE COMPANY INTELLIGENCE</span>
               </button>
@@ -949,147 +947,18 @@
                 <span class="material-symbols-outlined text-[36px] text-secondary text-glow-secondary">domain</span>
               </div>
               <p class="font-body-md text-[13px] text-on-surface-variant max-w-md">
-                Enter a company name or choose a preset to generate Zero-Shot BART size classification, DistilBERT industry classification, and SST-2 sentiment culture synthesis.
+                Add the company's website or paste some text about it. Every fact shown comes with the words it was taken from.
               </p>
             </div>
 
             <!-- Loading State -->
             <div id="insight-loading-state" class="bg-surface-container border border-outline-variant p-8 tech-card glow-secondary flex flex-col items-center justify-center text-center gap-4 min-h-[300px] hidden">
               <div class="spinner"></div>
-              <h4 class="font-headline-lg text-[18px] text-secondary">SYNTHESIZING_COMPANY_INTELLIGENCE...</h4>
-              <p class="font-label-mono text-[11px] text-on-surface-variant">Running BART Zero-Shot + DistilBERT Industry + DistilBERT SST-2 Culture Scoring...</p>
+              <h4 class="font-headline-lg text-[18px] text-secondary">READING_COMPANY_INFO...</h4>
+              <p class="font-label-mono text-[11px] text-on-surface-variant">Reading the source text...</p>
             </div>
 
-            <!-- Results View -->
-            <div id="insight-results-view" class="space-y-6 hidden">
-              <!-- URL Mismatch Warning Alert -->
-              <div id="insight-url-mismatch-alert" class="p-3.5 bg-warning/15 border border-warning text-warning font-label-mono text-[12px] rounded-sm hidden flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-[20px] shrink-0 text-warning">warning</span>
-                <div>
-                  <strong class="uppercase font-bold tracking-wider">// POTENTIAL DOMAIN / COMPANY MISMATCH:</strong>
-                  <div class="text-[11.5px] text-on-surface/90 mt-1" id="insight-url-mismatch-text"></div>
-                </div>
-              </div>
-
-              <!-- Top Overview Row -->
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Classification Card (Left 6 cols) -->
-                <div class="lg:col-span-6 bg-surface-container border border-outline-variant p-6 tech-card glow-primary space-y-4">
-                  <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3">
-                    <span class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-widest">// LAYER 1: SIZE &amp; INDUSTRY PROFILE</span>
-                    <span class="cyber-badge cyber-badge-cyan" id="insight-industry-badge">INDUSTRY</span>
-                  </div>
-
-                  <div class="space-y-2">
-                    <div class="text-[24px] font-display-lg text-primary font-bold" id="insight-company-title">--</div>
-                    <div class="flex items-center gap-3 flex-wrap">
-                      <span class="px-3 py-1 bg-primary/10 border border-primary text-primary font-label-mono text-[12px] uppercase font-bold" id="insight-size-label">AWAITING_INPUT</span>
-                      <span class="font-label-mono text-[11px] text-on-surface-variant" id="insight-size-confidence">Confidence: --%</span>
-                    </div>
-                  </div>
-
-                  <!-- Low Confidence Data Quality Alert Banner -->
-                  <div id="insight-low-data-alert" class="p-3 bg-error/10 border border-error text-error font-label-mono text-[11.5px] rounded-sm hidden flex items-start gap-2">
-                    <span class="material-symbols-outlined text-[18px] shrink-0">info</span>
-                    <div>
-                      <strong>LOW GROUNDING DATA WARNING:</strong>
-                      <div class="text-[11px] text-error/90 mt-0.5" id="insight-low-data-text">Workforce headcount and founding year could not be verified. Classification is ungrounded.</div>
-                    </div>
-                  </div>
-
-                  <!-- Disagreement Alert Banner -->
-                  <div id="insight-disagreement-alert" class="p-3 bg-warning/10 border border-warning text-warning font-label-mono text-[11.5px] rounded-sm hidden flex items-start gap-2">
-                    <span class="material-symbols-outlined text-[18px] shrink-0">warning</span>
-                    <div>
-                      <strong>SIGNAL DISAGREEMENT DETECTED:</strong>
-                      <div class="text-[11px] text-warning/90 mt-0.5">The classifier prediction conflicts with extracted numeric facts (employee count / founding year). Verify context manually.</div>
-                    </div>
-                  </div>
-
-                  <!-- Zero-Shot All Scores Breakdown -->
-                  <div class="space-y-2">
-                    <div class="font-label-mono text-[11px] text-on-surface-variant uppercase">// ZERO-SHOT SCORE DISTRIBUTION (facebook/bart-large-mnli)</div>
-                    <div class="space-y-1.5 font-label-mono text-[11px]" id="insight-all-scores-list"></div>
-                  </div>
-
-                  <!-- Extracted Facts -->
-                  <div class="grid grid-cols-2 gap-3 pt-2 border-t border-outline-variant/30">
-                    <div class="p-2.5 bg-surface-container-low border border-outline-variant">
-                      <span class="font-label-mono text-[10px] text-on-surface-variant block uppercase">WORKFORCE ESTIMATE</span>
-                      <span class="font-label-mono text-[13px] text-secondary font-bold" id="insight-employees-val">--</span>
-                    </div>
-                    <div class="p-2.5 bg-surface-container-low border border-outline-variant">
-                      <span class="font-label-mono text-[10px] text-on-surface-variant block uppercase">FOUNDED YEAR</span>
-                      <span class="font-label-mono text-[13px] text-secondary font-bold" id="insight-founded-val">--</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Culture & Sentiment Card (Right 6 cols) -->
-                <div class="lg:col-span-6 bg-surface-container border border-outline-variant p-6 tech-card glow-secondary space-y-4">
-                  <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3">
-                    <span class="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-widest">// LAYER 3: CULTURE &amp; SENTIMENT BREAKDOWN</span>
-                    <span class="font-label-mono text-[10px] text-secondary">distilbert-sst2</span>
-                  </div>
-
-                  <!-- Sentiment Meter -->
-                  <div class="space-y-2">
-                    <div class="flex justify-between items-center font-label-mono text-[11px]">
-                      <span class="text-on-surface font-bold">QUANTIFIABLE SENTIMENT TALLY</span>
-                      <span class="text-secondary font-bold" id="insight-sentiment-summary">6 POSITIVE / 2 NEGATIVE (75% POSITIVE)</span>
-                    </div>
-                    <div class="w-full h-3 bg-surface-container-low rounded-full overflow-hidden flex border border-outline-variant" id="insight-sentiment-bar-track">
-                      <div class="bg-secondary h-full transition-all" id="insight-sentiment-pos-bar" style="width: 75%;"></div>
-                      <div class="bg-error h-full transition-all" id="insight-sentiment-neg-bar" style="width: 25%;"></div>
-                    </div>
-                    <div class="font-label-mono text-[10.5px] text-on-surface-variant" id="insight-signal-strength-note"></div>
-                  </div>
-
-                  <!-- Praised & Criticized Aspects -->
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                    <div class="space-y-2">
-                      <div class="font-label-mono text-[11px] text-primary flex items-center gap-1 font-bold">
-                        <span class="material-symbols-outlined text-[16px]">thumb_up</span>
-                        <span>PRAISED ASPECTS</span>
-                      </div>
-                      <ul class="space-y-1.5 text-[12px] font-body-md text-on-surface/90" id="insight-praised-list"></ul>
-                    </div>
-                    <div class="space-y-2">
-                      <div class="font-label-mono text-[11px] text-warning flex items-center gap-1 font-bold">
-                        <span class="material-symbols-outlined text-[16px]">thumb_down</span>
-                        <span>CRITICIZED ASPECTS</span>
-                      </div>
-                      <ul class="space-y-1.5 text-[12px] font-body-md text-on-surface/90" id="insight-criticized-list"></ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Layer 4: Interview Intelligence Card -->
-              <div class="bg-surface-container border border-outline-variant p-6 tech-card space-y-4">
-                <div class="border-b border-outline-variant/30 pb-3 flex items-center justify-between">
-                  <h3 class="font-label-mono text-label-mono text-primary uppercase">// LAYER 4: INTERVIEW INTELLIGENCE &amp; PREPARATION BLUEPRINT</h3>
-                  <span class="font-label-mono text-[10px] text-on-surface-variant">CURATED BEST PRACTICES</span>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div class="space-y-2">
-                    <div class="font-label-mono text-[11px] text-secondary font-bold">// KEY FOCUS AREAS</div>
-                    <div class="flex flex-wrap gap-1.5" id="insight-focus-areas-tags"></div>
-                  </div>
-
-                  <div class="space-y-2">
-                    <div class="font-label-mono text-[11px] text-secondary font-bold">// PROCESS STAGES</div>
-                    <ol class="space-y-1.5 text-[12px] font-body-md text-on-surface/90 list-decimal list-inside" id="insight-process-stages-list"></ol>
-                  </div>
-
-                  <div class="space-y-2">
-                    <div class="font-label-mono text-[11px] text-secondary font-bold">// TARGETED PREPARATION TIPS</div>
-                    <ul class="space-y-1.5 text-[12px] font-body-md text-on-surface/90 list-disc list-inside" id="insight-prep-tips-list"></ul>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div id="insight-results-view" class="space-y-6 hidden" aria-live="polite"></div>
           </div>
         </section>
 
@@ -1178,7 +1047,7 @@
                       <textarea id="outreach-jd-text" rows="8" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface leading-relaxed" placeholder="🏢 Company: Rayo Innovations Pvt. Ltd.&#10;💼 Open Positions:&#10;* Web Designer&#10;* Graphic Designer&#10;* Android Developer&#10;* iOS Developer&#10;🎯 Experience: 0–1 Year / Freshers&#10;📍 Location: Shyamal, Ahmedabad&#10;🗓️ Working Days: 5 Days a Week&#10;📧 Apply Via: hr@rayoinnovations.com&#10;📞 Contact: +91 8799493952"></textarea>
                     </div>
 
-                    <button type="button" id="btn-parse-outreach" class="w-full py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[12.5px] font-bold uppercase tracking-widest hover:bg-primary hover:text-background transition-all glow-primary flex items-center justify-center gap-2">
+                    <button type="button" id="btn-parse-outreach" class="w-full py-3.5 bg-primary/10 border border-primary text-primary font-label-mono text-[12.5px] font-bold uppercase tracking-widest hover:bg-primary/20 transition-all glow-primary flex items-center justify-center gap-2">
                       <span class="material-symbols-outlined text-[18px]">document_scanner</span>
                       <span>PARSE JOB POSTING DETAILS</span>
                     </button>
@@ -1256,7 +1125,7 @@
                       </div>
                     </div>
 
-                    <button type="button" id="btn-draft-outreach" class="w-full py-3.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[12.5px] font-bold uppercase tracking-widest hover:bg-secondary hover:text-background transition-all glow-secondary flex items-center justify-center gap-2">
+                    <button type="button" id="btn-draft-outreach" class="w-full py-3.5 bg-secondary/10 border border-secondary text-secondary font-label-mono text-[12.5px] font-bold uppercase tracking-widest hover:bg-secondary/20 transition-all glow-secondary flex items-center justify-center gap-2">
                       <span class="material-symbols-outlined text-[18px]">auto_fix_high</span>
                       <span>DRAFT PERSONALIZED APPLICATION EMAIL</span>
                     </button>
@@ -1291,7 +1160,7 @@
                   <div id="outreach-step3-loading" class="p-8 text-center space-y-3 hidden min-h-[220px] flex flex-col items-center justify-center">
                     <div class="spinner"></div>
                     <p class="font-label-mono text-[12px] text-secondary">Synthesizing resume-grounded draft &amp; auditing skills...</p>
-                    <p class="font-label-mono text-[10px] text-on-surface-variant">Checking Anti-Cliché Blocklist &amp; BERT Token Extraction</p>
+                    <p class="font-label-mono text-[10px] text-on-surface-variant">Checking clichés and unsupported claims</p>
                   </div>
 
                   <!-- Draft Content Form -->
@@ -1333,7 +1202,7 @@
                   <div class="border-b border-outline-variant/30 pb-3 mb-4 flex items-center justify-between">
                     <div>
                       <h3 class="font-label-mono text-label-mono text-accent uppercase">// STEP 4: GMAIL OAUTH &amp; USER-INITIATED SEND</h3>
-                      <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5">// OFFICIAL GMAIL API — GMAIL.SEND SCOPE ONLY — NEVER AUTO-SENDS</p>
+                      <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5">// OFFICIAL GMAIL API — SEND-ONLY ACCESS — NEVER AUTO-SENDS</p>
                     </div>
                   </div>
 
@@ -1352,12 +1221,12 @@
                           <span id="outreach-auth-card-status">Gmail Not Connected</span>
                         </div>
                         <p class="font-label-mono text-[10px] text-on-surface-variant mt-0.5" id="outreach-auth-card-desc">
-                          Requires one-time OAuth authorization (<code>https://www.googleapis.com/auth/gmail.send</code>).
+                          Connect once to allow sending. malloc() can never read your inbox.
                         </p>
                       </div>
 
                       <div class="flex gap-2">
-                        <button type="button" id="btn-outreach-connect-gmail" class="px-3.5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] font-bold uppercase hover:bg-primary hover:text-background transition-all">
+                        <button type="button" id="btn-outreach-connect-gmail" class="px-3.5 py-2 bg-primary/10 border border-primary text-primary font-label-mono text-[11px] font-bold uppercase hover:bg-primary/20 transition-all">
                           CONNECT GMAIL
                         </button>
                         <button type="button" id="btn-outreach-disconnect-gmail" class="px-3 py-2 bg-surface-container-high border border-outline-variant text-on-surface-variant font-label-mono text-[11px] uppercase hover:bg-error/20 hover:text-error transition-all hidden">
@@ -1379,9 +1248,9 @@
                     </div>
 
                     <!-- Explicit Send Button -->
-                    <button type="button" id="btn-send-outreach" class="w-full py-4 bg-accent/10 border border-accent text-accent font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-accent hover:text-background transition-all glow-accent flex items-center justify-center gap-2">
+                    <button type="button" id="btn-send-outreach" disabled class="disabled:opacity-50 disabled:cursor-not-allowed w-full py-4 bg-accent/10 border border-accent text-accent font-label-mono text-[13px] font-bold uppercase tracking-widest hover:bg-accent/20 transition-all glow-accent flex items-center justify-center gap-2">
                       <span class="material-symbols-outlined text-[20px]">send</span>
-                      <span>SEND APPLICATION VIA GMAIL</span>
+                      <span id="outreach-send-label">CONNECT GMAIL TO SEND</span>
                     </button>
 
                     <!-- Send Progress / Success Card -->
@@ -1437,41 +1306,26 @@
               <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-primary">
                 <div class="font-label-mono text-on-surface-variant mb-1 text-[11px]">TOTAL_TRANSMISSIONS</div>
                 <div class="font-display-lg text-[36px] text-primary text-glow-primary font-bold" id="stat-total-jobs">0</div>
-                <div class="mt-3 h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                  <div class="h-full bg-primary w-full opacity-50"></div>
-                </div>
               </div>
 
               <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-secondary">
                 <div class="font-label-mono text-secondary mb-1 text-[11px]">ACTIVE_PROCESSES</div>
                 <div class="font-display-lg text-[36px] text-secondary text-glow-secondary font-bold" id="stat-active-jobs">0</div>
-                <div class="mt-3 h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                  <div class="h-full bg-secondary w-1/2 shadow-[0_0_8px_#00eefc]"></div>
-                </div>
               </div>
 
               <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-secondary">
                 <div class="font-label-mono text-secondary mb-1 text-[11px]">CONFIRMED_OFFERS</div>
                 <div class="font-display-lg text-[36px] text-secondary text-glow-secondary font-bold" id="stat-offer-jobs">0</div>
-                <div class="mt-3 h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                  <div class="h-full bg-secondary w-full shadow-[0_0_8px_#00eefc]"></div>
-                </div>
               </div>
 
               <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-error">
                 <div class="font-label-mono text-error mb-1 text-[11px]">REJECTED</div>
                 <div class="font-display-lg text-[36px] text-error font-bold" id="stat-rejected-jobs">0</div>
-                <div class="mt-3 h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                  <div class="h-full bg-error w-full opacity-70"></div>
-                </div>
               </div>
 
               <div class="bg-surface-container border border-outline-variant p-5 tech-card glow-error">
                 <div class="font-label-mono text-error mb-1 text-[11px]">FOLLOW_UPS_DUE</div>
                 <div class="font-display-lg text-[36px] text-error font-bold" id="stat-due-jobs">0</div>
-                <div class="mt-3 h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
-                  <div class="h-full bg-error w-1/3"></div>
-                </div>
               </div>
             </div>
 
@@ -1522,7 +1376,7 @@
                 Access the live interactive Swagger UI explorer directly embedded or open in a separate window:
               </p>
               <div class="flex gap-4">
-                <a href="/docs" target="_blank" class="px-5 py-2.5 bg-primary/10 border border-primary text-primary font-label-mono text-[12px] uppercase hover:bg-primary hover:text-background transition-all glow-primary inline-flex items-center gap-2">
+                <a href="/docs" target="_blank" class="px-5 py-2.5 bg-primary/10 border border-primary text-primary font-label-mono text-[12px] uppercase hover:bg-primary/20 transition-all glow-primary inline-flex items-center gap-2">
                   <span class="material-symbols-outlined text-[18px]">open_in_new</span>
                   <span>OPEN /DOCS IN NEW TAB</span>
                 </a>
@@ -1666,8 +1520,8 @@
   <!-- Core JavaScript -->
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=2.8.0"></script>
-  <script src="/static/app.js?v=2.8.0"></script>
-  <script src="/static/verdict.js?v=2.8.0"></script>
+  <script src="/static/chat-format.js?v=2.9.0"></script>
+  <script src="/static/app.js?v=2.9.0"></script>
+  <script src="/static/verdict.js?v=2.9.0"></script>
 </body>
 </html>

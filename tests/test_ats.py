@@ -234,3 +234,8 @@ def test_api_ats_check_alias(mock_ner, mock_role):
     })
     assert resp.status_code == 200
     assert resp.json()["overall_score"] >= 70
+
+
+def test_wrapped_bullets_do_not_lower_the_bullet_score():
+    wrapped = "–Built a retrieval pipeline over company documents with FAISS and\nLangGraph, then deployed it behind FastAPI with\nDocker and Nginx.\n"
+    assert check_bullet_density("EXPERIENCE\n" + wrapped * 4).status == "pass"

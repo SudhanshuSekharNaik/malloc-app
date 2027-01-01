@@ -10,7 +10,6 @@ and the user sees both quotes.
 
 Score bands follow career-ops (MIT, github.com/career-ops-hq/career-ops).
 """
-import json
 import logging
 import re
 from typing import Literal, Optional
@@ -19,6 +18,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.llm import LLMError, call_llm
 from app.services.authenticity_checker import run_layer1_checks
+from app.services.evidence import keywords, normalise, parse_json_object, quote_in
 from app.services.liveness import Liveness
 
 logger = logging.getLogger("memora.job_verdict")
@@ -48,6 +48,9 @@ Return ONLY one JSON object:
 
 Rules:
 - List the 4 to 10 requirements that matter most. Copy each quote exactly, under 20 words.
+- Check the whole resume, including its skills list and projects, before choosing "missing".
+- When the posting lists alternatives ("X, Y or Z"), one of them is enough for "met".
+- A tool can prove a skill: for example, YOLO shows object detection. Quote the tool.
 - "met" and "partial" need a resume_quote that directly supports them. Otherwise use "missing".
 - A dealbreaker is either a hard eligibility rule the resume clearly fails (required years, degree,
   graduation batch, work authorisation), with preference_id null, or a direct conflict with a listed
@@ -83,37 +86,45 @@ class Verdict(BaseModel):
     role_title: str = ""
 
 
-def _normalise(text: str) -> str:
-    text = text.lower().translate(str.maketrans("‘’“”–—", "''\"\"--"))
-    return " ".join(text.split())
-
-
-def quote_in(quote: Optional[str], source: str) -> bool:
-    """True when the quote appears in the source as whole words."""
-    needle = _normalise(quote or "").strip(" .,;:\"'")
-    if len(needle) < 2:
-        return False
-    return re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", _normalise(source)) is not None
-
-
-STOPWORDS = frozenset(
-    "a an and are as at be by for from had has have i in is it me my of on or our that the their this to was we "
-    "were will with you your".split()
+GENERIC_TERMS = frozenset(
+    "analysis business communication data design development engineering performance problems product products "
+    "projects research software systems team testing tooling tools".split()
+)
+LEAD_IN = re.compile(
+    r"^.*\b(?:experience|familiarity|familiar|knowledge|proficiency|proficient|expertise|skills?|background)\b"
+    r"(?:\s+(?:with|in|of|using|including))?\s*", re.IGNORECASE
 )
 
 
-def _keywords(text: str) -> set[str]:
-    words = re.findall(r"[\w+#]+", _normalise(text))
-    return {word.removesuffix("s") for word in words if word not in STOPWORDS}
+def _pieces(text: str) -> list[str]:
+    """Splits a list such as "Python, SQL or Git" into its items."""
+    return [p.strip(" .:()") for p in re.split(r"[,;|/•\n()]|\b(?:and|or)\b", text) if p.strip(" .:()")]
+
+
+def _resume_evidence(req: Requirement, resume_text: str) -> Optional[str]:
+    """Finds real resume words behind a requirement, even when the model quoted them loosely or missed them."""
+    if quote_in(req.resume_quote, resume_text) and keywords(req.resume_quote):
+        return req.resume_quote
+    # The model often lists real skills in its own order: keep the ones that exist.
+    found = [p for p in _pieces(req.resume_quote or "") if keywords(p) and quote_in(p, resume_text)]
+    if not found:
+        # Skills named in the job post that the resume also names.
+        named = _pieces(LEAD_IN.sub("", req.job_quote))
+        found = [p for p in named if len(p.split()) <= 3 and p.lower() not in GENERIC_TERMS
+                 and keywords(p) and quote_in(p, resume_text)]
+    return ", ".join(dict.fromkeys(found)) or None
 
 
 def _check_resume_quote(req: Requirement, resume_text: str) -> None:
-    """Downgrades a requirement whose resume evidence is absent or unrelated."""
-    evidence = _keywords(req.resume_quote or "")
-    if req.status == "missing" or not evidence or not quote_in(req.resume_quote, resume_text):
-        req.status, req.resume_quote = "missing", None
-    elif not evidence & _keywords(f"{req.requirement} {req.job_quote}"):
+    """Sets the evidence and corrects the status when it is absent, overlooked or unrelated."""
+    req.resume_quote = _resume_evidence(req, resume_text)
+    if req.resume_quote is None:
+        req.status = "missing"
+    elif not keywords(req.resume_quote) & keywords(f"{req.requirement} {req.job_quote}"):
         req.status = "partial"
+    elif req.status == "missing":
+        # "X, Y or Z" is satisfied by any one of them.
+        req.status = "met" if re.search(r"\bor\b", req.job_quote, re.IGNORECASE) else "partial"
 
 
 def _valid_items(model, items) -> list:
@@ -133,7 +144,7 @@ def verify_evidence(
     requirements = []
     seen = set()
     for req in _valid_items(Requirement, data.get("requirements")):
-        name = _normalise(req.requirement)
+        name = normalise(req.requirement)
         if name in seen or not quote_in(req.job_quote, job_text):
             continue
         seen.add(name)
@@ -169,12 +180,9 @@ def _extract(job_text: str, resume_text: str, preferences: list[str]) -> dict:
         f"<candidate_preferences>\n{listed}\n</candidate_preferences>\n\n"
         f"<job_posting>\n{job_text}\n</job_posting>"
     )
-    raw = call_llm([{"role": "user", "content": prompt}], system=SYSTEM_PROMPT, max_tokens=3000)
-    match = re.search(r"\{.*\}", raw, re.DOTALL)
-    data = json.loads(match.group(0)) if match else None
-    if not isinstance(data, dict):
-        raise ValueError("LLM returned no JSON object")
-    return data
+    return parse_json_object(
+        call_llm([{"role": "user", "content": prompt}], system=SYSTEM_PROMPT, max_tokens=3000)
+    )
 
 
 def _decide(score, dealbreakers, scam_flags) -> tuple[str, str]:
@@ -211,7 +219,7 @@ def judge_job(
 
     try:
         data = _extract(job_text, resume_text, preferences)
-    except (LLMError, ValueError, RecursionError) as exc:
+    except (LLMError, ValueError) as exc:
         logger.warning("Verdict extraction failed: %s", exc)
         return Verdict(decision="unknown", headline="The AI could not score this job. Please try again.", **base)
 

@@ -8,7 +8,7 @@ an ai that remembers you, checks your resume, sniffs out scam job posts,
 and drafts your outreach — so you don't have to explain yourself 47 times a week.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-169_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-176_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -129,9 +129,9 @@ LLM reasoning over known fraud patterns found by keyword search. outputs a plain
 <summary><b>🏢 company_insights</b> — know before you apply</summary>
 <br>
 
-zero-shot company size/industry classification, culture sentiment from
-available signals, and an actual interview-prep blueprint per company —
-not a generic "tips for interviews" page.
+reads the company's website or text you paste, then shows facts, things that
+could suit you and things worth asking about, each with the exact quote behind
+it. no text, no insights: it won't guess. interview tips are AI suggestions.
 
 </details>
 
@@ -167,12 +167,12 @@ actually act on it anyway.
 |:--|:--|
 | backend | `FastAPI` · `Python 3.11` · `Pydantic v2` |
 | llm | `Groq`, with automatic fallback between models |
-| ml classifiers | optional, run only when downloaded: `BERT` (NER + spam) · `BART` (zero-shot) · `DistilBERT` (sentiment) |
+| ml classifiers | optional, run only when downloaded: `BERT` (NER + spam) |
 | voice / vision | `Faster-Whisper` · `BLIP` |
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS + Tailwind, terminal/HUD aesthetic |
-| tests | `pytest` — 169 tests, run by GitHub Actions |
+| tests | `pytest` — 176 tests, run by GitHub Actions |
 
 </div>
 
