@@ -186,7 +186,7 @@ def test_companies_are_found_by_name_or_link():
     assert [(b.ats, b.board) for b in find_boards("sarvam ai")] == [("ashby", "sarvam")]
     assert [(b.ats, b.board) for b in find_boards("https://jobs.lever.co/cred/123")] == [("lever", "cred")]
     assert find_boards("No Such Company Xyz") == []
-    assert len(starter_boards()) == 18
+    assert len(starter_boards()) == 30
 
 
 def test_watched_companies_replace_the_starter_list(me):
@@ -194,7 +194,7 @@ def test_watched_companies_replace_the_starter_list(me):
         chat(me, "find", act("find_jobs", keywords=["ai"]), "ok")
         chat(me, "watch", act("watch_companies", companies=["Sarvam AI", "Nope Xyz"]), "ok")
         chat(me, "find again", act("find_jobs", keywords=["ai"]), "ok")
-    assert [len(c.args[0]) for c in search.call_args_list] == [18, 1]
+    assert [len(c.args[0]) for c in search.call_args_list] == [30, 1]
 
 
 BOARDS = [Board(ats="greenhouse", board="a", name="A"), Board(ats="lever", board="b", name="B"),

@@ -8,7 +8,7 @@ a career agent that finds openings, tells you which to skip, tailors your resume
 and drafts your messages. it remembers you. you press send.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-192_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-214_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -54,7 +54,7 @@ you: "should i apply to this? <link>"
 | ask it to | what runs |
 |:--|:--|
 | check a job | still open? scam signs? fit score from quotes verified in code |
-| find openings | reads greenhouse, lever, ashby, internshala and instahyre, no ai tokens |
+| find openings | reads greenhouse, lever, ashby, workday, internshala and instahyre, no ai tokens |
 | score several jobs | up to 5 links at once, best first |
 | make a resume pdf | one column, tailored to the job. a rewrite that adds a skill or number is thrown out |
 | fill in a form | reads greenhouse's real questions, writes answers to paste, leaves unknowns to you |
@@ -94,7 +94,7 @@ arguments, code runs it on your data only, and the result goes back to the llm.
 it stops when it repeats itself or after six steps. facts you mention go into
 your memory vault.
 
-the job search covers 13,000+ company boards by name, using the
+the job search covers 16,000+ company boards by name, using the
 [career-ops](https://github.com/career-ops-hq/career-ops) employer registry (CC BY 4.0).
 
 </details>
@@ -156,7 +156,7 @@ actually act on it anyway.
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS and plain CSS, no build step, light and dark |
-| tests | `pytest` — 192 tests, run by GitHub Actions |
+| tests | `pytest` — 214 tests, run by GitHub Actions |
 
 </div>
 

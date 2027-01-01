@@ -1,7 +1,7 @@
 """
 Is this job posting still open?
 
-Greenhouse, Lever and Ashby expose public JSON APIs, so those are asked
+Greenhouse, Lever, Ashby and Workday expose public JSON APIs, so those are asked
 directly. Any other link is fetched as a page and read for a 404/410, an
 expired JobPosting date, or a closure notice.
 
@@ -20,8 +20,10 @@ from urllib.parse import unquote, urlparse
 import httpx
 from pydantic import BaseModel
 
+from app.services.board_registry import known_board
 from app.services.safe_fetch import fetch_public_page
 from app.services.scraper import USER_AGENT, clean_text, find_job_posting_data, parse_job_html
+from app.services.workday import read_link
 
 logger = logging.getLogger("memora.liveness")
 
@@ -58,7 +60,10 @@ def _segments(url) -> Optional[list[str]]:
 
 
 def resolve_board(url: str) -> Optional[tuple[str, str]]:
-    """Reads the job board and company from any Greenhouse, Lever or Ashby link."""
+    """Reads the job board and company from any Greenhouse, Lever, Ashby or Workday link."""
+    workday = read_link(url)
+    if workday:
+        return "workday", workday["board"]
     parsed = urlparse(url.strip() if "//" in url else f"https://{url.strip()}")
     parts = _segments(parsed)
     host = (parsed.hostname or "").lower()
@@ -71,6 +76,9 @@ def resolve_board(url: str) -> Optional[tuple[str, str]]:
 
 def resolve_board_api(url: str) -> Optional[dict]:
     """Maps a posting URL to a fixed-host public API URL, or None if unsupported."""
+    workday = read_link(url)
+    if workday and workday["job"]:
+        return {"board": "workday", "org": workday["board"], "id": workday["job"], "api": workday["api"]}
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
     parts = _segments(parsed)
@@ -92,6 +100,23 @@ def resolve_board_api(url: str) -> Optional[dict]:
     return None
 
 
+def _workday_removed(resp: httpx.Response) -> bool:
+    """A missing job is a 404. A withdrawn one is a 403 with this code; any other 403 may just be a block."""
+    if resp.status_code == 403:
+        try:
+            return resp.json().get("errorCode") == "S22"
+        except (ValueError, AttributeError):
+            return False
+    return resp.status_code in (404, 410)
+
+
+def _workday_text(job: dict) -> str:
+    """Puts the place and job type first, because the description often leaves them out."""
+    places = ", ".join(p for p in [job.get("location"), *(job.get("additionalLocations") or [])] if p)
+    facts = [f"Location: {places}" if places else "", f"Type: {job['timeType']}" if job.get("timeType") else ""]
+    return "\n".join([*filter(None, facts), clean_text(job.get("jobDescription") or "")])
+
+
 def _check_board(client: httpx.Client, target: dict) -> Optional[Liveness]:
     """Returns None when the API is inconclusive and the page should be read instead."""
     board, org = target["board"], target["org"]
@@ -103,10 +128,16 @@ def _check_board(client: httpx.Client, target: dict) -> Optional[Liveness]:
     if resp.status_code in (404, 410) and board == "greenhouse":
         return Liveness(status="closed", source=source,
                         evidence=f"The company's Greenhouse board no longer has this job (HTTP {resp.status_code}).")
+    if board == "workday" and _workday_removed(resp):
+        return Liveness(status="closed", source=source, evidence="The company's career site no longer has this job.")
     if resp.status_code != 200:
         return None
 
     data = resp.json()
+    if board == "workday":
+        job = data["jobPostingInfo"]
+        return Liveness(status="active", source=source, company=known_board("workday", org).name, role_title=job.get("title") or "",
+                        description=_workday_text(job)[:10000], evidence="Listed on the company's career site right now.")
     if board == "greenhouse":
         title = data.get("title", "")
         text = clean_text(html.unescape(data.get("content") or ""))

@@ -1,27 +1,26 @@
 """
 Finds openings on company job boards.
 
-Greenhouse, Lever and Ashby publish each company's openings as free JSON, so a
-search costs no AI tokens. Company names are matched to boards with a registry
-made by the career-ops contributors (see app/data/job_boards.tsv).
+Greenhouse, Lever, Ashby and Workday serve each company's openings as JSON, so a
+search costs no AI tokens. Company names are matched in board_registry.
 """
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from functools import lru_cache
-from pathlib import Path
 from typing import Optional
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from app.services.board_registry import Board, known_board, registry
 from app.services.job_sites import SITES, USER_AGENT, read_site
 from app.services.liveness import resolve_board
+from app.services.places import has_phrase, is_in
+from app.services.workday import read_workday
 
 logger = logging.getLogger("memora.job_boards")
 
-REGISTRY = Path(__file__).parent.parent / "data" / "job_boards.tsv"
 LIST_API = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs",
     "lever": "https://api.lever.co/v0/postings/{}?mode=json",
@@ -33,15 +32,14 @@ STARTER_BOARDS = [
     ("ashby", "spotdraft"), ("lever", "cred"), ("lever", "meesho"), ("lever", "mindtickle"), ("lever", "zeta"),
     ("lever", "hevodata"), ("greenhouse", "observeai"), ("greenhouse", "netradyne"), ("greenhouse", "groww"),
     ("greenhouse", "inmobi"), ("greenhouse", "databricks"),
+    ("workday", "nvidia/wd5/NVIDIAExternalCareerSite"), ("workday", "adobe/wd5/external_experienced"),
+    ("workday", "salesforce/wd12/External_Career_Site"), ("workday", "cisco/wd5/Cisco_Careers"),
+    ("workday", "intel/wd1/External"), ("workday", "mastercard/wd1/CorporateCareers"), ("workday", "paypal/wd1/jobs"),
+    ("workday", "walmart/wd504/WalmartExternal"), ("workday", "hpe/wd5/ACJobSite"), ("workday", "micron/wd1/External"),
+    ("workday", "autodesk/wd1/Ext"), ("workday", "redhat/wd5/Jobs"),
 ]
 NEW_FOR = timedelta(days=7)
 MAX_RESULTS = 10
-
-
-class Board(BaseModel):
-    ats: str
-    board: str
-    name: str
 
 
 class Opening(BaseModel):
@@ -53,12 +51,7 @@ class Opening(BaseModel):
     is_new: bool = False
     site: str = ""  # set for job sites that list many companies
     earlier_verdict: str = ""  # set when the user already checked this job
-
-
-@lru_cache(maxsize=1)
-def _registry() -> list[Board]:
-    rows = (line.split("\t") for line in REGISTRY.read_text(encoding="utf-8").splitlines() if not line.startswith("#"))
-    return [Board(ats=ats, board=board, name=name) for ats, board, name in rows]
+    place_confirmed: bool = Field(False, exclude=True)  # the board filtered by place, though the text may only say "3 Locations"
 
 
 def _simple(text: str) -> str:
@@ -69,20 +62,18 @@ def find_boards(company: str) -> list[Board]:
     """Matches a job board link or a company name. Exact names come first."""
     linked = resolve_board(company)
     if linked:
-        known = next((b for b in _registry() if (b.ats, b.board.lower()) == (linked[0], linked[1].lower())), None)
-        return [known or Board(ats=linked[0], board=linked[1], name=linked[1])]
+        return [known_board(*linked)]
     wanted = _simple(company)
     if wanted in SITES:
         return [Board(ats=wanted, board=wanted, name=SITES[wanted])]
     if len(wanted) < 2:
         return []
-    exact = [b for b in _registry() if wanted in (_simple(b.name), _simple(b.board))]
-    return (exact or [b for b in _registry() if _simple(b.name).startswith(wanted)])[:5]
+    exact = [b for b in registry().values() if wanted in (_simple(b.name), _simple(b.board))]
+    return (exact or [b for b in registry().values() if _simple(b.name).startswith(wanted)])[:5]
 
 
 def starter_boards() -> list[Board]:
-    names = {(b.ats, b.board): b for b in _registry()}
-    companies = [names.get(key) or Board(ats=key[0], board=key[1], name=key[1]) for key in STARTER_BOARDS]
+    companies = [known_board(*key) for key in STARTER_BOARDS]
     return companies + [Board(ats=site, board=site, name=name) for site, name in SITES.items()]
 
 
@@ -94,6 +85,10 @@ def _when(value) -> Optional[datetime]:
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
     except (ValueError, OSError, OverflowError):
         return None
+
+
+def _is_new(posted: Optional[datetime]) -> bool:
+    return bool(posted and datetime.now(timezone.utc) - posted < NEW_FOR)
 
 
 def _read_opening(board: Board, job: dict) -> Opening:
@@ -110,8 +105,7 @@ def _read_opening(board: Board, job: dict) -> Opening:
         fields = dict(title=job["title"], url=job["jobUrl"], location=", ".join(p for p in places if p),
                       posted=_when(job.get("publishedAt")))
     fields["location"] = fields["location"] or ""
-    posted = fields["posted"]
-    return Opening(company=board.name, is_new=bool(posted and datetime.now(timezone.utc) - posted < NEW_FOR), **fields)
+    return Opening(company=board.name, is_new=_is_new(fields["posted"]), **fields)
 
 
 def _read_board(client: httpx.Client, board: Board, keywords: list[str], locations: list[str]) -> Optional[list[Opening]]:
@@ -120,6 +114,9 @@ def _read_board(client: httpx.Client, board: Board, keywords: list[str], locatio
         if board.ats in SITES:
             return [Opening(**{**job, "company": job["company"] or "Company not shown"}, site=board.name)
                     for job in read_site(client, board.ats, keywords, locations)]
+        if board.ats == "workday":
+            return [Opening(company=board.name, is_new=_is_new(job["posted"]), **job)
+                    for job in read_workday(client, board.board, keywords, locations)]
         resp = client.get(LIST_API[board.ats].format(board.board))
         resp.raise_for_status()
         data = resp.json()
@@ -136,20 +133,8 @@ def _read_board(client: httpx.Client, board: Board, keywords: list[str], locatio
     return openings
 
 
-def _has_phrase(phrase: str, text: str) -> bool:
-    """True when every word of the phrase is a whole word in the text, in any order."""
-    words = set(re.findall(r"[\w+#]+", text.lower()))
-    return bool(phrase.strip()) and set(re.findall(r"[\w+#]+", phrase.lower())) <= words
-
-
-# Boards use either name for these cities.
-CITY_NAMES = [{"bengaluru", "bangalore"}, {"gurugram", "gurgaon"}, {"mumbai", "bombay"}, {"chennai", "madras"}]
-
-
 def _in_place(opening: Opening, locations: list[str]) -> bool:
-    where = f"{opening.location} India" if opening.site else opening.location
-    wanted = {name for place in locations for name in [place, *next((c for c in CITY_NAMES if place.lower() in c), [])]}
-    return any(_has_phrase(place, where) for place in wanted)
+    return is_in(f"{opening.location} India" if opening.site else opening.location, locations)
 
 
 class SearchResult(BaseModel):
@@ -175,9 +160,9 @@ def search_openings(
 
     ranked = []
     for opening in (o for found in results if found for o in found):
-        hits = sum(_has_phrase(k, opening.title) for k in keywords)
-        in_place = _in_place(opening, locations)
-        if (keywords and not hits) or any(_has_phrase(x, opening.title) for x in exclude):
+        hits = sum(has_phrase(k, opening.title) for k in keywords)
+        in_place = opening.place_confirmed or _in_place(opening, locations)
+        if (keywords and not hits) or any(has_phrase(x, opening.title) for x in exclude):
             continue
         if locations and opening.location and not in_place:
             continue

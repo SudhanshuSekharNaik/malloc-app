@@ -180,7 +180,7 @@ class WatchedCompany(Base):
 
     id = Column(String, primary_key=True, default=_uuid)
     user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
-    ats = Column(String, nullable=False)  # "greenhouse" | "lever" | "ashby"
+    ats = Column(String, nullable=False)  # "greenhouse" | "lever" | "ashby" | "workday" | a job site
     board = Column(String, nullable=False)
     name = Column(String, nullable=False)
     created_at = Column(DateTime, default=_now)

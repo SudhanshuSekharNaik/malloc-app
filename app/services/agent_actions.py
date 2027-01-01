@@ -193,7 +193,7 @@ def suggest_job_titles(ctx: Context, args: NoArgs) -> dict:
 
 class Companies(BaseModel):
     companies: list[str] = Field(min_length=1, max_length=10,
-                                 description="Company names or job board links. Internshala and Instahyre also work")
+                                 description="Company names or job board links. Workday career sites, Internshala and Instahyre also work")
 
 
 def watch_companies(ctx: Context, args: Companies) -> dict:
@@ -341,7 +341,7 @@ ACTIONS: dict[str, Action] = {
     "check_job": Action(CheckJob, check_job,
                         "Judge one job: still open, scam signs, fit with the resume, apply or skip. Returns a job_id."),
     "score_jobs": Action(ScoreJobs, score_jobs, f"Judge up to {MAX_SCORED} job links at once and rank them, best first."),
-    "find_jobs": Action(FindJobs, find_jobs, "Search company job boards, Internshala and Instahyre for openings."),
+    "find_jobs": Action(FindJobs, find_jobs, "Search company job boards and career sites, Internshala and Instahyre for openings."),
     "read_job_alert": Action(NoArgs, read_job_alert, "Read the jobs in a LinkedIn alert email the user pasted."),
     "suggest_job_titles": Action(NoArgs, suggest_job_titles, "More job titles that fit the resume."),
     "watch_companies": Action(Companies, watch_companies, "Add companies to search. Only when the user asks."),
