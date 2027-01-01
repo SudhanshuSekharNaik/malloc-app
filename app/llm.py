@@ -42,7 +42,7 @@ def _clean_llm_response(text: str) -> str:
     return text.strip()
 
 
-def _call_groq(history: list[dict], model: str | None, system: str) -> str:
+def _call_groq(history: list[dict], model: str | None, system: str, max_tokens: int) -> str:
     import os
     from groq import Groq, GroqError, RateLimitError, NotFoundError, BadRequestError
 
@@ -87,7 +87,7 @@ def _call_groq(history: list[dict], model: str | None, system: str) -> str:
                 response = client.chat.completions.create(
                     model=cand_model,
                     messages=messages,
-                    max_tokens=1024,
+                    max_tokens=max_tokens,
                 )
                 content = response.choices[0].message.content
                 if content:
@@ -136,7 +136,7 @@ def _call_groq(history: list[dict], model: str | None, system: str) -> str:
     raise LLMError("LLM returned no text content")
 
 
-def _call_anthropic(history: list[dict], model: str | None, system: str) -> str:
+def _call_anthropic(history: list[dict], model: str | None, system: str, max_tokens: int) -> str:
     import anthropic
 
     if not settings.anthropic_api_key:
@@ -150,7 +150,7 @@ def _call_anthropic(history: list[dict], model: str | None, system: str) -> str:
     try:
         response = client.messages.create(
             model=model or settings.memora_model,
-            max_tokens=1024,
+            max_tokens=max_tokens,
             system=system,
             messages=history,
         )
@@ -164,7 +164,9 @@ def _call_anthropic(history: list[dict], model: str | None, system: str) -> str:
     return "".join(text_blocks)
 
 
-def call_llm(history: list[dict], model: str | None = None, system: str | None = None) -> str:
+def call_llm(
+    history: list[dict], model: str | None = None, system: str | None = None, max_tokens: int = 1024
+) -> str:
     """
     history: list of {"role": "user"|"assistant", "content": str}, oldest first.
     system: optional system prompt override (defaults to the chat persona).
@@ -176,8 +178,8 @@ def call_llm(history: list[dict], model: str | None = None, system: str | None =
     system = system or CHAT_SYSTEM_PROMPT
 
     if settings.llm_provider == "groq":
-        return _call_groq(history, model, system)
+        return _call_groq(history, model, system, max_tokens)
     elif settings.llm_provider == "anthropic":
-        return _call_anthropic(history, model, system)
+        return _call_anthropic(history, model, system, max_tokens)
     else:
         raise LLMError(f"Unknown LLM_PROVIDER: {settings.llm_provider!r} (use 'groq' or 'anthropic')")

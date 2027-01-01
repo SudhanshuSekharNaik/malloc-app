@@ -8,7 +8,7 @@ an ai that remembers you, checks your resume, sniffs out scam job posts,
 and drafts your outreach — so you don't have to explain yourself 47 times a week.
 
 [![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-B4FF39?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-118_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
+[![tests](https://img.shields.io/badge/pytest-169_passing-B4FF39?style=for-the-badge&logo=pytest&logoColor=black)](#)
 [![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
 [![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
 [![groq](https://img.shields.io/badge/llm-groq-FF5C7A?style=for-the-badge&logo=lightning&logoColor=white)](#)
@@ -76,6 +76,22 @@ you don't tag anything. you don't fill out a profile form. you just talk.
 everything the assistant extracts, stored as structured entities with
 confidence scores. see it, search it, edit it, delete it. up to 50 facts all go
 into the chat prompt; past that they are ranked by meaning (MiniLM embeddings).
+
+</details>
+
+<details>
+<summary><b>🚦 apply_or_skip</b> — is this job worth your evening?</summary>
+<br>
+
+paste a job link. it checks whether the posting is still open (greenhouse,
+lever and ashby via their public APIs, other sites by reading the page), then
+answers apply / maybe / skip. the LLM only collects quotes; code checks that
+every quote really appears in the job post or your resume, then calculates the
+score and shows you the quotes. facts in
+your memory vault count as preferences, so "remote only" can rule out an
+onsite job.
+
+idea and score bands inspired by [career-ops](https://github.com/career-ops-hq/career-ops) (MIT).
 
 </details>
 
@@ -156,7 +172,7 @@ actually act on it anyway.
 | auth | `Google OAuth2` — send-only scope |
 | data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
 | frontend | vanilla JS + Tailwind, terminal/HUD aesthetic |
-| tests | `pytest` — 118 tests, run by GitHub Actions |
+| tests | `pytest` — 169 tests, run by GitHub Actions |
 
 </div>
 

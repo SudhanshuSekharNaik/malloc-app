@@ -50,7 +50,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="/static/style.css?v=2.6.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=2.7.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"/>
 </head>
 
@@ -96,6 +96,12 @@
           <span class="material-symbols-outlined">database</span>
           <span class="flex-1">MEMORY_VAULT</span>
           <span class="cyber-badge" id="memory-count-badge">0</span>
+        </button>
+
+        <button class="nav-item w-full text-left" data-tab="tab-verdict">
+          <span class="material-symbols-outlined">rule</span>
+          <span class="flex-1">APPLY_OR_SKIP</span>
+          <span class="cyber-badge cyber-badge-cyan">NEW</span>
         </button>
 
         <button class="nav-item w-full text-left" data-tab="tab-matcher">
@@ -416,6 +422,32 @@
         <!-- ================================================================== -->
         <!-- Tab 3: Resume vs Job Matcher -->
         <!-- ================================================================== -->
+        <section id="tab-verdict" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
+          <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
+            <div class="border-b border-outline-variant/30 pb-4">
+              <h2 class="font-headline-lg text-headline-lg text-on-surface">APPLY_OR_SKIP</h2>
+              <p class="font-label-mono text-label-mono text-on-surface-variant mt-1">// IS IT STILL OPEN, AND IS IT WORTH YOUR EVENING?</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form id="verdict-form" class="lg:col-span-5 bg-surface-container border border-outline-variant p-5 tech-card space-y-4 self-start">
+                <div>
+                  <label for="verdict-url" class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job link</label>
+                  <input type="url" id="verdict-url" class="w-full p-2 bg-surface-container-low border border-outline-variant font-label-mono text-[12px] text-on-surface" placeholder="https://jobs.lever.co/..."/>
+                </div>
+                <div>
+                  <label for="verdict-text" class="font-label-mono text-[11px] text-on-surface-variant block mb-1 uppercase">Job description (needed if the link can't be read)</label>
+                  <textarea id="verdict-text" rows="9" class="w-full p-3 bg-surface-container-low border border-outline-variant font-label-mono text-[11px] text-on-surface"></textarea>
+                </div>
+                <button type="submit" id="verdict-run" class="w-full py-3 bg-primary/10 border border-primary text-primary font-label-mono text-[12px] uppercase hover:bg-primary/20 transition-all glow-primary">SHOULD I APPLY?</button>
+                <p class="font-label-mono text-[11px] text-on-surface-variant">Uses your primary resume and the preferences in your memory vault.</p>
+              </form>
+              <div id="verdict-result" class="lg:col-span-7 space-y-5" aria-live="polite">
+                <div class="bg-surface-container border border-outline-variant p-8 tech-card text-center font-label-mono text-[12px] text-on-surface-variant">Paste a job to get an answer with the evidence behind it.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="tab-matcher" class="tab-pane h-full overflow-y-auto p-4 md:p-6">
           <div class="max-w-[1440px] mx-auto space-y-6 pb-12">
             <div class="border-b border-outline-variant/30 pb-4">
@@ -1599,6 +1631,10 @@
       <span class="material-symbols-outlined text-[19px]">smart_toy</span>
       <span>AI</span>
     </button>
+    <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-verdict">
+      <span class="material-symbols-outlined text-[19px]">rule</span>
+      <span>APPLY?</span>
+    </button>
     <button class="mobile-nav-btn flex flex-col items-center justify-center text-[9.5px] font-label-mono gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1" data-tab="tab-matcher">
       <span class="material-symbols-outlined text-[19px]">description</span>
       <span>MATCH</span>
@@ -1629,6 +1665,7 @@
   <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 flex flex-col gap-2 z-50 pointer-events-none"></div>
 
   <!-- Core JavaScript -->
-  <script src="/static/app.js?v=2.6.0"></script>
+  <script src="/static/app.js?v=2.7.0"></script>
+  <script src="/static/verdict.js?v=2.7.0"></script>
 </body>
 </html>

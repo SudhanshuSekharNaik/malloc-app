@@ -9,7 +9,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import Base, engine
 from app.ownership import ensure_session, get_current_user
-from app.routers import chat, media, memories, jobs, matcher, ats, authenticity, insights, outreach, session
+from app.routers import chat, media, memories, jobs, matcher, ats, authenticity, insights, outreach, session, verdict
 
 logging.basicConfig(level=logging.INFO)
 
@@ -57,6 +57,8 @@ app.include_router(outreach.router)
 app.include_router(outreach.router, prefix="/api")
 app.include_router(session.router)
 app.include_router(session.router, prefix="/api")
+app.include_router(verdict.router)
+app.include_router(verdict.router, prefix="/api")
 
 # Aliases for authenticity checker
 @app.post("/api/jobs/authenticity-check", response_model=authenticity.AuthenticityReport, tags=["authenticity"])
