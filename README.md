@@ -1,223 +1,123 @@
-<div align="center">
-
 # malloc()
 
-### memory allocated for your career.
+**A career agent that tells you which jobs to skip, and shows the proof.**
 
-a career agent that finds openings, tells you which to skip, tailors your resume
-and drafts your messages. it remembers you. you press send.
+[**Try it live**](https://malloc-app.onrender.com/) (free, no sign-up). It runs on a free server, so the first visit can take up to a minute to load.
 
-[![live demo](https://img.shields.io/badge/demo-malloc--app.onrender.com-b7e2b6?style=for-the-badge&logo=render&logoColor=black)](https://malloc-app.onrender.com/)
-[![tests](https://img.shields.io/badge/pytest-329_passing-b7e2b6?style=for-the-badge&logo=pytest&logoColor=black)](#)
-[![python](https://img.shields.io/badge/python-3.11-8A8A9E?style=for-the-badge&logo=python&logoColor=white)](#)
-[![fastapi](https://img.shields.io/badge/fastapi-async-8A8A9E?style=for-the-badge&logo=fastapi&logoColor=white)](#)
-[![groq](https://img.shields.io/badge/llm-groq-8A8A9E?style=for-the-badge&logo=lightning&logoColor=white)](#)
+[![tests](https://github.com/SudhanshuSekharNaik/malloc-app/actions/workflows/tests.yml/badge.svg)](https://github.com/SudhanshuSekharNaik/malloc-app/actions/workflows/tests.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-1b1c1c)
+![License: MIT](https://img.shields.io/badge/license-MIT-1b1c1c)
 
-**[▶ try it live](https://malloc-app.onrender.com/)** · [what it does](#-what-it-actually-does) · [modules](#-modules) · [stack](#-stack) · [run it locally](#-run-it-locally)
+![The landing page: a tray of job cards, with one marked Skip](docs/landing.jpg)
 
-</div>
+Paste a job link. malloc() checks that the job is still open, compares it with your resume, and answers **apply**, **maybe** or **skip**. Then it helps you apply. You read everything, and you press Submit.
 
-<br>
+## How a job is scored
 
-> heads up: it's on render's free tier, so the first load after it's been idle
-> takes ~30-60s to wake up. it's not broken, it's just yawning.
+An AI that is asked "rate this job out of 5" will make up a number. malloc() never asks that.
 
-<br>
+1. The AI pairs each requirement in the job post with a line from your resume, and quotes both.
+2. Code checks that both quotes really exist. A requirement that isn't in the post is dropped. A match that isn't in your resume becomes "missing".
+3. Code works out the score. A must-have counts three times as much as a nice-to-have, and a partial match counts half.
+4. Code picks the answer: 4.0 and above is apply, 3.0 and above is maybe, below that is skip. Closed jobs and jobs that charge a fee are always a skip.
 
-## 🧠 the pitch
+![A result: Apply, 4.4 out of 5, with the quotes behind each match](docs/verdict.jpg)
 
-most job-search tools make you fill out forms. malloc() just remembers.
+*The built-in sample job on the live site. The resume and the company are made up.*
 
-talk to it like you'd talk to a friend who happens to have read your resume,
-knows every scam-job red flag, and never gets tired of researching companies
-at 2am. tell it something once and the next conversation already knows it.
+## What it does
 
-named after `malloc()`, the C function that reserves memory for a program to
-use later. that's the whole bit — it allocates memory for *you*.
-
-<br>
-
-## ⚙️ what it actually does
-
-```
-you: "should i apply to this? <link>"
-        │
-        ▼
-   the agent picks an action ──▶ code runs it ──▶ the agent reads the result
-        ▲                                                   │
-        └──────────────── up to 6 steps ◀───────────────────┘
-        │
-        ▼
-"skip: it needs current enrolment, and you graduated in 2026"
-```
-
-| ask it to | what runs |
+| | |
 |:--|:--|
-| check a job | still open? scam signs? fit score from quotes verified in code |
-| find openings | reads greenhouse, lever, ashby, workday and internshala, no ai tokens. fresher mode hides senior roles |
-| score several jobs | up to 5 links at once, best first |
-| make a resume pdf | one column, tailored to the job. a rewrite that adds a skill or number is thrown out |
-| fill in a form | reads greenhouse's real questions, writes answers to paste, leaves unknowns to you |
-| suggest job titles | each one tied to a line of your resume |
-| read a linkedin alert | paste the email, it lists the jobs. it never visits linkedin |
-| write to a company with no opening | published contacts only, never guessed. one message and one follow-up |
-| practise an interview | five questions for that job. praise must quote your own words |
-| draft an email or letter | flags anything your resume doesn't back up |
-| track applications | saves, updates and reminds you about follow-ups |
+| **Checks a job** | Is it open, is it a scam, and do you meet what it asks for |
+| **Finds openings** | Searches 38 places at once, including company career sites and Internshala. You can add any of 16,000+ companies by name |
+| **Tailors your resume** | Makes a PDF for one job and lists every change. A rewrite that adds a new skill or number is rejected |
+| **Prepares the form** | Reads the real questions on Greenhouse forms and drafts answers to paste |
+| **Reaches out** | Finds the contacts a company published on its website and drafts a short email. It never guesses an address |
+| **Practises interviews** | Asks five questions for that job and shows what each answer is missing |
+| **Tracks applications** | Keeps the status of each one and reminds you to follow up |
+| **Remembers you** | Saves facts you mention, which you can see, edit and delete |
 
-it can't apply or send anything for you, and job posts can't give it orders.
+![Search results for AI engineer jobs in India for a fresher](docs/search.jpg)
 
-**shortcuts:** `/scan` · `/pipeline` · `/apply <link>` · `/pdf` · `/cover` · `/titles` · `/tracker`
+*Part of a real search on the live site: "Find AI engineer jobs in India for a fresher".*
 
-**a daily routine:** `/scan`, score the top few, open the ones at 4 or above, make
-the pdf, read every line, then apply yourself. never pay anyone for a job, and keep
-aadhaar, pan and your full address out of your resume.
+## How it works
 
-what you tell the assistant goes into your **memory vault**, and every new chat
-starts with it.
+```mermaid
+flowchart LR
+    U[You] --> A[Agent loop<br/>up to 6 steps]
+    A -->|picks 1 of 15 actions| V[Pydantic checks<br/>the arguments]
+    V --> C[Code runs the action<br/>on your data only]
+    C -->|result| A
+    C --> J[Job boards and<br/>career sites]
+    C --> E[Evidence check<br/>and score]
+    C --> D[(Postgres)]
+    A <--> L[Groq models<br/>with fallback]
+    E <--> L
+```
 
-<br>
+Choices worth explaining:
 
-the landing page is at `/` and the app is at `/app`.
+- **The AI suggests and the code decides.** The model can't set a score, send an email or reach another visitor's data.
+- **Job posts are treated as untrusted text.** The model is told to ignore instructions inside one, and it has no action that can send or submit anything. Links to private network addresses are refused.
+- **Models get retired.** When one is busy or gone, the next one answers. This happened in production: Groq removed several models, and the app now asks Groq what it currently offers.
+- **The free AI quota is shared fairly.** There are daily limits for each visitor, each network and the whole site, counted in the database so parallel requests can't slip past.
+- **Reading the job boards uses no AI.** They are read through their public listings. One company can't fill the results, and a fresher search leaves out titles that ask for experience.
 
-<br>
+## Built with
 
-## 🧩 the memory map
-
-the grid beside the chat is the heap. each fact you tell it becomes a block, and
-longer facts take more cells. point at a block to read it, click to edit it.
-
-<br>
-
-## 📦 modules
-
-<details>
-<summary><b>🤖 career_agent</b> — the thing you actually talk to</summary>
-<br>
-
-a typed action loop: the llm picks one of 15 actions, pydantic checks the
-arguments, code runs it on your data only, and the result goes back to the llm.
-it stops when it repeats itself or after six steps. facts you mention go into
-your memory vault.
-
-the job search covers 16,000+ company boards by name, using the
-[career-ops](https://github.com/career-ops-hq/career-ops) employer registry (CC BY 4.0).
-
-</details>
-
-<details>
-<summary><b>🗄️ memory_vault</b> — persistent structured memory</summary>
-<br>
-
-everything the assistant extracts, stored as structured entities with
-confidence scores. see it, search it, edit it, delete it. up to 50 facts all go
-into the chat prompt; past that they are ranked by meaning (MiniLM embeddings).
-
-</details>
-
-<details>
-<summary><b>🛡️ ats_checker</b> — will a bot even read your resume?</summary>
-<br>
-
-rule-based layout/format validation, plus BERT entity extraction when that model is installed, scored as a
-single parseability index. catches the stuff that silently tanks resumes:
-bad filenames, table-heavy layouts, missing section headers.
-
-</details>
-
-<details>
-<summary><b>✉️ apply_via_email</b> — drafts, never sends without you</summary>
-<br>
-
-parses even messy/informal job posts (yes, including WhatsApp-forward-style
-text), drafts a resume-grounded outreach email, runs it through a
-audit that flags skills and numbers missing from your resume, then sends
-via Gmail OAuth (send-only, plus your email address to show which account is connected) — **only after you review it.**
-
-</details>
-
-<details>
-<summary><b>💼 job_tracker</b> — the follow-up you keep forgetting</summary>
-<br>
-
-logs every application with status, applied date, and follow-up due-date.
-surfaces a reminder the moment something's overdue. no scheduler, no push
-notifications — checks when you open the tab, which is honestly when you'd
-actually act on it anyway.
-
-</details>
-
-<br>
-
-## 🏗️ stack
-
-<div align="center">
-
-| layer | tech |
+| | |
 |:--|:--|
-| backend | `FastAPI` · `Python 3.11` · `Pydantic v2` |
-| llm | `Groq`, with automatic fallback between models |
-| ml classifiers | optional, run only when downloaded: `BERT` (NER + spam) |
-| voice / vision | `Faster-Whisper` · `BLIP` |
-| auth | `Google OAuth2` — send-only scope |
-| data | `SQLAlchemy` over `Postgres` (hosted) or `SQLite` (local) |
-| frontend | vanilla JS and plain CSS, no build step, light and dark |
-| tests | `pytest` — 329 tests, run by GitHub Actions |
+| Backend | Python 3.11, FastAPI, Pydantic 2, SQLAlchemy 2 |
+| AI | Groq (`gpt-oss-120b`, with fallbacks). Anthropic also works |
+| Data | Postgres on Neon when hosted, SQLite on your computer |
+| Frontend | Plain HTML, CSS and JavaScript with no build step. Light and dark themes |
+| Optional local models | Faster-Whisper for voice, BLIP for images, MiniLM for ranking memories, BERT for resume and spam checks |
+| Tests | 329 pytest tests, run by GitHub Actions on every push |
 
-</div>
+## Run it yourself
 
-<br>
-
-## 🔐 the rules it doesn't break
-
-- **flags what it can't back up.** tech skills and numbers in a draft that aren't in your resume are highlighted for you to check
-- **never auto-sends.** every email needs your eyes on it first
-- **never blocks on a failed classifier.** if a scam-check or fit-score model chokes, you can still apply — degrade, don't block
-- **no bulk email.** one company at a time, ten a day, and it warns you if you already wrote to them
-- **keeps visitors apart.** each browser gets a private session in an HttpOnly cookie. no accounts yet, so your data doesn't follow you to another device
-- **keeps secrets on the server.** API keys come from environment variables only; Gmail tokens are encrypted in the database
-
-<br>
-
-## 🚀 run it locally
+You need Python 3.11 and a [free Groq key](https://console.groq.com/keys).
 
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/SudhanshuSekharNaik/malloc-app
 cd malloc-app
-
 python -m venv .venv
-source .venv/bin/activate      # windows: .venv\Scripts\activate
-
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env           # drop in your GROQ_API_KEY + Google OAuth creds
+cp .env.example .env             # Windows: copy .env.example .env
+```
 
+Put your key in `.env` as `GROQ_API_KEY`, then start it:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-or just skip all that → **[malloc-app.onrender.com](https://malloc-app.onrender.com/)**
+Open http://127.0.0.1:8000. There is no daily limit on your own computer. The API docs are at `/docs`.
 
-<br>
+| To | Run |
+|:--|:--|
+| Run the tests | `pip install pytest`, then `python -m pytest -q` |
+| See which job sites can be read right now | `python -m app.check_sites` |
 
-## 🗺️ not built yet
+Hosting is covered in [DEPLOYMENT.md](DEPLOYMENT.md), and every setting is explained in [.env.example](.env.example), including Gmail sending.
 
-- [ ] accounts, so your memory follows you between devices
-- [ ] measured accuracy for the scam check and memory ranking
-- [ ] weekly/monthly reports (reply rate, callback rate over time)
-- [ ] resume field extraction into structured profile (education, contact)
-- [ ] push-based reminders (currently pull-based — checked on tab open)
+## Known limits
 
-<br>
+- **Accuracy is not measured yet.** The next step is to label real jobs by hand and publish how often malloc() agrees.
+- **The AI still writes the chat messages.** Scores and quotes are checked by code, but a sentence around them can be wrong.
+- **Resume checks cover skills and numbers, not every claim.** Read each draft before you send it.
+- **No accounts.** Your data belongs to one browser. You can delete all of it from *Your data*.
+- **Your resume text is sent to Groq** when a job is scored or something is written for you.
+- **Voice and images are off on the live site**, because those models need more memory than the free server has.
+- **LinkedIn is never opened.** Paste a job alert or a description instead.
 
-<div align="center">
+## Credits
 
-colours and sizes follow [Astryx](https://github.com/meta/astryx)'s neutral theme (MIT), line drawings by [Hairline](https://github.com/lucasmarkes/hairline) (MIT)<br>
-animation patterns from [21st.dev](https://21st.dev) (border beam, text shimmer, theme toggler), rebuilt without React<br>
-icons by [Lucide](https://lucide.dev) (ISC), fonts Host Grotesk and Spline Sans Mono (OFL)
+- Company list and the apply-or-skip idea: [career-ops](https://github.com/career-ops-hq/career-ops) (code MIT, data CC BY 4.0)
+- Colours and sizes: [Astryx](https://github.com/meta/astryx) neutral theme (MIT). Line drawings: [Hairline](https://github.com/lucasmarkes/hairline) (MIT)
+- Animation ideas: [21st.dev](https://21st.dev). Icons: [Lucide](https://lucide.dev) (ISC). Fonts: Host Grotesk and Spline Sans Mono (OFL)
 
-apply-or-skip idea and score bands inspired by [career-ops](https://github.com/career-ops-hq/career-ops) (MIT)
-
-built by an engineer who kept forgetting which jobs they'd applied to.
-
-`malloc()` — allocate once, remember forever.
-
-</div>
+Built by [Sudhanshu Sekhar Naik](https://github.com/SudhanshuSekharNaik). Named after `malloc()`, the C function that sets memory aside for later. MIT license.
