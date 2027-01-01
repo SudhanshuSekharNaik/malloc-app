@@ -10,7 +10,7 @@
     try { document.documentElement.dataset.theme = localStorage.getItem("malloc_theme") || "light"; } catch { /* storage blocked */ }
   </script>
   <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
-  <link rel="stylesheet" href="/static/style.css?v=4.0.0"/>
+  <link rel="stylesheet" href="/static/style.css?v=4.1.0"/>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%232334c9' d='M1 1h9v4H1zM1 6h4v4H1zM1 11h14v4H1z'/><path fill='%23f2a516' d='M11 1h4v4h-4zM6 6h9v4H6z'/></svg>"/>
 </head>
 <body>
@@ -71,7 +71,7 @@
             </div>
             <button type="submit" id="btn-send" class="send" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow-up"/></svg></button>
           </form>
-          <p class="hint">Type <kbd>/</kbd> for commands. Nothing is sent without you.</p>
+          <p class="hint">Type <kbd>/</kbd> for commands</p>
         </div>
       </div>
 
@@ -86,7 +86,7 @@
           <ul class="commands" id="command-list">
           <li><button type="button" data-ask="/scan"><code>/scan</code><span>Find openings</span></button></li>
           <li><button type="button" data-ask="/pipeline"><code>/pipeline</code><span>Find and score the best</span></button></li>
-          <li><button type="button" data-fill="/apply "><code>/apply</code><span>Form answers for a job link</span></button></li>
+          <li><button type="button" data-fill="/apply "><code>/apply</code><span>Form answers</span></button></li>
           <li><button type="button" data-ask="/pdf"><code>/pdf</code><span>Resume PDF for a job</span></button></li>
           <li><button type="button" data-ask="/cover"><code>/cover</code><span>Cover letter for a job</span></button></li>
           <li><button type="button" data-ask="/titles"><code>/titles</code><span>More titles to search</span></button></li>
@@ -99,8 +99,7 @@
     <!-- Memory -->
     <section id="tab-memory" class="tab-pane page">
       <header class="page-head">
-        <div><h1>Memory</h1><p>Everything the agent has learned about you. Every new chat starts with it.</p></div>
-        <button type="button" id="btn-refresh-memories" class="button">Refresh</button>
+        <div><h1>Memory</h1><p>What the agent knows about you in every chat</p></div>
       </header>
       <div class="heap wide" data-heap></div>
       <p class="heap-key"><span class="k semantic"></span>Facts and skills<span class="k episodic"></span>Experiences<span class="k"></span>Free</p>
@@ -117,12 +116,12 @@
 
     <!-- Resume -->
     <section id="tab-matcher" class="tab-pane page">
-      <header class="page-head"><div><h1>Resume</h1><p>The agent uses your first saved resume to judge jobs and write drafts.</p></div></header>
+      <header class="page-head"><div><h1>Resume</h1><p>The agent scores jobs and writes drafts from your first saved resume</p></div></header>
       <div class="split">
         <div class="stack">
           <div class="dropzone" id="resume-dropzone" role="button" tabindex="0">
             <input type="file" id="resume-file-input" accept=".pdf,.txt,.md" class="hidden"/>
-            <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#upload"/></svg><strong>Upload your resume</strong><span>Drop a PDF or text file here, or click to choose one.</span>
+            <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#upload"/></svg><strong>Upload your resume</strong><span>PDF or text file</span>
           </div>
           <label class="field"><span>Saved resumes</span>
             <select id="resume-select-picker"><option value="new">New resume</option></select></label>
@@ -139,7 +138,7 @@
 
     <!-- Resume check -->
     <section id="tab-ats" class="tab-pane page">
-      <header class="page-head"><div><h1>Resume check</h1><p>Can hiring software read your resume? This checks the format, sections and contact details.</p></div></header>
+      <header class="page-head"><div><h1>Resume check</h1><p>Whether hiring software can read your resume</p></div></header>
       <div class="split">
         <div class="stack">
           <label class="field"><span>Saved resume</span>
@@ -153,7 +152,7 @@
           <div><button type="button" id="btn-run-ats-check" class="button primary">Check resume</button></div>
         </div>
         <div>
-          <div id="ats-empty-state" class="empty"><p>Choose a resume, then press Check resume. The score and every check appear here.</p></div>
+          <div id="ats-empty-state" class="empty"><p>Choose a resume and press Check resume.</p></div>
           <div id="ats-loading-state" class="empty hidden"><p class="shimmer">Checking your resume</p></div>
           <div id="ats-results-view" class="stack hidden">
             <div class="score-head">
@@ -173,7 +172,7 @@
     <!-- Email -->
     <section id="tab-outreach" class="tab-pane page">
       <header class="page-head">
-        <div><h1>Apply by email</h1><p>Paste a job post, even a WhatsApp forward. You review the draft before anything is sent.</p></div>
+        <div><h1>Apply by email</h1><p>For job posts that give an email address, including WhatsApp forwards</p></div>
         <p id="outreach-header-auth-pill" class="status"><span id="outreach-auth-indicator-dot" class="dot"></span><span id="outreach-header-auth-text">Gmail not connected</span></p>
       </header>
       <ol class="steps">
@@ -196,7 +195,7 @@
           </section>
           <section class="stack" id="outreach-step2-panel">
             <h2>Details and role</h2>
-            <p id="outreach-step2-empty" class="muted">The company, contact and open roles appear here once the post is read.</p>
+            <p id="outreach-step2-empty" class="muted">Read a job post first.</p>
             <div id="outreach-step2-content" class="stack hidden">
               <div class="fields">
                 <label class="field"><span>Company</span><input type="text" id="outreach-field-company" placeholder=""/></label>
@@ -220,8 +219,8 @@
         <div class="stack">
           <section class="stack">
             <div class="row-between"><h2>Draft</h2><span id="outreach-cliche-status-tag" class="tag"></span></div>
-            <p id="outreach-step3-empty" class="muted">Your draft appears here. You can change every word.</p>
-            <p id="outreach-step3-loading" class="shimmer hidden">Writing from your resume and checking every claim</p>
+            <p id="outreach-step3-empty" class="muted">No draft yet.</p>
+            <p id="outreach-step3-loading" class="shimmer hidden">Writing the email</p>
             <div id="outreach-step3-content" class="stack hidden">
               <label class="field"><span>Subject</span><input type="text" id="outreach-email-subject" placeholder=""/></label>
               <label class="field"><span>Email</span><textarea id="outreach-email-body" rows="14" class="prose"></textarea></label>
@@ -258,7 +257,7 @@
     <!-- Applications -->
     <section id="tab-jobs" class="tab-pane page">
       <header class="page-head">
-        <div><h1>Applications</h1><p>What you applied to, and who to follow up with.</p></div>
+        <div><h1>Applications</h1><p>Where you applied and when to follow up</p></div>
         <button type="button" id="btn-open-job-modal" class="button primary">Add application</button>
       </header>
       <div id="jobs-alert-banner" class="note warn hidden"><p id="jobs-alert-text"></p></div>
@@ -288,7 +287,7 @@
     <!-- API -->
     <section id="tab-docs" class="tab-pane page">
       <header class="page-head">
-        <div><h1>API</h1><p>Every endpoint behind this page, ready to try.</p></div>
+        <div><h1>API</h1><p>The endpoints behind this page</p></div>
         <p class="links"><a href="/docs" target="_blank" rel="noopener">Open in a new tab</a><a href="/openapi.json" target="_blank" rel="noopener">openapi.json</a></p>
       </header>
       <iframe id="api-docs" title="API documentation"></iframe>
@@ -341,9 +340,9 @@
 
   <script src="/static/vendor/marked.js?v=18.4.5"></script>
   <script src="/static/vendor/purify.js?v=3.5.3"></script>
-  <script src="/static/chat-format.js?v=4.0.0"></script>
-  <script src="/static/motion.js?v=4.0.0"></script>
-  <script src="/static/app.js?v=4.0.0"></script>
-  <script src="/static/agent-cards.js?v=4.0.0"></script>
+  <script src="/static/chat-format.js?v=4.1.0"></script>
+  <script src="/static/motion.js?v=4.1.0"></script>
+  <script src="/static/app.js?v=4.1.0"></script>
+  <script src="/static/agent-cards.js?v=4.1.0"></script>
 </body>
 </html>

@@ -43,7 +43,7 @@ class ATSCheckItem(BaseModel):
 
 class ATSCheckResult(BaseModel):
     overall_score: int = Field(..., ge=0, le=100)
-    label: str  # "ATS-Friendly" | "Needs Improvement" | "High Risk"
+    label: str  # "Easy to read" | "Needs work" | "Hard to read"
     layer1_score: float
     layer2_score: Optional[float] = None
     rule_based_checks: List[ATSCheckItem] = Field(default_factory=list)
@@ -60,25 +60,25 @@ def check_file_format(filename: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="file_format",
             status="pass",
-            detail="Standard PDF format detected. Compatible with modern ATS parsers."
+            detail="PDF. Hiring software can read it."
         )
     elif fn_lower.endswith((".txt", ".docx")):
         return ATSCheckItem(
             name="file_format",
             status="pass",
-            detail="Text/Document format detected. Readily parseable by ATS systems."
+            detail="Text or Word file. Hiring software can read it."
         )
     elif fn_lower.endswith(".doc"):
         return ATSCheckItem(
             name="file_format",
             status="warn",
-            detail="Legacy .doc format detected. Modern ATS prefer PDF or .docx."
+            detail="Old .doc file. Save it as PDF or .docx."
         )
     else:
         return ATSCheckItem(
             name="file_format",
             status="warn",
-            detail="Uncommon file extension. Use standard PDF or clean plain text."
+            detail="Unusual file type. Save it as PDF."
         )
 
 
@@ -87,7 +87,7 @@ def check_filename_conventions(filename: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="filename_conventions",
             status="pass",
-            detail="Standard filename format."
+            detail="The file name is fine."
         )
 
     # Check for special characters or spaces that older parsers choke on
@@ -99,24 +99,24 @@ def check_filename_conventions(filename: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="filename_conventions",
             status="warn",
-            detail=f"Filename '{filename}' contains special characters that some ATS ingestion pipelines mishandle."
+            detail=f"'{filename}' has special characters that some hiring software can't handle."
         )
     elif is_generic:
         return ATSCheckItem(
             name="filename_conventions",
             status="warn",
-            detail=f"Generic filename '{filename}'. Recommended format: 'FirstName_LastName_Resume.pdf'."
+            detail=f"'{filename}' doesn't say whose resume it is. Use FirstName_LastName_Resume.pdf."
         )
     elif has_spaces:
         return ATSCheckItem(
             name="filename_conventions",
             status="pass",
-            detail="Filename is readable, though using underscores (e.g. John_Doe_Resume.pdf) is optimal."
+            detail="The file name is fine."
         )
     return ATSCheckItem(
         name="filename_conventions",
         status="pass",
-        detail="Clean, standard filename conventions."
+        detail="The file name is fine."
     )
 
 
@@ -140,19 +140,19 @@ def check_standard_sections(text: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="standard_sections",
             status="pass",
-            detail=f"Found all key sections: {', '.join(found)}."
+            detail=f"Found {', '.join(found)}."
         )
     elif len(core_missing) == 1:
         return ATSCheckItem(
             name="standard_sections",
             status="warn",
-            detail=f"Missing standard section header for: {core_missing[0]}. Found: {', '.join(found)}."
+            detail=f"No {core_missing[0]} heading found."
         )
     else:
         return ATSCheckItem(
             name="standard_sections",
             status="fail",
-            detail=f"Missing critical section headers: {', '.join(core_missing)}. ATS parsers may fail to segment your resume."
+            detail=f"No heading found for {', '.join(core_missing)}."
         )
 
 
@@ -164,9 +164,9 @@ def check_contact_info(text: str) -> ATSCheckItem:
     linkedin_match = re.search(r"(linkedin\.com/in/[a-zA-Z0-9_-]+|github\.com/[a-zA-Z0-9_-]+)", text, re.I)
 
     if email_match and phone_match:
-        detail = "Detected valid email and phone number."
+        detail = "Found an email and a phone number."
         if linkedin_match:
-            detail += " LinkedIn/GitHub profile link detected."
+            detail += " Also found a LinkedIn or GitHub link."
         return ATSCheckItem(
             name="contact_info",
             status="pass",
@@ -176,19 +176,19 @@ def check_contact_info(text: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="contact_info",
             status="warn",
-            detail="Email detected, but no phone number found. Add a reachable phone number."
+            detail="No phone number found. Add one."
         )
     elif phone_match and not email_match:
         return ATSCheckItem(
             name="contact_info",
             status="warn",
-            detail="Phone number detected, but no email address found. Add a professional email."
+            detail="No email address found. Add one."
         )
     else:
         return ATSCheckItem(
             name="contact_info",
             status="fail",
-            detail="No contact email or phone number detected. ATS cannot route your application."
+            detail="No email or phone number found, so nobody can reply to you."
         )
 
 
@@ -198,7 +198,7 @@ def check_multi_column_tables(text: str) -> ATSCheckItem:
     """
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if not lines:
-        return ATSCheckItem(name="multi_column_tables", status="pass", detail="Single column layout.")
+        return ATSCheckItem(name="multi_column_tables", status="pass", detail="One column.")
 
     # Check for tab separators or table pipe delimiters
     pipe_count = sum(1 for line in lines if "|" in line or "\t\t" in line)
@@ -217,12 +217,12 @@ def check_multi_column_tables(text: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="multi_column_tables",
             status="warn",
-            detail="Possible multi-column or table artifacts detected. Single-column linear layout is safest for ATS."
+            detail="This looks like it has columns or tables. Hiring software often reads them in the wrong order."
         )
     return ATSCheckItem(
         name="multi_column_tables",
         status="pass",
-        detail="Linear single-column text flow detected without heavy table artifacts."
+        detail="One column, no tables."
     )
 
 
@@ -234,26 +234,26 @@ def check_length(text: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="resume_length",
             status="pass",
-            detail=f"Optimal length ({word_count} words, approx 1-2 standard pages)."
+            detail=f"{word_count} words, about one or two pages."
         )
     elif word_count < MIN_WORD_COUNT:
         return ATSCheckItem(
             name="resume_length",
             status="warn",
-            detail=f"Resume is brief ({word_count} words < {MIN_WORD_COUNT} min). May lack sufficient technical depth."
+            detail=f"{word_count} words is short. Aim for at least {MIN_WORD_COUNT}."
         )
     else:
         return ATSCheckItem(
             name="resume_length",
             status="warn",
-            detail=f"Resume is long ({word_count} words > {MAX_WORD_COUNT} max). Consider condensing to 2 focused pages."
+            detail=f"{word_count} words is long. Cut it to two pages."
         )
 
 
 def check_bullet_density(text: str) -> ATSCheckItem:
     lines = [line for line in join_wrapped_bullets(text).splitlines() if line]
     if not lines:
-        return ATSCheckItem(name="bullet_point_density", status="warn", detail="No text lines found.")
+        return ATSCheckItem(name="bullet_point_density", status="warn", detail="No text found.")
 
     bullet_prefixes = ("•", "*", "-", "–", "—", "\u2022", "\u25e6", "\u25aa", "▪")
     bullet_lines = sum(1 for line in lines if line.startswith(bullet_prefixes) or re.match(r"^\d+\.", line))
@@ -264,19 +264,19 @@ def check_bullet_density(text: str) -> ATSCheckItem:
         return ATSCheckItem(
             name="bullet_point_density",
             status="pass",
-            detail=f"Good bullet point structure ({bullet_lines} bulleted items, {int(ratio*100)}% of content)."
+            detail=f"{bullet_lines} bullet points found."
         )
     elif ratio >= 0.12:
         return ATSCheckItem(
             name="bullet_point_density",
             status="warn",
-            detail="Moderate bullet point usage. Convert dense paragraph descriptions into bulleted achievements."
+            detail=f"Only {bullet_lines} bullet points found. Turn long paragraphs into bullets."
         )
     else:
         return ATSCheckItem(
             name="bullet_point_density",
             status="warn",
-            detail="Low bullet point usage. ATS parsers and recruiters scan bulleted bullet points significantly better than dense paragraphs."
+            detail="Few or no bullet points. Recruiters skim, so put each thing you did in its own bullet."
         )
 
 
@@ -401,21 +401,21 @@ def run_ml_checks(text: str) -> List[ATSCheckItem]:
             ml_results.append(ATSCheckItem(
                 name="skills_extractable",
                 status="pass",
-                detail=f"NER model successfully extracted {len(skills_found)} distinct technical skills (e.g. {', '.join(list(skills_found)[:3])}).",
+                detail=f"Found {len(skills_found)} skills, such as {', '.join(list(skills_found)[:3])}.",
                 model=NER_MODEL_NAME
             ))
         elif len(skills_found) >= 1:
             ml_results.append(ATSCheckItem(
                 name="skills_extractable",
                 status="warn",
-                detail=f"NER model extracted only {len(skills_found)} skill(s). Ensure skills are explicitly listed under a dedicated 'Skills' header.",
+                detail=f"Found only {len(skills_found)}. List your skills under a Skills heading.",
                 model=NER_MODEL_NAME
             ))
         else:
             ml_results.append(ATSCheckItem(
                 name="skills_extractable",
                 status="warn",
-                detail="No distinct skill entities extracted by NER model. ATS parsers may fail to extract your technical competencies.",
+                detail="No skills found. List them under a Skills heading.",
                 model=NER_MODEL_NAME
             ))
 
@@ -423,14 +423,14 @@ def run_ml_checks(text: str) -> List[ATSCheckItem]:
             ml_results.append(ATSCheckItem(
                 name="designation_extractable",
                 status="pass",
-                detail=f"NER model detected job titles ({', '.join(list(designations_found)[:2])}).",
+                detail=f"Found {', '.join(list(designations_found)[:2])}.",
                 model=NER_MODEL_NAME
             ))
         else:
             ml_results.append(ATSCheckItem(
                 name="designation_extractable",
                 status="warn",
-                detail="No clear job designation entities extracted. Use standard industry titles (e.g. 'Senior Software Engineer').",
+                detail="No job titles found. Use common ones, such as Software Engineer.",
                 model=NER_MODEL_NAME
             ))
 
@@ -459,14 +459,14 @@ def run_ml_checks(text: str) -> List[ATSCheckItem]:
                 ml_results.append(ATSCheckItem(
                     name="role_coherence",
                     status="pass",
-                    detail=f"Classified as '{label}' with {int(score*100)}% domain confidence. Resume provides coherent professional signal.",
+                    detail=f"Reads as a {label} resume.",
                     model=ROLE_MODEL_NAME
                 ))
             else:
                 ml_results.append(ATSCheckItem(
                     name="role_coherence",
                     status="warn",
-                    detail=f"Classified as '{label}' with moderate confidence ({int(score*100)}%). Resume may present mixed domain signals.",
+                    detail=f"Could be a {label} resume, but it is not clear which job you want.",
                     model=ROLE_MODEL_NAME
                 ))
         else:
@@ -537,11 +537,11 @@ def calculate_ats_audit(text: str, filename: str = "resume.pdf") -> ATSCheckResu
 
     # Overall Label
     if overall_score >= THRESHOLD_ATS_FRIENDLY:
-        label = "ATS-Friendly"
+        label = "Easy to read"
     elif overall_score >= THRESHOLD_NEEDS_IMPROVEMENT:
-        label = "Needs Improvement"
+        label = "Needs work"
     else:
-        label = "High Risk"
+        label = "Hard to read"
 
     # Compile prioritized recommendations
     recommendations = []
@@ -550,9 +550,9 @@ def calculate_ats_audit(text: str, filename: str = "resume.pdf") -> ATSCheckResu
     for c in rule_checks:
         if c.status == "fail":
             if c.name == "standard_sections":
-                recommendations.append("Add standard section headers: 'Work Experience', 'Education', and 'Skills'.")
+                recommendations.append("Add these headings: Work Experience, Education, Skills")
             elif c.name == "contact_info":
-                recommendations.append("Include clearly readable email and phone number at the very top of your resume.")
+                recommendations.append("Put your email and phone number at the top")
             else:
                 recommendations.append(c.detail)
 
@@ -560,11 +560,11 @@ def calculate_ats_audit(text: str, filename: str = "resume.pdf") -> ATSCheckResu
     for c in rule_checks:
         if c.status == "warn":
             if c.name == "multi_column_tables":
-                recommendations.append("Avoid multi-column tables, graphics, or side-by-side text boxes — use a clean single-column linear layout.")
+                recommendations.append("Use one column. Remove tables, graphics and text boxes")
             elif c.name == "bullet_point_density":
-                recommendations.append("Structure your experience with concise, action-verb bullet points instead of dense narrative paragraphs.")
+                recommendations.append("Turn paragraphs into short bullets, each starting with what you did")
             elif c.name == "filename_conventions":
-                recommendations.append("Rename your file using clean naming: 'FirstName_LastName_Resume.pdf'.")
+                recommendations.append("Rename the file to FirstName_LastName_Resume.pdf")
             elif c.name == "resume_length":
                 recommendations.append(c.detail)
             else:
@@ -574,12 +574,12 @@ def calculate_ats_audit(text: str, filename: str = "resume.pdf") -> ATSCheckResu
     for c in ml_checks:
         if c.status in ("warn", "fail"):
             if c.name == "skills_extractable":
-                recommendations.append("List your technical skills (languages, frameworks, databases, tools) in a distinct bulleted Skills section.")
+                recommendations.append("List your technical skills in their own Skills section")
             elif c.name == "role_coherence":
-                recommendations.append("Sharpen your resume headline and summary to clearly communicate your primary target job title.")
+                recommendations.append("Name the job you want in your summary")
 
     if not recommendations:
-        recommendations.append("Your resume meets all core ATS parseability and structural standards. Ready for submission!")
+        recommendations.append("Nothing to fix. This checks the format only, not whether the content fits a job")
 
     return ATSCheckResult(
         overall_score=overall_score,

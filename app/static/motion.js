@@ -15,8 +15,8 @@ window.ui = (() => {
     known.clear();
     memories.forEach((m) => known.add(m.id));
     const idle = memories.length
-      ? `${memories.length} saved. Point at a block to read it.`
-      : "Nothing yet. Tell me your experience, target role, city and expected salary, and blocks fill in here.";
+      ? "Point at a block to read it"
+      : "Nothing saved yet";
 
     document.querySelectorAll("[data-heap]").forEach((heap) => {
       const read = heap.parentElement.querySelector("[data-heap-read]");
@@ -77,16 +77,13 @@ window.ui = (() => {
   }
 
   // --- Composer --------------------------------------------------------------
-  const PROMPTS = ["Paste a job link to check it", "Find AI engineer jobs in Bengaluru", "I'm a fresher looking for remote ML roles",
-    "Which follow-ups are due?", "Paste a LinkedIn job alert email"];
-
   function setBusy(busy) { $("#composer").classList.toggle("busy", busy); }
 
   function setupComposer() {
     const form = $("#chat-form"), input = $("#chat-input"), hint = $("#chat-placeholder"), menu = $("#command-menu");
     const commands = [...document.querySelectorAll("#command-list button")].map((b) => ({
       text: b.dataset.fill || b.dataset.ask, needsLink: "fill" in b.dataset, about: b.querySelector("span").textContent }));
-    let prompt = 0, matches = [], chosen = 0;
+    let matches = [], chosen = 0;
 
     const refresh = () => {
       hint.classList.toggle("hidden", input.value !== "");
@@ -138,14 +135,7 @@ window.ui = (() => {
     const value = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
     Object.defineProperty(input, "value", { get() { return value.get.call(this); }, set(text) { value.set.call(this, text); refresh(); } });
 
-    hint.textContent = PROMPTS[0];
-    if (!calm.matches) setInterval(() => {
-      if (input.value || document.hidden) return;
-      hint.textContent = PROMPTS[prompt = (prompt + 1) % PROMPTS.length];
-      hint.classList.remove("swap");
-      void hint.offsetWidth;  // restarts the animation
-      hint.classList.add("swap");
-    }, 4200);
+    hint.textContent = "Paste a job link or ask for openings";
   }
 
   // --- Theme: the new one spreads from the button ----------------------------

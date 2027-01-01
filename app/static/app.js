@@ -62,7 +62,6 @@ const dom = {
   
   // Memory Vault
   memoriesGrid: document.getElementById("memories-grid"),
-  btnRefreshMemories: document.getElementById("btn-refresh-memories"),
   memorySearchInput: document.getElementById("memory-search-input"),
   memoryFilterPills: document.getElementById("memory-filter-pills"),
   countAllMemories: document.getElementById("count-all-memories"),
@@ -378,7 +377,8 @@ function setupChatHandlers() {
 
     if (!messageToSend.trim()) return;
 
-    appendMessage("user", messageToSend);
+    appendMessage("user", state.shownMessage || messageToSend);
+    state.shownMessage = null;
     const typingId = showTypingIndicator();
     window.ui.setBusy(true);
     const sendButton = document.getElementById("btn-send");
@@ -478,7 +478,7 @@ function showTypingIndicator() {
   const clock = setInterval(() => {
     if (!el.isConnected) return clearInterval(clock);
     const seconds = Math.round((Date.now() - started) / 1000);
-    el.querySelector("time").textContent = seconds < 15 ? `${seconds}s` : `${seconds}s. Reading several job pages can take a minute or two.`;
+    el.querySelector("time").textContent = seconds < 15 ? `${seconds}s` : `${seconds}s. Several job pages can take a minute or two.`;
   }, 1000);
   dom.chatMessages.append(el);
   dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
@@ -493,13 +493,13 @@ function removeTypingIndicator(id) {
 function resetChatView() {
   dom.chatMessages.innerHTML = `
     <div class="welcome">
-      <h1>Paste a job link. Find out if it's worth your time.</h1>
-      <p>I check that the job is still open, compare it with your resume, and say apply, maybe or skip. I can find openings too.</p>
+      <h1>Check if a job is worth applying to</h1>
+      <p>Paste a link. malloc() checks that the job is still open, compares it with your resume, and says apply, maybe or skip.</p>
       <div class="starts">
-        <button type="button" onclick="switchTab('tab-matcher')"><strong>Add your resume</strong><span>Needed for scores, drafts and the resume PDF</span></button>
+        <button type="button" onclick="switchTab('tab-matcher')"><strong>Add your resume</strong><span>Jobs are scored against it</span></button>
         <button type="button" onclick="useSuggestion('I am a fresher looking for ')"><strong>Tell me your goals</strong><span>Experience, role, city and expected salary</span></button>
         <button type="button" data-ask="/scan"><strong>Find openings</strong><span>Company job boards, Internshala and Instahyre</span></button>
-        <button type="button" data-ask="Which follow-ups are due?"><strong>See follow-ups</strong><span>Applications that have gone quiet</span></button>
+        <button type="button" data-ask="Which follow-ups are due?"><strong>See follow-ups</strong><span>Applications with no reply yet</span></button>
       </div>
     </div>`;
 }
@@ -628,11 +628,6 @@ async function handleImageCaptioning(file) {
 // Memory Vault & Management
 // ============================================================================
 function setupMemoryVaultHandlers() {
-  dom.btnRefreshMemories.addEventListener("click", () => {
-    loadMemories();
-    showToast("Memory refreshed", "info");
-  });
-
   dom.memorySearchInput.addEventListener("input", filterAndRenderMemories);
 
   if (dom.memoryFilterPills) {
@@ -668,7 +663,6 @@ function setupMemoryVaultHandlers() {
         });
         if (!resp.ok) throw new Error("Failed to update memory");
         dom.editMemoryModal.classList.add("hidden");
-        showToast("Memory saved", "success");
         loadMemories();
       } catch (err) {
         showToast(err.message, "error");
@@ -704,6 +698,7 @@ function filterAndRenderMemories() {
   const query = (dom.memorySearchInput ? dom.memorySearchInput.value : "").toLowerCase().trim();
   const filter = state.activeMemoryFilter;
 
+  document.getElementById("tab-memory").classList.toggle("no-data", !state.memories.length);
   let list = state.memories;
   if (filter !== "all") {
     list = list.filter(m => m.memory_type === filter);
@@ -715,7 +710,7 @@ function filterAndRenderMemories() {
   if (!list.length) {
     dom.memoriesGrid.innerHTML = state.memories.length
       ? `<p class="empty">Nothing matches. Try another word, or choose All.</p>`
-      : `<div class="empty"><p>No memories yet. Tell the agent your experience, skills, target role and city, and it keeps them here.</p>
+      : `<div class="empty"><p>Nothing saved yet. Tell the agent your experience, skills, target role and city.</p>
           <button type="button" class="button" onclick="switchTab('tab-chat')">Talk to the agent</button></div>`;
     return;
   }
@@ -723,7 +718,7 @@ function filterAndRenderMemories() {
   dom.memoriesGrid.innerHTML = list.map(m => `
     <article class="memory ${m.memory_type === "episodic" ? "episodic" : ""}" id="memory-${m.id}">
       <div>${escapeHtml(m.content)}
-        <small>${m.memory_type === "episodic" ? "Experience" : "Fact or skill"}, importance ${Math.round((m.importance || 0.5) * 100)}%, saved ${(m.created_at || "").substring(0, 10)}</small></div>
+        <small>Saved ${formatDay(m.created_at)}</small></div>
       <div class="acts">
         <button type="button" class="icon-button" onclick="openEditMemoryModal('${m.id}')" aria-label="Edit memory">${icon("pencil")}</button>
         <button type="button" class="icon-button" onclick="deleteMemory('${m.id}')" aria-label="Delete memory">${icon("trash-2")}</button>
@@ -759,7 +754,6 @@ window.deleteMemory = async function(id) {
   try {
     const resp = await fetch(`/memories/${id}`, { method: "DELETE" });
     if (!resp.ok) throw new Error("Failed to delete memory");
-    showToast("Memory deleted", "info");
     loadMemories();
   } catch (err) {
     showToast(err.message, "error");
@@ -796,7 +790,6 @@ function setupMatcherHandlers() {
     try {
       const resp = await fetch(`/matcher/resumes/${state.activeResumeId}`, { method: "DELETE" });
       if (!resp.ok) throw new Error("Failed to delete resume");
-      showToast("Resume deleted", "info");
       loadResumes();
     } catch (err) {
       showToast(err.message, "error");
@@ -1003,6 +996,8 @@ function renderAtsResults(res) {
   // The optional models only run where they are installed.
   const hasModels = res.layer2_score != null;
   dom.atsL2Val.textContent = `${res.layer2_score}%`;
+  // Without them the format score is the whole score, so it is not shown twice.
+  dom.atsL1Val.parentElement.classList.toggle("hidden", !hasModels);
   dom.atsL2Val.parentElement.classList.toggle("hidden", !hasModels);
   dom.atsMlChecksList.parentElement.classList.toggle("hidden", !hasModels);
 
@@ -1025,7 +1020,7 @@ function formatCheckTitle(name) {
     "filename_conventions": "File name",
     "standard_sections": "Section headings",
     "contact_info": "Contact details",
-    "multi_column_tables": "One column, no tables",
+    "multi_column_tables": "Layout",
     "resume_length": "Length",
     "bullet_point_density": "Bullet points",
     "skills_extractable": "Skills found",
@@ -1262,7 +1257,6 @@ async function parseOutreachJD(urlParam = null) {
     dom.outreachStep2Empty.classList.add("hidden");
     dom.outreachStep2Content.classList.remove("hidden");
     setOutreachStep(2);
-    showToast(positions.length === 1 ? "Found 1 role" : `Found ${positions.length} roles`, "success");
 
   } catch (err) {
     showToast(err.message, "error");
@@ -1325,11 +1319,11 @@ async function draftOutreachEmail() {
 
     const flags = data.flagged_fabrications || [];
     dom.outreachFabricationSummaryTag.textContent = flags.length
-      ? `Check before sending. Not in your resume: ${flags.length}`
-      : "No tech skill or number in this draft is missing from your resume. Still read it once.";
+      ? "Check these before sending"
+      : "Every tech skill and number here is also in your resume";
     dom.outreachFabricationSummaryTag.className = flags.length ? "bad" : "good";
     dom.outreachFabricationFlagsList.innerHTML = flags.map(f => `
-      <div class="flag"><strong>${escapeHtml(f.term)}</strong><p>${escapeHtml(f.reason)}</p><p class="muted">"${escapeHtml(f.snippet)}"</p></div>`).join("");
+      <p class="flag">${escapeHtml(f.reason)} <span class="muted">"${escapeHtml(f.snippet)}"</span></p>`).join("");
 
     const hasDetector = data.ai_detector_score != null;
     dom.outreachAiDetectorBox.classList.toggle("hidden", !hasDetector);
@@ -1339,7 +1333,6 @@ async function draftOutreachEmail() {
     dom.outreachStep3Loading.classList.add("hidden");
     dom.outreachStep3Content.classList.remove("hidden");
     setOutreachStep(3);
-    showToast("Draft ready to review", "success");
 
   } catch (err) {
     dom.outreachStep3Loading.classList.add("hidden");
@@ -1570,7 +1563,6 @@ function setupJobHandlers() {
 
       dom.jobModal.classList.add("hidden");
       dom.jobForm.reset();
-      showToast(`Added ${company}`, "success");
       loadJobs();
     } catch (err) {
       showToast(err.message, "error");
@@ -1619,6 +1611,7 @@ function filterAndRenderJobs() {
   const filter = state.activeJobFilter;
   const sort = state.activeJobSort;
 
+  document.getElementById("tab-jobs").classList.toggle("no-data", !state.jobs.length);
   let list = [...state.jobs];
 
   // 1. Filter by Status
@@ -1664,7 +1657,7 @@ function filterAndRenderJobs() {
     <article class="job ${j.status}" id="job-card-${j.id}">
       <div><h3>${escapeHtml(j.role_title)}</h3>
         <p>${escapeHtml(j.company)}${/^https?:/i.test(j.job_url || "") ? `, <a href="${escapeHtml(j.job_url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">job post</a>` : ""}</p>
-        <small>Applied ${(j.applied_date || "").substring(0, 10)}${j.follow_up_date ? `, follow up ${j.follow_up_date.substring(0, 10)}` : ""}${j.match_score > 0 ? `, ${Math.round(j.match_score)}% fit` : ""}</small></div>
+        <small>Applied ${formatDay(j.applied_date)}${j.follow_up_date ? `, follow up ${formatDay(j.follow_up_date)}` : ""}${j.match_score > 0 ? `, ${Math.round(j.match_score)}% fit` : ""}</small></div>
       <div class="acts">
         <select onchange="updateJobStatus('${j.id}', this.value)" aria-label="Status">
           ${Object.entries(statuses).map(([key, label]) => `<option value="${key}" ${j.status === key ? "selected" : ""}>${label}</option>`).join("")}
@@ -1694,7 +1687,6 @@ window.updateJobStatus = async function(jobId, newStatus) {
     });
 
     if (!resp.ok) throw new Error("The status could not be changed. Try again.");
-    showToast("Status changed", "success");
     loadJobs();
   } catch (err) {
     showToast(err.message, "error");
@@ -1706,7 +1698,6 @@ window.deleteJob = async function(jobId) {
   try {
     const resp = await fetch(`/jobs/${jobId}`, { method: "DELETE" });
     if (!resp.ok) throw new Error("Failed to delete job application");
-    showToast("Application deleted", "info");
     loadJobs();
   } catch (err) {
     showToast(err.message, "error");
@@ -1727,11 +1718,19 @@ function showToast(message, type = "info") {
   const symbol = { success: "check", error: "circle-x", warning: "triangle-alert" }[type] || "info";
   toast.innerHTML = `${icon(symbol)}<span>${escapeHtml(message)}</span>`;
   
-  dom.toastContainer.appendChild(toast);
+  dom.toastContainer.replaceChildren(toast);  // only the newest matters
   setTimeout(() => {
     toast.style.opacity = "0";
     setTimeout(() => toast.remove(), 300);
   }, 4500);
+}
+
+// "2027-01-08..." becomes "8 Jan", with the year only when it is not this year.
+function formatDay(date) {
+  const [year, month, day] = (date || "").slice(0, 10).split("-").map(Number);
+  if (!day) return "";
+  const options = { day: "numeric", month: "short", ...(year !== new Date().getFullYear() && { year: "numeric" }) };
+  return new Date(year, month - 1, day).toLocaleDateString("en-IN", options);
 }
 
 function escapeHtml(text) {

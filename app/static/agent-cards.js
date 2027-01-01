@@ -7,7 +7,9 @@
     <div class="item"><div><h4>${escapeHtml(title)}</h4>${details}</div>${label ? `<span class="tag ${kind}">${escapeHtml(label)}</span>` : ""}</div>`;
   const card = (title, body) => `<section class="result"><h3>${escapeHtml(title)}</h3>${body}</section>`;
   const more = (title, body) => `<details><summary>${escapeHtml(title)}</summary>${body}</details>`;
-  const ask = (label, message) => `<button type="button" class="button small" data-ask="${attr(message)}">${escapeHtml(label)}</button>`;
+  // `shown` is what the chat displays, so nobody has to read job IDs or long links.
+  const ask = (label, message, shown = label, kind = "") =>
+    `<button type="button" class="button small ${kind}" data-ask="${attr(message)}" data-shown="${attr(shown)}">${escapeHtml(label)}</button>`;
   const copy = (text) => `<button type="button" class="button small" data-copy="${attr(text)}">Copy</button>`;
   const actions = (...buttons) => `<div class="tools">${buttons.join("")}</div>`;
   const link = (url, label) => safeUrl(url)
@@ -15,7 +17,7 @@
   const jobName = (job) => [job.role_title, job.company].filter(Boolean).join(", ") || "This job";
 
   const DECISIONS = { apply: "Apply", maybe: "Maybe", skip: "Skip", unknown: "Can't score this" };
-  const OPEN = { active: ["pass", "Open"], closed: ["fail", "Closed"], unconfirmed: ["warn", "Not confirmed"] };
+  const OPEN = { active: ["pass", "Still open."], closed: ["fail", "Closed."], unconfirmed: ["warn", "Might be closed."] };
   const FIT = { met: ["pass", "Met"], partial: ["warn", "Partly"], missing: ["fail", "Missing"] };
   const sentence = (text) => { const words = text.replaceAll("_", " "); return words[0].toUpperCase() + words.slice(1); };
   // Five cells, filled to the score, in the same shape as the memory map.
@@ -23,30 +25,33 @@
     `<i style="--s:${i};--f:${Math.max(0, Math.min(1, score - i))}"></i>`).join("")}</span>${score.toFixed(1)} out of 5</span>`;
 
   const applications = (list) => list.length
-    ? list.map((a) => row(`${a.role_title}, ${a.company}`, line(`Applied ${a.applied}${a.follow_up ? `, follow up ${a.follow_up}` : ""}`),
+    ? list.map((a) => row(`${a.role_title}, ${a.company}`, line(`Applied ${formatDay(a.applied)}${a.follow_up ? `, follow up ${formatDay(a.follow_up)}` : ""}`),
       "pass", sentence(a.status))).join("")
-    : line("Nothing here yet.");
+    : line("No applications yet.");
 
   const jobCard = (r) => {
       const evidence = r.requirements.map((q) => row(`${q.requirement}${q.importance === "must" ? " (must have)" : ""}`,
         line(`Job asks: "${q.job_quote}"`) + line(q.resume_quote ? `Your resume: "${q.resume_quote}"` : "Not found in your resume."),
         ...FIT[q.status])).join("");
-      const id = `job ${r.job_id}`;
+      const id = `job ${r.job_id}`, closed = r.liveness?.status === "closed";
+      const step = (label, message, kind) => ask(label, message, `${label}: ${jobName(r)}`, kind);
+      const next = [step("Make resume PDF", `Make a tailored resume PDF for ${id}`, r.decision === "apply" ? "primary" : ""),
+        step("Prepare the form", `Prepare my application form answers for ${id}`), step("Draft an email", `Draft an application email for ${id}`),
+        step("I applied", `I applied to ${id}. Save it.`)];
       return card(jobName(r), `
         <div class="verdict ${r.decision}"><b>${DECISIONS[r.decision]}</b>${r.score === null ? "" : meter(r.score)}</div>
         ${line(r.headline)}
-        ${r.liveness ? row(r.liveness.source, line(r.liveness.evidence), ...OPEN[r.liveness.status]) : ""}
+        ${r.liveness ? `<p><span class="tag ${OPEN[r.liveness.status][0]}">${OPEN[r.liveness.status][1]}</span> ${escapeHtml(r.liveness.evidence)}</p>` : ""}
         ${r.dealbreakers.map((d) => row(d.reason, line(`Job says: "${d.job_quote}"`) + (d.preference ? line(`You said: "${d.preference}"`) : ""), "fail", "Dealbreaker")).join("")}
         ${r.scam_flags.map((f) => row("Scam warning sign", line(f), "warn", "Check")).join("")}
         ${evidence ? more(`Evidence (${r.requirements.length})`, evidence) : ""}
-        ${r.liveness && r.liveness.status === "closed" ? actions(link(r.job_url, "Open job")) : actions(link(r.job_url, "Open job"),
-          ask("Make resume PDF", `Make a tailored resume PDF for ${id}`), ask("Prepare the form", `Prepare my application form answers for ${id}`), ask("Draft an email", `Draft an application email for ${id}`),
-          ask("I applied", `I applied to ${id}. Save it.`))}`);
+        ${closed || r.decision === "skip" ? actions(link(r.job_url, "Open job")) : actions(link(r.job_url, "Open job"), ...next)}
+        ${!closed && r.decision === "skip" ? more("Apply anyway", actions(...next)) : ""}`);
     };
 
   const openings = (list) => list.map((o) => row(`${o.title}, ${o.company}`,
     line([o.location || "Location not stated", o.site].filter(Boolean).join(", "))
-    + `<div class="tools">${link(o.url, "Open")}${o.earlier_verdict ? "" : ask("Check this one", `Check this job: ${o.url}`)}</div>`,
+    + `<div class="tools">${link(o.url, "Open")}${o.earlier_verdict ? "" : ask("Check", `Check this job: ${o.url}`, `Check ${o.title}, ${o.company}`)}</div>`,
     "pass", o.earlier_verdict ? `Checked: ${o.earlier_verdict}` : o.is_new ? "New" : "")).join("");
 
   const CARDS = {
@@ -56,7 +61,7 @@
     find_jobs(r) {
       const failed = r.companies_failed.length ? line(`Could not read: ${r.companies_failed.join(", ")}`) : "";
       const fresh = r.openings.filter((o) => !o.earlier_verdict).slice(0, 5).map((o) => o.url);
-      return card(`${r.matched} matching openings`, line(`Read ${r.companies_read} job boards from ${r.searched}.`) + openings(r.openings)
+      return card(r.matched === 1 ? "1 opening" : `${r.matched} openings`, line(`From ${r.companies_read} job boards`) + openings(r.openings)
         + (fresh.length > 1 ? actions(ask(`Score the top ${fresh.length}`, `Score these jobs: ${fresh.join(" ")}`)) : "") + failed);
     },
     read_job_alert: (r) => card(`${r.matched} jobs in this alert`, openings(r.openings)),
@@ -70,14 +75,14 @@
     review_scam_risk: (r) => card(`Scam risk: ${r.risk_level}`, line(r.summary) + r.warnings.map((w) => row("Warning", line(w), "warn", "Check")).join("")),
     make_resume: (r) => card("Your tailored resume", `
       <div class="tools"><a href="${attr(r.download)}" download class="button primary">Download PDF</a></div>
-      ${line("Read every line before you send it.")}
-      ${r.rewrites_refused ? line(`Rewrites refused for adding something new: ${r.rewrites_refused}. Your own words were kept.`) : ""}
+      ${line("Read it line by line before you send it.")}
+      ${r.rewrites_refused ? line(`${r.rewrites_refused} suggested ${r.rewrites_refused === 1 ? "rewrite" : "rewrites"} added facts you never wrote, so your own words were kept.`) : ""}
       ${r.changes.length ? more(`What changed (${r.changes.length})`, r.changes.map((c) => `<div class="item"><div><del>${escapeHtml(c.before)}</del><p class="said">${escapeHtml(c.after)}</p></div></div>`).join("")) : line("No wording was changed, only the order.")}
       ${r.left_out.length ? more(`Left out (${r.left_out.length})`, r.left_out.map((t) => row(t, "")).join("")) : ""}`),
     prepare_application: (r) => card(`Answers for ${r.source}`, r.answers.map((a) => row(a.question,
-      a.answer ? `<p class="said">${escapeHtml(a.answer)}</p>${a.check_before_sending.map(line).join("")}${copy(a.answer)}` : line("You need to answer this one."),
-      "warn", !a.answer ? "Yours to answer" : a.check_before_sending.length ? "Check" : "")).join("")
-      + line("Paste these in, check them, then press Submit yourself.") + link(r.job_url, "Open the application")),
+      a.answer ? `<p class="said">${escapeHtml(a.answer)}</p>${a.check_before_sending.map(line).join("")}${copy(a.answer)}` : "",
+      "warn", !a.answer ? "Answer this yourself" : a.check_before_sending.length ? "Check" : "")).join("")
+      + line("Check each answer, then paste it into the form.") + link(r.job_url, "Open the application")),
     draft_message: (r) => card(sentence(r.kind), `${r.subject ? row("Subject", line(r.subject)) : ""}
       <p class="said">${escapeHtml(r.text)}</p>
       ${r.check_before_sending.map((w) => row("Check before sending", line(w), "warn", "Check")).join("")}
@@ -105,6 +110,7 @@
       await navigator.clipboard.writeText(target.dataset.copy);
       showToast("Copied", "success");
     } else if (!document.getElementById("btn-send").disabled) {
+      state.shownMessage = target.dataset.shown;
       dom.chatInput.value = target.dataset.ask;
       dom.chatForm.requestSubmit();
     }

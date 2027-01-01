@@ -131,7 +131,7 @@ def test_ats_all_pass(mock_get_ner, mock_get_role):
     assert resp.status_code == 200
     data = resp.json()
     assert data["overall_score"] >= 85
-    assert data["label"] == "ATS-Friendly"
+    assert data["label"] == "Easy to read"
     assert data["layer1_score"] >= 85
     assert data["layer2_score"] >= 85
 
@@ -163,7 +163,7 @@ def test_ats_missing_sections_and_penalties(mock_get_ner, mock_get_role):
     assert resp.status_code == 200
     data = resp.json()
     assert data["overall_score"] < 50
-    assert data["label"] == "High Risk"
+    assert data["label"] == "Hard to read"
     assert len(data["recommendations"]) > 0
 
 
