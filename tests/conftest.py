@@ -11,10 +11,10 @@ from app.config import settings
 from app.models import User
 from app.ownership import SESSION_COOKIE, external_id_for
 
-# A developer's .env may hold real keys. Tests must not use them or spend their quota.
-settings.groq_api_key = settings.anthropic_api_key = ""
-settings.llm_provider = "groq"
-settings.agent_model = "openai/gpt-oss-120b"
+# A developer's .env may hold real keys or other models. Tests use the defaults, and never spend real quota.
+for name, field in type(settings).model_fields.items():
+    if name not in ("database_url", "token_encryption_key"):
+        setattr(settings, name, field.get_default(call_default_factory=True))
 settings.semantic_memory = True
 os.environ.pop("GROQ_API_KEY", None)
 
